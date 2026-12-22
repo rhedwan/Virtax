@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package multiverse.agent.v1;
+
+service Agent {
+  rpc GetStatus(StatusRequest) returns (StatusResponse);
+  rpc Quiesce(QuiesceRequest) returns (QuiesceResponse);
+  rpc Unquiesce(UnquiesceRequest) returns (UnquiesceResponse);
+  rpc SetChaos(SetChaosRequest) returns (SetChaosResponse);
+  rpc ClearChaos(ClearChaosRequest) returns (ClearChaosResponse);
+  rpc GetFlowStats(FlowStatsRequest) returns (FlowStatsResponse);
+}
+
+message StatusRequest {}
+
+message StatusResponse {
+  string machine_id = 1;
+  string current_ip = 2;
+  string current_prefix = 3;
+  uint32 self_host = 4;
+  repeated string ancestral_prefixes = 5;
+  repeated string loopback_ips = 6;
+  uint32 tracked_flows = 7;
+  uint32 tracked_listeners = 8;
+  bool ebpf_attached = 9;
+  bool quiesced = 10;
+  uint32 fork_generation = 11;
+  repeated string hooks_seen = 12;
+  string netem_spec = 13;
+}
+
+message QuiesceRequest {
+  uint32 timeout_ms = 1;
+}
+
+message QuiesceResponse {
+  bool quiesced = 1;
+  uint32 seeded_flows = 2;
+  uint32 seeded_listeners = 3;
+}
+
+message UnquiesceRequest {}
+
+message UnquiesceResponse {
+  bool quiesced = 1;
+}
+
+message ChaosRuleSpec {
+  uint32 peer_host = 1;
+  uint32 direction = 2; // 1 = egress, 2 = ingress, 3 = both
+  uint32 port = 3;      // 0 = all ports (host byte order)
+  uint32 drop_ppm = 4;  // 0..=1_000_000
+}
+
+message NetemSpec {
+  uint32 delay_ms = 1;
+  uint32 jitter_ms = 2;
+  uint32 loss_ppm = 3;
+}
+
+message SetChaosRequest {
+  repeated ChaosRuleSpec rules = 1;
+  bool replace_existing = 2;
+  NetemSpec netem = 3;
+}
+
+message SetChaosResponse {
+  uint32 active_rules = 1;
+  string netem_applied = 2;
+}
+
+message ClearChaosRequest {}
+
+message ClearChaosResponse {
+  bool cleared = 1;
+}
+
+message FlowStatsRequest {}
+
+message PeerFlowStat {
+  uint32 peer_host = 1;
+  uint64 tx_pkts = 2;
+  uint64 rx_pkts = 3;
+  uint64 tx_rewritten = 4;
+  uint64 rx_rewritten = 5;
+  uint64 tx_dropped = 6;
+  uint64 rx_dropped = 7;
+  uint64 tx_bytes = 8;
+  uint64 rx_bytes = 9;
+}
+
+message FlowStatsResponse {
+  repeated PeerFlowStat peers = 1;
+}

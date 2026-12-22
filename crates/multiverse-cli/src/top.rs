@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -37,12 +37,12 @@ pub struct TopOptions {
 struct PollSnapshot {
     state: ClusterState,
     reports: Vec<BranchLiveReport>,
-    cow: Vec<CowMemorySummary>,
+    worker_memory: Option<WorkerMemory>,
     captured_at: Instant,
 }
 
 enum UiEvent {
-    Poll(Result<PollSnapshot, String>),
+    Poll(Result<Box<PollSnapshot>, String>),
     ActionFinished { ok: bool, msg: String },
 }
 
@@ -68,70 +68,67 @@ struct TreeEntry {
     generation: u32,
     subnet_cidr: String,
     vm_count: usize,
-    flows: u32,
-    rw_total: u64,
-    drop_total: u64,
+    stats: Option<(u32, u64, u64)>,
     chaos: Vec<String>,
 }
 
-#[derive(Default)]
-struct RateTracker {
-    last_rw: HashMap<String, (Instant, u64)>,
-    last_drop: HashMap<String, (Instant, u64)>,
-    rw_history: HashMap<String, VecDeque<u64>>,
-    drop_history: HashMap<String, VecDeque<u64>>,
+#[derive(Clone, Default)]
+struct WorkerMemory {
+    assigned: u64,
+    in_use: u64,
+    total: u64,
+    put_away: u64,
 }
 
-impl RateTracker {
-    fn record(&mut self, branch: &str, now: Instant, rw_total: u64, drop_total: u64) -> (u64, u64) {
-        let rw_rate = match self.last_rw.insert(branch.to_string(), (now, rw_total)) {
-            Some((prev_t, prev_v)) => {
-                let dt = now.duration_since(prev_t).as_secs_f64().max(0.1);
-                (rw_total.saturating_sub(prev_v) as f64 / dt).round() as u64
-            }
-            None => 0,
-        };
-        let drop_rate = match self.last_drop.insert(branch.to_string(), (now, drop_total)) {
-            Some((prev_t, prev_v)) => {
-                let dt = now.duration_since(prev_t).as_secs_f64().max(0.1);
-                (drop_total.saturating_sub(prev_v) as f64 / dt).round() as u64
-            }
-            None => 0,
-        };
-
-        let rw_q = self
-            .rw_history
-            .entry(branch.to_string())
-            .or_insert_with(|| VecDeque::with_capacity(SPARK_HISTORY));
-        if rw_q.len() >= SPARK_HISTORY {
-            rw_q.pop_front();
-        }
-        rw_q.push_back(rw_rate);
-
-        let dr_q = self
-            .drop_history
-            .entry(branch.to_string())
-            .or_insert_with(|| VecDeque::with_capacity(SPARK_HISTORY));
-        if dr_q.len() >= SPARK_HISTORY {
-            dr_q.pop_front();
-        }
-        dr_q.push_back(drop_rate);
-
-        (rw_rate, drop_rate)
+fn aggregate_workers(workers: &[CowMemorySummary]) -> Option<WorkerMemory> {
+    if workers.is_empty() {
+        return None;
     }
-
-    fn rw_slice(&self, branch: &str) -> Vec<u64> {
-        self.rw_history
-            .get(branch)
-            .map(|q| q.iter().copied().collect())
-            .unwrap_or_default()
+    let mut names = BTreeSet::new();
+    let mut memory = WorkerMemory::default();
+    for w in workers {
+        if w.worker_name.is_empty()
+            || !names.insert(&w.worker_name)
+            || w.total_mib == 0
+            || w.physical_in_use_mib > w.total_mib
+        {
+            return None;
+        }
+        memory.assigned = memory.assigned.checked_add(w.allocated_mib)?;
+        memory.in_use = memory.in_use.checked_add(w.physical_in_use_mib)?;
+        memory.total = memory.total.checked_add(w.total_mib)?;
+        memory.put_away = memory.put_away.checked_add(w.put_away_mib)?;
     }
+    Some(memory)
+}
 
-    fn drop_slice(&self, branch: &str) -> Vec<u64> {
-        self.drop_history
-            .get(branch)
-            .map(|q| q.iter().copied().collect())
-            .unwrap_or_default()
+#[derive(Default)]
+struct Rates {
+    previous: Option<(Instant, u64, u64)>,
+    history: VecDeque<(u64, u64)>,
+}
+
+impl Rates {
+    fn record(&mut self, now: Instant, rewritten: u64, dropped: u64) {
+        let prev = self.previous.replace((now, rewritten, dropped));
+        let sample = prev.and_then(|(t, rw, drop)| {
+            let dt = now.checked_duration_since(t)?.as_secs_f64();
+            if dt <= 0.0 {
+                return None;
+            }
+            Some((
+                (rewritten.checked_sub(rw)? as f64 / dt).round() as u64,
+                (dropped.checked_sub(drop)? as f64 / dt).round() as u64,
+            ))
+        });
+        if let Some(sample) = sample {
+            if self.history.len() >= SPARK_HISTORY {
+                self.history.pop_front();
+            }
+            self.history.push_back(sample);
+        } else {
+            self.history.clear();
+        }
     }
 }
 
@@ -140,14 +137,14 @@ struct AppState {
     snapshot_count: usize,
     tree_entries: Vec<TreeEntry>,
     reports_by_branch: BTreeMap<String, BranchLiveReport>,
-    snapshots_by_name: BTreeMap<String, String>, // snapshot_name -> source_branch
-    cow: Vec<CowMemorySummary>,
+    rewind_targets: BTreeMap<String, String>, // branch -> valid parent or latest own snapshot
+    worker_memory: Option<WorkerMemory>,
     selected_branch_idx: usize,
     selected_node_idx: usize,
     probe_enabled: bool,
     probe_cmd: Option<String>,
     interval_ms: u64,
-    rates: RateTracker,
+    rates: HashMap<String, Rates>, // Network IDs change during rewind.
     logs: VecDeque<LogEntry>,
     in_flight_action: Option<String>,
     spinner_tick: usize,
@@ -162,14 +159,14 @@ impl AppState {
             snapshot_count: 0,
             tree_entries: Vec::new(),
             reports_by_branch: BTreeMap::new(),
-            snapshots_by_name: BTreeMap::new(),
-            cow: Vec::new(),
+            rewind_targets: BTreeMap::new(),
+            worker_memory: None,
             selected_branch_idx: 0,
             selected_node_idx: 0,
             probe_enabled: opts.probe_cmd.is_some(),
             probe_cmd: opts.probe_cmd.clone(),
             interval_ms: opts.interval_ms,
-            rates: RateTracker::default(),
+            rates: HashMap::new(),
             logs: VecDeque::with_capacity(LOG_HISTORY),
             in_flight_action: None,
             spinner_tick: 0,
@@ -199,39 +196,49 @@ impl AppState {
 
         self.cluster_name = snap.state.name.clone();
         self.snapshot_count = snap.state.snapshots.len();
-        self.snapshots_by_name = snap
-            .state
-            .snapshots
-            .iter()
-            .map(|(k, v)| (k.clone(), v.source_branch.clone()))
-            .collect();
-        self.cow = snap.cow;
+        self.rewind_targets = rewind_targets(&snap.state);
+        self.worker_memory = snap.worker_memory;
         self.last_poll_ok = Some(snap.captured_at);
 
-        let mut report_map = BTreeMap::new();
-        for r in snap.reports {
-            let (_, tx_rw, rx_rw, dropped) = summarize_ebpf(&r);
-            self.rates
-                .record(&r.branch.name, snap.captured_at, tx_rw + rx_rw, dropped);
-            report_map.insert(r.branch.name.clone(), r);
-        }
-        self.reports_by_branch = report_map;
+        self.reports_by_branch = snap
+            .reports
+            .into_iter()
+            .map(|r| (r.branch.name.clone(), r))
+            .collect();
         self.tree_entries = build_tree_entries(&snap.state, &self.reports_by_branch);
+        let mut active = BTreeSet::new();
+        for entry in &self.tree_entries {
+            if let Some((_, rewritten, dropped)) = entry.stats {
+                let network = &self.reports_by_branch[&entry.branch_name].branch.network_id;
+                active.insert(network.as_str());
+                self.rates.entry(network.clone()).or_default().record(
+                    snap.captured_at,
+                    rewritten,
+                    dropped,
+                );
+            }
+        }
+        self.rates.retain(|id, _| active.contains(id.as_str()));
 
         // Preserve cursor selection by branch name across polls
-        if let Some(prev) = prev_selected_name {
-            if let Some(pos) = self
-                .tree_entries
-                .iter()
-                .position(|e| e.branch_name == prev)
-            {
-                self.selected_branch_idx = pos;
-            }
+        if let Some(prev) = prev_selected_name
+            && let Some(pos) = self.tree_entries.iter().position(|e| e.branch_name == prev)
+        {
+            self.selected_branch_idx = pos;
         }
         if self.selected_branch_idx >= self.tree_entries.len() && !self.tree_entries.is_empty() {
             self.selected_branch_idx = self.tree_entries.len() - 1;
         }
         self.clamp_node_selection();
+    }
+
+    fn poll_failed(&mut self, error: String) {
+        self.worker_memory = None;
+        self.reports_by_branch.clear();
+        self.rates.clear();
+        self.last_poll_ok = None;
+        self.tree_entries.clear();
+        self.push_log(LogLevel::Error, format!("Poll error: {error}"));
     }
 
     fn selected_branch_name(&self) -> Option<&str> {
@@ -358,10 +365,8 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
         tokio::spawn(async move {
             loop {
                 let probe = probe_cfg.lock().await.clone();
-                let res = fetch_poll(&eng, probe)
-                    .await
-                    .map_err(|e| format!("{e:#}"));
-                if tx_poll.send(UiEvent::Poll(res)).is_err() {
+                let res = fetch_poll(&eng, probe).await.map_err(|e| format!("{e:#}"));
+                if tx_poll.send(UiEvent::Poll(res.map(Box::new))).is_err() {
                     break;
                 }
                 tokio::select! {
@@ -380,9 +385,9 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
         // Drain any pending async events
         while let Ok(ev) = rx.try_recv() {
             match ev {
-                UiEvent::Poll(Ok(snap)) => app.apply_poll(snap),
+                UiEvent::Poll(Ok(snap)) => app.apply_poll(*snap),
                 UiEvent::Poll(Err(err)) => {
-                    app.push_log(LogLevel::Error, format!("Poll error: {err}"));
+                    app.poll_failed(err);
                 }
                 UiEvent::ActionFinished { ok, msg } => {
                     app.in_flight_action = None;
@@ -396,6 +401,16 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
         if event::poll(Duration::from_millis(40))? {
             if let Event::Key(key) = event::read()? {
                 if key.kind != KeyEventKind::Press {
+                    continue;
+                }
+                if app.in_flight_action.is_some()
+                    && matches!(key.code, KeyCode::Char('q' | 'c' | 'i' | 'l' | 'k' | 'h'))
+                {
+                    app.push_log(
+                        LogLevel::Error,
+                        "Wait for the active operation before quitting or changing the cluster"
+                            .to_string(),
+                    );
                     continue;
                 }
                 if key.code == KeyCode::Char('q')
@@ -462,7 +477,7 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                             app.push_log(LogLevel::Info, "Another action is already in flight...");
                         } else if let Some(src) = app.selected_branch_name().map(|s| s.to_string())
                         {
-                            let label = format!("Capturing global cut of {src}...");
+                            let label = format!("Capturing checkpoint of {src}...");
                             app.in_flight_action = Some(label.clone());
                             app.push_log(LogLevel::Info, label);
                             spawn_action(
@@ -503,7 +518,8 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                             app.selected_branch_name().map(|s| s.to_string()),
                             app.selected_node_name(),
                         ) {
-                            let label = format!("Injecting 25% loss + 80ms netem on {branch}/{node}...");
+                            let label =
+                                format!("Injecting 25% loss + 80ms netem on {branch}/{node}...");
                             app.in_flight_action = Some(label.clone());
                             app.push_log(LogLevel::Chaos, label);
                             spawn_action(
@@ -560,9 +576,7 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                             app.push_log(LogLevel::Info, "Another action is already in flight...");
                         } else if let Some(rep) = app.selected_report() {
                             let branch = rep.branch.name.clone();
-                            let snap = rep.branch.parent_snapshot.clone().or_else(|| {
-                                app.snapshots_by_name.keys().next_back().cloned()
-                            });
+                            let snap = app.rewind_targets.get(&branch).cloned();
                             if let Some(snap_name) = snap {
                                 let label = format!("Rewinding {branch} -> {snap_name}...");
                                 app.in_flight_action = Some(label.clone());
@@ -575,7 +589,10 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                                         let b = eng.rewind(&branch, &snap_name).await?;
                                         Ok(format!(
                                             "Rewound {branch} -> {snap_name} in {} ms ({})",
-                                            b.fork_duration_ms.unwrap_or(0),
+                                            b.fork_duration_ms.map_or_else(
+                                                || "n/a".to_string(),
+                                                |ms| ms.to_string()
+                                            ),
                                             b.subnet_cidr
                                         ))
                                     },
@@ -592,7 +609,12 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                         if app.in_flight_action.is_some() {
                             app.push_log(LogLevel::Info, "Another action is already in flight...");
                         } else if let Some(rep) = app.selected_report() {
-                            if rep.branch.parent_branch.is_none() {
+                            if rep
+                                .branch
+                                .parent_branch
+                                .as_ref()
+                                .is_none_or(|p| p == &rep.branch.name)
+                            {
                                 app.push_log(
                                     LogLevel::Error,
                                     "Refusing to destroy root branch from TUI (use `multiverse destroy --all`).",
@@ -654,117 +676,173 @@ fn spawn_action<F, Fut>(
 async fn fetch_poll(engine: &MultiverseEngine, probe: Option<String>) -> Result<PollSnapshot> {
     let state = engine.store.load()?;
     let reports = engine.inspect_branches(vec![], probe).await?;
-    let cow = engine.cow_memory_summary().await.unwrap_or_default();
+    let captured_at = Instant::now();
+    anyhow::ensure!(
+        reports.len() == state.branches.len()
+            && reports.iter().all(|r| state
+                .branches
+                .get(&r.branch.name)
+                .is_some_and(|b| b.network_id == r.branch.network_id && b.owner == r.branch.owner)),
+        "branch membership changed during poll"
+    );
+    let worker_memory =
+        match tokio::time::timeout(Duration::from_secs(5), engine.cow_memory_summary()).await {
+            Ok(Ok(workers)) => aggregate_workers(&workers),
+            _ => None,
+        };
     Ok(PollSnapshot {
         state,
         reports,
-        cow,
-        captured_at: Instant::now(),
+        worker_memory,
+        captured_at,
     })
+}
+
+fn rewind_targets(state: &ClusterState) -> BTreeMap<String, String> {
+    let mut latest = BTreeMap::new();
+    for snapshot in state.snapshots.values() {
+        let entry = latest.entry(&snapshot.source_branch).or_insert(snapshot);
+        if entry.created_at < snapshot.created_at {
+            *entry = snapshot;
+        }
+    }
+    state
+        .branches
+        .values()
+        .filter_map(|branch| {
+            // A pruned snapshot name can be reused. A checkpoint made after
+            // provisioning this branch cannot be its parent.
+            let target = branch
+                .parent_snapshot
+                .as_ref()
+                .and_then(|name| state.snapshots.get(name))
+                .filter(|s| s.created_at <= branch.created_at)
+                .or_else(|| latest.get(&branch.name).copied())?;
+            Some((branch.name.clone(), target.name.clone()))
+        })
+        .collect()
+}
+
+// Rewind can refer to a former incarnation of the same branch. A deleted
+// parent can also leave children behind. Walk each name once, then visit
+// any disconnected cycles. Use an explicit stack and bounded indentation.
+pub(super) fn branch_order(state: &ClusterState) -> Vec<(&ClusterBranch, String)> {
+    let mut children: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut roots = Vec::new();
+    for (name, branch) in &state.branches {
+        match branch.parent_branch.as_deref() {
+            None => roots.push((name.as_str(), "* ")),
+            Some(p) if p == name => roots.push((name.as_str(), "↺ ")),
+            Some(p) if !state.branches.contains_key(p) => roots.push((name.as_str(), "? ")),
+            Some(p) => children.entry(p).or_default().push(name),
+        }
+    }
+    let mut out = Vec::new();
+    let mut visited = BTreeSet::new();
+    for (root, marker) in roots
+        .into_iter()
+        .chain(state.branches.keys().map(|n| (n.as_str(), "↺ ")))
+    {
+        if visited.contains(root) {
+            continue;
+        }
+        let mut stack = vec![(root, String::new(), marker)];
+        while let Some((name, prefix, connector)) = stack.pop() {
+            if !visited.insert(name) {
+                continue;
+            }
+            out.push((&state.branches[name], format!("{prefix}{connector}")));
+            if let Some(kids) = children.get(name) {
+                let next = if prefix.chars().count() >= 12 {
+                    "…  ".to_owned()
+                } else if connector == "├─ " {
+                    format!("{prefix}│  ")
+                } else {
+                    format!("{prefix}   ")
+                };
+                for (i, kid) in kids.iter().enumerate().rev() {
+                    stack.push((
+                        *kid,
+                        next.clone(),
+                        if i + 1 == kids.len() {
+                            "└─ "
+                        } else {
+                            "├─ "
+                        },
+                    ));
+                }
+            }
+        }
+    }
+    out
 }
 
 fn build_tree_entries(
     state: &ClusterState,
     reports: &BTreeMap<String, BranchLiveReport>,
 ) -> Vec<TreeEntry> {
-    let mut out = Vec::new();
-    let roots: Vec<&ClusterBranch> = state
-        .branches
-        .values()
-        .filter(|b| b.parent_branch.is_none())
-        .collect();
-    for (i, root) in roots.iter().enumerate() {
-        collect_tree(state, reports, root, "", i + 1 == roots.len(), true, &mut out);
-    }
-    out
+    branch_order(state)
+        .into_iter()
+        .map(|(branch, prefix_art)| TreeEntry {
+            branch_name: branch.name.clone(),
+            prefix_art,
+            generation: branch.generation,
+            subnet_cidr: branch.subnet_cidr.clone(),
+            vm_count: branch.nodes.len(),
+            stats: reports
+                .get(&branch.name)
+                .and_then(summarize_ebpf)
+                .and_then(|(flows, tx, rx, drop)| Some((flows, tx.checked_add(rx)?, drop))),
+            chaos: branch.active_chaos.clone(),
+        })
+        .collect()
 }
 
-fn collect_tree(
-    state: &ClusterState,
-    reports: &BTreeMap<String, BranchLiveReport>,
-    branch: &ClusterBranch,
-    prefix: &str,
-    is_last: bool,
-    is_root: bool,
-    out: &mut Vec<TreeEntry>,
-) {
-    let connector = if is_root {
-        "* "
-    } else if is_last {
-        "└─ "
-    } else {
-        "├─ "
-    };
-
-    let (flows, tx_rw, rx_rw, dropped) = reports
-        .get(&branch.name)
-        .map(summarize_ebpf)
-        .unwrap_or((0, 0, 0, 0));
-
-    out.push(TreeEntry {
-        branch_name: branch.name.clone(),
-        prefix_art: format!("{prefix}{connector}"),
-        generation: branch.generation,
-        subnet_cidr: branch.subnet_cidr.clone(),
-        vm_count: branch.nodes.len(),
-        flows,
-        rw_total: tx_rw + rx_rw,
-        drop_total: dropped,
-        chaos: branch.active_chaos.clone(),
-    });
-
-    let child_prefix = if is_root {
-        "  ".to_string()
-    } else if is_last {
-        format!("{prefix}   ")
-    } else {
-        format!("{prefix}│  ")
-    };
-
-    let children: Vec<&ClusterBranch> = state
-        .branches
-        .values()
-        .filter(|b| b.parent_branch.as_deref() == Some(branch.name.as_str()))
-        .collect();
-
-    for (idx, child) in children.iter().enumerate() {
-        collect_tree(
-            state,
-            reports,
-            child,
-            &child_prefix,
-            idx + 1 == children.len(),
-            false,
-            out,
-        );
+fn node_counters(node: &NodeLiveReport) -> Option<(u64, u64, u64)> {
+    let peers = &node.flow_stats.as_ref()?.peers;
+    if peers.is_empty() || node.killed || !node.status.as_ref()?.ebpf_attached {
+        return None;
     }
+    let mut seen = BTreeSet::new();
+    let (mut tx, mut rx, mut drop) = (0u64, 0u64, 0u64);
+    for peer in peers {
+        if !seen.insert(peer.peer_host) {
+            return None;
+        }
+        tx = tx.checked_add(peer.tx_rewritten)?;
+        rx = rx.checked_add(peer.rx_rewritten)?;
+        drop = drop
+            .checked_add(peer.tx_dropped)?
+            .checked_add(peer.rx_dropped)?;
+    }
+    Some((tx, rx, drop))
 }
 
-fn summarize_ebpf(r: &BranchLiveReport) -> (u32, u64, u64, u64) {
-    let mut flows = 0u32;
-    let mut tx_rw = 0u64;
-    let mut rx_rw = 0u64;
-    let mut dropped = 0u64;
-    for n in &r.nodes {
-        if let Some(st) = &n.status {
-            flows += st.tracked_flows;
-        }
-        if let Some(fs) = &n.flow_stats {
-            for p in &fs.peers {
-                tx_rw += p.tx_rewritten;
-                rx_rw += p.rx_rewritten;
-                dropped += p.tx_dropped + p.rx_dropped;
-            }
-        }
+pub(super) fn summarize_ebpf(r: &BranchLiveReport) -> Option<(u32, u64, u64, u64)> {
+    if r.nodes.is_empty() || r.nodes.len() != r.branch.nodes.len() {
+        return None;
     }
-    (flows, tx_rw, rx_rw, dropped)
+    let mut seen = BTreeSet::new();
+    let (mut flows, mut tx, mut rx, mut drop) = (0u32, 0u64, 0u64, 0u64);
+    for node in &r.nodes {
+        if !seen.insert(&node.name) || r.branch.nodes.get(&node.name)?.machine_id != node.machine_id
+        {
+            return None;
+        }
+        let (t, r, d) = node_counters(node)?;
+        flows = flows.checked_add(node.status.as_ref()?.tracked_flows)?;
+        tx = tx.checked_add(t)?;
+        rx = rx.checked_add(r)?;
+        drop = drop.checked_add(d)?;
+    }
+    Some((flows, tx, rx, drop))
 }
 
 fn draw_ui(frame: &mut Frame, app: &AppState) {
     let root = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(3), // Header + CoW RAM Gauge
+            Constraint::Length(3), // Header and worker memory
             Constraint::Min(14),   // Main body
             Constraint::Length(2), // Hotkeys & status footer
         ])
@@ -800,11 +878,16 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &AppState) {
         .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
         .split(area);
 
-    let age = app
-        .last_poll_ok
-        .map(|t| format!("{:.1}s ago", t.elapsed().as_secs_f32()))
-        .unwrap_or_else(|| "connecting".to_string());
-
+    let status = match app.last_poll_ok {
+        None => "live status unavailable".to_owned(),
+        Some(t) => format!(
+            "{} br │ {} VMs │ {} snaps │ {:.1}s ago",
+            app.tree_entries.len(),
+            app.total_live_vms(),
+            app.snapshot_count,
+            t.elapsed().as_secs_f32()
+        ),
+    };
     let title_line = Line::from(vec![
         Span::styled(
             " MULTIVERSE ",
@@ -820,16 +903,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &AppState) {
                 .fg(Color::White)
                 .add_modifier(Modifier::BOLD),
         ),
-        Span::styled(
-            format!(
-                "  │ {} br │ {} VMs │ {} snaps │ {}",
-                app.tree_entries.len(),
-                app.total_live_vms(),
-                app.snapshot_count,
-                age
-            ),
-            Style::default().fg(Color::Gray),
-        ),
+        Span::styled(format!("  │ {status}"), Style::default().fg(Color::Gray)),
     ]);
 
     let header_left = Paragraph::new(title_line).block(
@@ -843,48 +917,29 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &AppState) {
     );
     frame.render_widget(header_left, cols[0]);
 
-    let (alloc, phys, total, put_away, ratio) = app
-        .cow
-        .first()
-        .map(|w| {
-            (
-                w.allocated_mib,
-                w.physical_in_use_mib,
-                w.total_mib.max(1),
-                w.put_away_mib,
-                w.sharing_ratio,
-            )
-        })
-        .unwrap_or((0, 0, 1, 0, 1.0));
-
-    let pct = ((phys as f64 / total as f64) * 100.0).clamp(0.0, 100.0) as u16;
-    let gauge_color = if ratio >= 2.0 {
-        Color::Green
-    } else if ratio >= 1.2 {
-        Color::Cyan
-    } else {
-        Color::Yellow
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(Color::DarkGray))
+        .title(Span::styled(
+            " Worker memory (MiB) ",
+            Style::default().fg(Color::Cyan),
+        ));
+    let Some(memory) = &app.worker_memory else {
+        frame.render_widget(
+            Paragraph::new(" Worker telemetry unavailable")
+                .block(block)
+                .style(Style::default().fg(Color::Yellow)),
+            cols[1],
+        );
+        return;
     };
-
     let gauge = Gauge::default()
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(Style::default().fg(Color::DarkGray))
-                .title(Span::styled(
-                    " virtax_host.ko CoW Memory Sharing ",
-                    Style::default().fg(Color::Green),
-                )),
-        )
-        .gauge_style(
-            Style::default()
-                .fg(gauge_color)
-                .bg(Color::DarkGray)
-                .add_modifier(Modifier::BOLD),
-        )
-        .percent(pct)
+        .block(block)
+        .gauge_style(Style::default().fg(Color::Cyan).bg(Color::DarkGray))
+        .ratio(memory.in_use as f64 / memory.total as f64)
         .label(format!(
-            "{alloc} MiB alloc -> {phys} MiB phys ({ratio:.2}x CoW | swap {put_away} MiB)"
+            "{}/{} in use │ {} assigned │ {} put away",
+            memory.in_use, memory.total, memory.assigned, memory.put_away
         ));
     frame.render_widget(gauge, cols[1]);
 }
@@ -900,7 +955,7 @@ fn draw_branch_tree(frame: &mut Frame, area: Rect, app: &AppState) {
                 _ => Color::Magenta,
             };
             let (chaos_text, chaos_color) = if e.chaos.is_empty() {
-                ("CLEAN".to_string(), Color::Green)
+                ("".to_string(), Color::Gray)
             } else {
                 (e.chaos.join("+"), Color::Red)
             };
@@ -928,7 +983,10 @@ fn draw_branch_tree(frame: &mut Frame, area: Rect, app: &AppState) {
             let line2 = Line::from(vec![
                 Span::raw(pad),
                 Span::styled(
-                    format!("flows={} rw={} drop={} ", e.flows, e.rw_total, e.drop_total),
+                    match e.stats {
+                        Some((flows, rw, drop)) => format!("flows={flows} rw={rw} drop={drop} "),
+                        None => "eBPF unavailable ".to_string(),
+                    },
                     Style::default().fg(Color::DarkGray),
                 ),
                 Span::styled(
@@ -954,7 +1012,7 @@ fn draw_branch_tree(frame: &mut Frame, area: Rect, app: &AppState) {
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(Color::Cyan))
                 .title(Span::styled(
-                    " Branch Genealogy DAG (↑/↓ select) ",
+                    " Branches (↑/↓ select) ",
                     Style::default()
                         .fg(Color::Cyan)
                         .add_modifier(Modifier::BOLD),
@@ -972,8 +1030,12 @@ fn draw_branch_tree(frame: &mut Frame, area: Rect, app: &AppState) {
 
 fn draw_node_table(frame: &mut Frame, area: Rect, app: &AppState) {
     let Some(report) = app.selected_report() else {
-        let empty = Paragraph::new("No active branches found. Run `multiverse up <manifest.toml>` first.")
-            .block(Block::default().borders(Borders::ALL).title(" Nodes "));
+        let empty = Paragraph::new(if app.last_poll_ok.is_some() {
+            "No active branches found. Run `multiverse up <manifest.toml>` first."
+        } else {
+            "Live telemetry unavailable"
+        })
+        .block(Block::default().borders(Borders::ALL).title(" Nodes "));
         frame.render_widget(empty, area);
         return;
     };
@@ -1007,7 +1069,7 @@ fn draw_node_table(frame: &mut Frame, area: Rect, app: &AppState) {
         .nodes
         .iter()
         .enumerate()
-        .map(|(idx, n)| node_to_row(n, idx == app.selected_node_idx))
+        .map(|(idx, n)| node_to_row(n, idx == app.selected_node_idx, app.probe_enabled))
         .collect();
 
     let table = Table::new(
@@ -1039,7 +1101,7 @@ fn draw_node_table(frame: &mut Frame, area: Rect, app: &AppState) {
     frame.render_widget(table, area);
 }
 
-fn node_to_row(n: &NodeLiveReport, is_target: bool) -> Row<'static> {
+fn node_to_row(n: &NodeLiveReport, is_target: bool, probe_enabled: bool) -> Row<'static> {
     let node_label = if is_target {
         format!("*{}", n.name)
     } else {
@@ -1054,11 +1116,8 @@ fn node_to_row(n: &NodeLiveReport, is_target: bool) -> Row<'static> {
             Cell::from("-"),
             Cell::from("-"),
             Cell::from("-"),
-            Cell::from("KILLED (stopped)").style(
-                Style::default()
-                    .fg(Color::Red)
-                    .add_modifier(Modifier::BOLD),
-            ),
+            Cell::from("KILLED (stopped)")
+                .style(Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
         ]);
     }
 
@@ -1066,7 +1125,7 @@ fn node_to_row(n: &NodeLiveReport, is_target: bool) -> Row<'static> {
         .status
         .as_ref()
         .map(|s| s.tracked_flows.to_string())
-        .unwrap_or_else(|| "?".to_string());
+        .unwrap_or_else(|| "n/a".to_string());
     let netem = n
         .status
         .as_ref()
@@ -1080,45 +1139,48 @@ fn node_to_row(n: &NodeLiveReport, is_target: bool) -> Row<'static> {
                     .replace(" loss_ppm=0", "")
             }
         })
-        .unwrap_or_else(|| "?".to_string());
+        .unwrap_or_else(|| "n/a".to_string());
 
-    let (mut tx_rw, mut rx_rw, mut dropped) = (0u64, 0u64, 0u64);
-    if let Some(fs) = &n.flow_stats {
-        for p in &fs.peers {
-            tx_rw += p.tx_rewritten;
-            rx_rw += p.rx_rewritten;
-            dropped += p.tx_dropped + p.rx_dropped;
-        }
-    }
-
-    let (app_text, app_style) = if let Some(out) = &n.probe_stdout {
-        let compact = compact_probe_line(out);
-        let style = if n.probe_exit == Some(0) {
-            if out.contains("role=Leader") {
-                Style::default()
-                    .fg(Color::Green)
-                    .add_modifier(Modifier::BOLD)
-            } else {
-                Style::default().fg(Color::Cyan)
-            }
-        } else {
-            Style::default()
-                .fg(Color::Red)
-                .add_modifier(Modifier::BOLD)
-        };
-        (compact, style)
-    } else if let Some(st) = &n.status {
-        let lo = st.loopback_ips.join(",");
-        (
-            format!("eBPF ok │ lo=[{lo}]"),
-            Style::default().fg(Color::Green),
-        )
-    } else {
-        ("agent unreachable".to_string(), Style::default().fg(Color::Red))
+    let counters = node_counters(n);
+    let (rw_text, drop_text) = match counters {
+        Some((tx, rx, drop)) => (format!("{tx}/{rx}"), drop.to_string()),
+        None => ("n/a".to_owned(), "n/a".to_owned()),
     };
-
-    let drop_style = if dropped > 0 {
-        Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)
+    let red = Style::default().fg(Color::Red).add_modifier(Modifier::BOLD);
+    let (app_text, app_style) = match &n.status {
+        None => ("agent unavailable".to_string(), red),
+        Some(st) if !st.ebpf_attached => ("eBPF detached".to_string(), red),
+        Some(st) if st.quiesced => (
+            "traffic gate closed".to_string(),
+            Style::default().fg(Color::Yellow),
+        ),
+        Some(st) if st.translation_errors > 0 || st.parse_errors > 0 => (
+            format!(
+                "TC errors txlat={} parse={}",
+                st.translation_errors, st.parse_errors
+            ),
+            red,
+        ),
+        _ if n.error.is_some() => ("telemetry or probe error".to_string(), red),
+        _ if probe_enabled => match (n.probe_exit, n.probe_stdout.as_deref()) {
+            (Some(0), Some(out)) if !out.trim().is_empty() => {
+                let color = if out.contains("role=Leader") {
+                    Color::Green
+                } else {
+                    Color::Cyan
+                };
+                (compact_probe_line(out), Style::default().fg(color))
+            }
+            (Some(code), _) if code != 0 => (format!("probe exit {code}"), red),
+            _ => ("probe unavailable".to_string(), red),
+        },
+        Some(st) => (
+            format!("eBPF attached │ lo=[{}]", st.loopback_ips.join(",")),
+            Style::default().fg(Color::Cyan),
+        ),
+    };
+    let drop_style = if counters.is_some_and(|(_, _, drop)| drop > 0) {
+        red
     } else {
         Style::default().fg(Color::DarkGray)
     };
@@ -1135,8 +1197,8 @@ fn node_to_row(n: &NodeLiveReport, is_target: bool) -> Row<'static> {
         Cell::from(node_label).style(name_style),
         Cell::from(n.ip.clone()),
         Cell::from(flows),
-        Cell::from(format!("{tx_rw}/{rx_rw}")).style(Style::default().fg(Color::Cyan)),
-        Cell::from(dropped.to_string()).style(drop_style),
+        Cell::from(rw_text).style(Style::default().fg(Color::Cyan)),
+        Cell::from(drop_text).style(drop_style),
         Cell::from(netem).style(Style::default().fg(Color::Magenta)),
         Cell::from(app_text).style(app_style),
     ])
@@ -1158,8 +1220,11 @@ fn compact_probe_line(raw: &str) -> String {
         kv.get("sum"),
         kv.get("reconnects"),
     ) {
-        let q = kv.get("quorum").copied().unwrap_or("?");
-        let q_tag = if q == "true" { "OK" } else { "NO-Q" };
+        let q_tag = match kv.get("quorum").copied() {
+            Some("true") => "OK",
+            Some("false") => "NO-Q",
+            _ => "Q?",
+        };
         let short_role = match *role {
             "Leader" => "LDR",
             "Follower" => "FLW",
@@ -1178,26 +1243,29 @@ fn draw_sparklines(frame: &mut Frame, area: Rect, app: &AppState) {
         .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
         .split(area);
 
-    let bname = app.selected_branch_name().unwrap_or("");
-    let rw_data = app.rates.rw_slice(bname);
-    let drop_data = app.rates.drop_slice(bname);
-    let rw_now = rw_data.last().copied().unwrap_or(0);
-    let drop_now = drop_data.last().copied().unwrap_or(0);
-    let (rw_tot, drop_tot) = app
+    let rates = app
         .selected_report()
-        .map(|r| {
-            let (_, tx, rx, dr) = summarize_ebpf(r);
-            (tx + rx, dr)
-        })
-        .unwrap_or((0, 0));
-
+        .and_then(|r| app.rates.get(&r.branch.network_id));
+    let (rw_data, drop_data): (Vec<_>, Vec<_>) = rates
+        .into_iter()
+        .flat_map(|r| r.history.iter().copied())
+        .unzip();
+    let totals = app
+        .tree_entries
+        .get(app.selected_branch_idx)
+        .and_then(|e| e.stats);
+    let label = |name: &str, data: &[u64], total: Option<u64>| match (data.last(), total) {
+        (Some(rate), Some(n)) => format!(" {name} {rate} pkt/s (total {n}) "),
+        (None, Some(n)) => format!(" {name} n/a pkt/s (total {n}) "),
+        _ => format!(" {name} unavailable "),
+    };
     let rw_spark = Sparkline::default()
         .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(Color::DarkGray))
                 .title(Span::styled(
-                    format!(" eBPF Rewritten: {rw_now} pkt/s (tot {rw_tot}) "),
+                    label("Rewritten", &rw_data, totals.map(|(_, rw, _)| rw)),
                     Style::default().fg(Color::Cyan),
                 )),
         )
@@ -1211,7 +1279,7 @@ fn draw_sparklines(frame: &mut Frame, area: Rect, app: &AppState) {
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(Color::DarkGray))
                 .title(Span::styled(
-                    format!(" eBPF Chaos Drops: {drop_now} pkt/s (tot {drop_tot}) "),
+                    label("Chaos drops", &drop_data, totals.map(|(_, _, drop)| drop)),
                     Style::default().fg(Color::Red),
                 )),
         )
@@ -1235,7 +1303,10 @@ fn draw_event_log(frame: &mut Frame, area: Rect, app: &AppState) {
                 LogLevel::Error => ("ERR  ", Color::Red),
             };
             Line::from(vec![
-                Span::styled(format!("{} ", entry.ts), Style::default().fg(Color::DarkGray)),
+                Span::styled(
+                    format!("{} ", entry.ts),
+                    Style::default().fg(Color::DarkGray),
+                ),
                 Span::styled(
                     format!("[{tag}] "),
                     Style::default().fg(color).add_modifier(Modifier::BOLD),
@@ -1245,14 +1316,15 @@ fn draw_event_log(frame: &mut Frame, area: Rect, app: &AppState) {
         })
         .collect();
 
-    let log_box = Paragraph::new(lines)
-        .wrap(Wrap { trim: true })
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(Style::default().fg(Color::DarkGray))
-                .title(Span::styled(" Live Event Log ", Style::default().fg(Color::Gray))),
-        );
+    let log_box = Paragraph::new(lines).wrap(Wrap { trim: true }).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(Color::DarkGray))
+            .title(Span::styled(
+                " Live Event Log ",
+                Style::default().fg(Color::Gray),
+            )),
+    );
     frame.render_widget(log_box, area);
 }
 
@@ -1269,35 +1341,97 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &AppState) {
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
-                format!("   (refresh: {}ms | probe: {})", app.interval_ms, if app.probe_enabled { "ON" } else { "OFF" }),
+                format!(
+                    "   (refresh: {}ms | probe: {})",
+                    app.interval_ms,
+                    if app.probe_enabled { "ON" } else { "OFF" }
+                ),
                 Style::default().fg(Color::DarkGray),
             ),
         ])
     } else {
         Line::from(vec![
-            Span::styled(" [↑/↓]", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                " [↑/↓]",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Branch "),
-            Span::styled("[[]/[]]", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[[]/[]]",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Node "),
-            Span::styled("[f]", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[f]",
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Fork "),
-            Span::styled("[s]", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[s]",
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Snap "),
-            Span::styled("[i]", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[i]",
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Isolate "),
-            Span::styled("[l]", Style::default().fg(Color::Magenta).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[l]",
+                Style::default()
+                    .fg(Color::Magenta)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Loss+Delay "),
-            Span::styled("[k]", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[k]",
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Kill "),
-            Span::styled("[h]", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[h]",
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Heal "),
-            Span::styled("[r]", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[r]",
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Rewind "),
-            Span::styled("[d]", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[d]",
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Destroy "),
-            Span::styled("[p]", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
-            Span::raw(if app.probe_enabled { " Probe:ON " } else { " Probe:OFF " }),
-            Span::styled("[q]", Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "[p]",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw(if app.probe_enabled {
+                " Probe:ON "
+            } else {
+                " Probe:OFF "
+            }),
+            Span::styled(
+                "[q]",
+                Style::default()
+                    .fg(Color::White)
+                    .add_modifier(Modifier::BOLD),
+            ),
             Span::raw(" Quit"),
         ])
     };
@@ -1305,7 +1439,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &AppState) {
     let footer = Paragraph::new(vec![
         status_line,
         Line::from(Span::styled(
-            " Tip: run `multiverse top --probe \"/bin/mv-kv probe\"` for live consensus + 0-reconnect monitoring.",
+            " Tip: run `multiverse top --probe \"/bin/mv-kv probe\"` for KV status and cumulative reconnect counts.",
             Style::default().fg(Color::DarkGray),
         )),
     ]);
@@ -1351,6 +1485,188 @@ mod tests {
         let app = AppState::new(&opts);
         let frame = render_headless_string(&app, 120, 30).unwrap();
         assert!(frame.contains("MULTIVERSE"));
-        assert!(frame.contains("virtax_host.ko CoW Memory Sharing"));
+        assert!(frame.contains("Worker memory (MiB)"));
+        assert!(frame.contains("Worker telemetry unavailable"));
+        assert!(frame.contains("Rewritten unavailable"));
+        assert!(frame.contains("Chaos drops unavailable"));
+        assert!(!frame.contains("0 pkt/s") && !frame.contains("CoW"));
+    }
+
+    fn state_with(branches: &[(&str, Option<&str>)]) -> ClusterState {
+        let mut state = ClusterState::new(
+            multiverse_core::TopologySpec::from_file(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../examples/kv-cluster.toml")
+                    .as_path(),
+            )
+            .unwrap(),
+        );
+        for (name, parent) in branches {
+            state.branches.insert(name.to_string(),serde_json::from_value(serde_json::json!({
+                "name":name, "parent_branch":parent, "generation":0,"network_id":name,
+                "subnet_cidr":"10.64.1.0/24","subnet_prefix":"10.64.1",
+                "created_at":"2026-01-01T00:00:00Z",
+                "nodes":{"a":{"name":"a","machine_id":"m","host_octet":10,"ip":"10.64.1.10","known_as":[]}}
+            })).unwrap());
+        }
+        state
+    }
+
+    #[test]
+    fn cycles_or_pruned_parents_cannot_hide_branches() {
+        let state = state_with(&[
+            ("main", None),
+            ("fork", Some("main")),
+            ("rewound", Some("rewound")),
+            ("orphan", Some("retired")),
+            ("a", Some("b")),
+            ("b", Some("a")),
+            ("c", Some("b")),
+        ]);
+        let order = branch_order(&state);
+        assert_eq!(order.len(), state.branches.len());
+        let prefixes: BTreeMap<_, _> = order
+            .into_iter()
+            .map(|(b, p)| (b.name.clone(), p))
+            .collect();
+        assert!(state.branches.keys().eq(prefixes.keys()));
+        assert_eq!(prefixes["main"], "* ");
+        assert_eq!(prefixes["orphan"], "? ");
+        assert_eq!(prefixes["rewound"], "↺ ");
+        assert_eq!(prefixes["a"], "↺ ");
+        assert!(prefixes["fork"].contains("└─"));
+    }
+
+    #[test]
+    fn rewind_only_falls_back_to_the_selected_branch_by_time() {
+        let mut state = state_with(&[
+            ("main", None),
+            ("child", Some("main")),
+            ("other", Some("main")),
+        ]);
+        state.branches.get_mut("child").unwrap().parent_snapshot = Some("future".to_string());
+        for (name, branch, date) in [
+            ("old", "main", "2025-12-01"),
+            ("latest", "main", "2026-01-02"),
+            ("future", "other", "2026-01-03"),
+            ("zz", "other", "2026-01-04"),
+        ] {
+            state.snapshots.insert(name.into(),serde_json::from_value(serde_json::json!({
+                "name":name,"source_branch":branch,"generation":0,"created_at":format!("{date}T00:00:00Z"),
+                "cut_duration_ms":20,"points":{}
+            })).unwrap());
+        }
+        let targets = rewind_targets(&state);
+        assert_eq!(targets["main"], "latest");
+        assert!(!targets.contains_key("child"));
+        state.branches.get_mut("child").unwrap().parent_snapshot = Some("old".to_string());
+        assert_eq!(rewind_targets(&state)["child"], "old");
+    }
+
+    #[test]
+    fn rates_require_two_valid_samples_after_reset() {
+        let now = Instant::now();
+        let mut r = Rates::default();
+        r.record(now, 100, 0);
+        assert!(r.history.is_empty());
+        r.record(now + Duration::from_secs(1), 120, 0);
+        assert_eq!(r.history.back(), Some(&(20, 0)));
+        r.record(now + Duration::from_secs(2), 90, 10);
+        assert!(r.history.is_empty());
+        r.record(now + Duration::from_secs(3), 90, 10);
+        assert_eq!(r.history.back(), Some(&(0, 0)));
+    }
+
+    #[test]
+    fn render_unavailable_partial_and_measured_zero_separately() {
+        let state = state_with(&[("main", None)]);
+        let opts = TopOptions {
+            probe_cmd: Some("probe".into()),
+            interval_ms: 500,
+            render_once: true,
+            width: 150,
+            height: 32,
+        };
+        let mut app = AppState::new(&opts);
+        let mut poll = PollSnapshot {
+            reports: vec![BranchLiveReport {
+                branch: state.branches["main"].clone(),
+                nodes: vec![NodeLiveReport {
+                    name: "a".into(),
+                    machine_id: "m".into(),
+                    ip: "10.64.1.10".into(),
+                    host_octet: 10,
+                    killed: false,
+                    status: Some(Default::default()),
+                    flow_stats: None,
+                    probe_exit: None,
+                    probe_stdout: None,
+                    error: None,
+                }],
+            }],
+            state,
+            worker_memory: None,
+            captured_at: Instant::now(),
+        };
+        poll.reports[0].nodes[0]
+            .status
+            .as_mut()
+            .unwrap()
+            .ebpf_attached = true;
+        app.apply_poll(poll.clone());
+        let frame = render_headless_string(&app, 150, 32).unwrap();
+        assert!(frame.contains("eBPF unavailable") && frame.contains("probe unavailable"));
+        assert!(frame.contains("n/a") && !frame.contains("0 pkt/s"));
+        let node = &mut poll.reports[0].nodes[0];
+        node.flow_stats = Some(Default::default());
+        node.flow_stats
+            .as_mut()
+            .unwrap()
+            .peers
+            .push(Default::default());
+        node.probe_exit = Some(2);
+        node.probe_stdout = Some("role=Leader".into());
+        assert_eq!(summarize_ebpf(&poll.reports[0]), Some((0, 0, 0, 0)));
+        app.apply_poll(poll.clone());
+        let frame = render_headless_string(&app, 150, 32).unwrap();
+        assert!(frame.contains("probe exit 2") && frame.contains("n/a pkt/s"));
+        poll.captured_at += Duration::from_secs(1);
+        app.apply_poll(poll.clone());
+        assert!(
+            render_headless_string(&app, 150, 32)
+                .unwrap()
+                .contains("Rewritten 0 pkt/s")
+        );
+        poll.reports[0].nodes[0].status = None;
+        app.apply_poll(poll.clone());
+        let frame = render_headless_string(&app, 150, 32).unwrap();
+        assert!(frame.contains("Rewritten unavailable") && frame.contains("agent unavailable"));
+        assert!(app.rates.is_empty());
+        app.poll_failed("timeout".into());
+        assert!(
+            render_headless_string(&app, 150, 32)
+                .unwrap()
+                .contains("Live telemetry unavailable")
+        );
+    }
+
+    #[test]
+    fn worker_readings_span_all_workers_and_reject_missing_or_duplicate_data() {
+        let worker = CowMemorySummary {
+            worker_name: "w".into(),
+            total_mib: 1024,
+            allocated_mib: 512,
+            physical_in_use_mib: 256,
+            put_away_mib: 0,
+        };
+        assert!(aggregate_workers(&[]).is_none());
+        let mut workers = [worker.clone(), worker];
+        assert!(aggregate_workers(&workers).is_none());
+        workers[1].worker_name = "other".into();
+        let total = aggregate_workers(&workers).unwrap();
+        assert_eq!(
+            (total.total, total.assigned, total.in_use),
+            (2048, 1024, 512)
+        );
     }
 }

@@ -5,11 +5,10 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use multiverse_core::{
-    ClusterBranch, ClusterState, MultiverseEngine, StateStore, TopologySpec, agent,
-    engine::BranchLiveReport,
+    ClusterState, MultiverseEngine, StateStore, TopologySpec, agent, engine::BranchLiveReport,
 };
 use virtax::MachineId;
 
@@ -38,7 +37,7 @@ enum Commands {
         #[arg(long, default_value = "main")]
         branch: String,
     },
-    /// Take a coordinated consistent global cut snapshot across all VMs in a branch
+    /// Take a coordinated network checkpoint across all VMs in a branch
     Snapshot {
         /// Source branch name
         #[arg(default_value = "main")]
@@ -47,7 +46,7 @@ enum Commands {
         #[arg(long)]
         name: Option<String>,
     },
-    /// Fork a running multi-VM cluster into 1 or N isolated live branches (TCP sockets intact)
+    /// Fork a running multi-VM cluster into 1 or N isolated live branches
     Fork {
         /// Source branch name
         #[arg(default_value = "main")]
@@ -61,13 +60,13 @@ enum Commands {
         /// Name prefix when spawning multiple branches (e.g. exp -> exp-1, exp-2, ...)
         #[arg(long, default_value = "branch")]
         prefix: String,
-        /// Fork from an existing snapshot instead of taking a new live global cut
+        /// Fork from an existing snapshot instead of taking a new live checkpoint
         #[arg(long)]
         from_snapshot: Option<String>,
     },
-    /// Render the Git-style ASCII branch & snapshot DAG with live Virtax CoW memory stats
+    /// Render the Git-style ASCII branch & snapshot DAG with live Virtax memory stats
     Tree,
-    /// Interactive live TUI dashboard (DAG, eBPF packet rates, CoW RAM gauge, live fork/chaos hotkeys)
+    /// Interactive live TUI dashboard (DAG, eBPF packet rates, worker memory, live fork/chaos hotkeys)
     Top {
         /// Optional live probe command executed inside every node on refresh (e.g. "/bin/mv-kv probe")
         #[arg(long)]
@@ -103,14 +102,14 @@ enum Commands {
         #[arg(long)]
         probe: Option<String>,
     },
-    /// Time-travel rewind a branch back to an earlier global cut snapshot
+    /// Time-travel rewind a branch back to an earlier checkpoint snapshot
     Rewind {
         /// Branch to rewind
         branch: String,
         /// Target snapshot name
         snapshot: String,
     },
-    /// Rolling CoW checkpoint ring buffer & optional "Fork on Error" trigger
+    /// Rolling checkpoint ring buffer & optional "Fork on Error" trigger
     Watch {
         /// Branch to watch
         #[arg(default_value = "main")]
@@ -141,12 +140,12 @@ enum Commands {
         #[arg(last = true, required = true)]
         cmd: Vec<String>,
     },
-    /// Run the reproducible Multiverse benchmark suite (cuts, parallel CoW fan-out, Gen-0->N depth, eBPF RTT)
+    /// Run the reproducible Multiverse benchmark suite (cuts, parallel fan-out, Gen-0->N depth, path RTT)
     Bench {
         /// Topology manifest to benchmark (defaults to examples/kv-cluster.toml)
         #[arg(long, default_value = "examples/kv-cluster.toml")]
         manifest: PathBuf,
-        /// Number of coordinated global cuts to measure
+        /// Number of coordinated checkpoints to measure
         #[arg(long, default_value_t = 3)]
         cuts: usize,
         /// Parallel fan-out branch count (spawns N full clusters simultaneously)
@@ -162,16 +161,18 @@ enum Commands {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Reconcile unfinished operations and verify the recorded parents
+    Recover,
     /// Tear down one branch or the entire Multiverse cluster cleanly
     Destroy {
         /// Destroy only a single branch
-        #[arg(long)]
+        #[arg(long, conflicts_with = "all", required_unless_present = "all")]
         branch: Option<String>,
         /// Destroy all branches, snapshots, and networks
         #[arg(long)]
         all: bool,
         /// Keep cached base OCI image disks on Virtax for faster re-runs
-        #[arg(long)]
+        #[arg(long, requires = "all", conflicts_with = "branch")]
         keep_base_disks: bool,
     },
 }
@@ -222,6 +223,25 @@ enum ChaosCommands {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
+    if let Commands::Bench {
+        manifest,
+        cuts,
+        fanout,
+        depth,
+        json,
+        out,
+    } = cli.command
+    {
+        return bench::run(bench::BenchOptions {
+            manifest,
+            cuts,
+            fanout,
+            depth,
+            json,
+            out,
+        })
+        .await;
+    }
     let store = StateStore::new(cli.state.unwrap_or_else(StateStore::default_path));
     let engine = MultiverseEngine::connect(store).await?;
 
@@ -237,7 +257,8 @@ async fn main() -> Result<()> {
             let b = engine.up(spec, &branch).await?;
             println!(
                 "Cluster ready in {} ms | branch={} subnet={} gen={}",
-                b.fork_duration_ms.unwrap_or(0),
+                b.fork_duration_ms
+                    .context("missing branch readiness timing")?,
                 b.name,
                 b.subnet_cidr,
                 b.generation
@@ -255,7 +276,7 @@ async fn main() -> Result<()> {
         Commands::Snapshot { branch, name } => {
             let snap = engine.snapshot(&branch, name).await?;
             println!(
-                "Captured consistent global cut '{}' from branch '{}' in {} ms ({} VMs):",
+                "Captured coordinated checkpoint '{}' from branch '{}' in {} ms ({} VMs):",
                 snap.name,
                 snap.source_branch,
                 snap.cut_duration_ms,
@@ -289,27 +310,32 @@ async fn main() -> Result<()> {
             );
             let report = engine.fork(&source, targets, from_snapshot).await?;
             println!(
-                "Fork complete in {} ms (global cut: {} ms | snapshot: {})",
+                "Fork complete in {} ms (checkpoint: {} ms | snapshot: {})",
                 report.total_ms, report.snapshot.cut_duration_ms, report.snapshot.name
             );
             for b in &report.branches {
-                let ips: Vec<String> = b.nodes.values().map(|n| format!("{}={}", n.name, n.ip)).collect();
+                let ips: Vec<String> = b
+                    .nodes
+                    .values()
+                    .map(|n| format!("{}={}", n.name, n.ip))
+                    .collect();
                 println!(
                     "  * {:<12} gen={} subnet={:<14} wake={} ms | {}",
                     b.name,
                     b.generation,
                     b.subnet_cidr,
-                    b.fork_duration_ms.unwrap_or(0),
+                    b.fork_duration_ms
+                        .context("missing branch readiness timing")?,
                     ips.join(" ")
                 );
             }
-            print_cow_banner(&engine).await;
+            print_worker_memory(&engine).await;
         }
         Commands::Tree => {
             let state = engine.store.load()?;
             let reports = engine.inspect_branches(vec![], None).await?;
             render_tree(&state, &reports);
-            print_cow_banner(&engine).await;
+            print_worker_memory(&engine).await;
         }
         Commands::Top {
             probe,
@@ -336,7 +362,7 @@ async fn main() -> Result<()> {
             for r in &reports {
                 print_branch_status(r);
             }
-            print_cow_banner(&engine).await;
+            print_worker_memory(&engine).await;
         }
         Commands::Chaos { action } => match action {
             ChaosCommands::Partition {
@@ -350,7 +376,11 @@ async fn main() -> Result<()> {
                     .await?;
                 println!(
                     "Injected {} partition in '{}': {} {} {}",
-                    if asymmetric { "asymmetric" } else { "symmetric" },
+                    if asymmetric {
+                        "asymmetric"
+                    } else {
+                        "symmetric"
+                    },
                     branch,
                     node_a,
                     if asymmetric { "->" } else { "<->" },
@@ -359,7 +389,9 @@ async fn main() -> Result<()> {
             }
             ChaosCommands::Isolate { branch, node } => {
                 engine.chaos_isolate(&branch, &node).await?;
-                println!("Isolated '{node}' from all peers in branch '{branch}' (split-brain active)");
+                println!(
+                    "Isolated '{node}' from all peers in branch '{branch}' (split-brain active)"
+                );
             }
             ChaosCommands::Loss {
                 branch,
@@ -401,7 +433,7 @@ async fn main() -> Result<()> {
         Commands::Diff { branches, probe } => {
             let reports = engine.inspect_branches(branches, probe).await?;
             print_diff_table(&reports);
-            print_cow_banner(&engine).await;
+            print_worker_memory(&engine).await;
         }
         Commands::Rewind { branch, snapshot } => {
             println!("Rewinding branch '{branch}' back to snapshot '{snapshot}'...");
@@ -451,23 +483,10 @@ async fn main() -> Result<()> {
                 std::process::exit(code);
             }
         }
-        Commands::Bench {
-            manifest,
-            cuts,
-            fanout,
-            depth,
-            json,
-            out,
-        } => {
-            bench::run(bench::BenchOptions {
-                manifest,
-                cuts,
-                fanout,
-                depth,
-                json,
-                out,
-            })
-            .await?;
+        Commands::Bench { .. } => unreachable!("handled before connecting"),
+        Commands::Recover => {
+            engine.recover().await?;
+            println!("Recovery complete. No pending operations.");
         }
         Commands::Destroy {
             branch,
@@ -498,10 +517,14 @@ async fn run_watch(
     probe_node: Option<&str>,
     max_ticks: usize,
 ) -> Result<()> {
+    anyhow::ensure!(
+        keep > 0 && every_secs > 0,
+        "watch interval and ring size must be positive"
+    );
     let mut ring: Vec<String> = Vec::new();
     let mut tick = 0usize;
     println!(
-        "Watching branch '{branch}' (rolling CoW checkpoint every {every_secs}s, ring size={keep}{})",
+        "Watching branch '{branch}' (rolling checkpoint every {every_secs}s, ring size={keep}{})",
         fork_on_fail
             .map(|c| format!(", fork-on-fail='{c}'"))
             .unwrap_or_default()
@@ -519,29 +542,25 @@ async fn run_watch(
                 Some(n) => b.nodes.get(n),
                 None => b.nodes.values().next(),
             };
-            if let Some(node) = target_node {
+            {
+                let node = target_node.context("no matching watch probe node")?;
                 let mid: MachineId = node.machine_id.parse()?;
-                let (code, out, err) = agent::exec_capture(
-                    &engine.client,
-                    &mid,
-                    vec!["sh".into(), "-c".into(), cmd.into()],
+                let result = tokio::time::timeout(
+                    Duration::from_secs(8),
+                    agent::exec_capture(&engine.client, &mid, agent::probe_args(cmd)),
                 )
-                .await?;
-                if code != 0 {
-                    println!(
-                        "[tick {tick}] FAILURE DETECTED on {branch}/{} (exit={code}): {} {}",
-                        node.name,
-                        out.trim(),
-                        err.trim()
-                    );
-                    let forensic = format!("forensic-crash-t{tick}");
-                    let rep = engine.fork(branch, vec![forensic.clone()], None).await?;
-                    println!(
-                        "  -> Auto-forked live failing cluster into '{forensic}' ({} ms)",
-                        rep.total_ms
-                    );
+                .await;
+                let failure = match result {
+                    Ok(Ok((0, _, _))) => None,
+                    Ok(Ok((code, _, _))) => Some(format!("probe exit {code}")),
+                    Ok(Err(e)) => Some(format!("probe unavailable: {e:#}")),
+                    Err(_) => Some("probe deadline exceeded".to_string()),
+                };
+                if let Some(reason) = failure {
+                    eprintln!("[tick {tick}] failure on {branch}/{}: {reason}", node.name);
+                    let run = chrono::Utc::now().timestamp_micros();
                     if let Some(last_good) = ring.last() {
-                        let pre_crash = format!("forensic-pre-t{tick}");
+                        let pre_crash = format!("forensic-pre-{run}-t{tick}");
                         let pre = engine
                             .fork(branch, vec![pre_crash.clone()], Some(last_good.clone()))
                             .await?;
@@ -550,15 +569,24 @@ async fn run_watch(
                             pre.total_ms
                         );
                     }
+                    let forensic = format!("forensic-crash-{run}-t{tick}");
+                    let rep = engine.fork(branch, vec![forensic.clone()], None).await?;
+                    println!(
+                        "  -> Auto-forked live failing cluster into '{forensic}' ({} ms)",
+                        rep.total_ms
+                    );
                     return Ok(());
                 }
             }
         }
 
-        let snap_name = format!("ring-{branch}-t{tick}");
+        let snap_name = format!(
+            "ring-{branch}-{}-t{tick}",
+            chrono::Utc::now().timestamp_micros()
+        );
         let snap = engine.snapshot(branch, Some(snap_name.clone())).await?;
         println!(
-            "[tick {tick}] CoW checkpoint '{}' captured in {} ms",
+            "[tick {tick}] checkpoint '{}' captured in {} ms",
             snap.name, snap.cut_duration_ms
         );
         ring.push(snap_name);
@@ -566,15 +594,8 @@ async fn run_watch(
         // Evict oldest snapshot beyond ring buffer capacity
         while ring.len() > keep {
             let oldest = ring.remove(0);
-            let mut state = engine.store.load()?;
-            if let Some(old_snap) = state.snapshots.remove(&oldest) {
-                for sp in old_snap.points.values() {
-                    let pid = virtax::PointId::from(sp.point_id.as_str());
-                    let _ = engine.client.point(&pid).remove().await;
-                }
-                engine.store.save(&state)?;
-                println!("  (pruned old ring checkpoint '{oldest}')");
-            }
+            engine.prune_snapshot(&oldest).await?;
+            println!("  (pruned old ring checkpoint '{oldest}')");
         }
 
         if max_ticks > 0 && tick >= max_ticks {
@@ -587,8 +608,10 @@ async fn run_watch(
 }
 
 fn render_tree(state: &ClusterState, reports: &[BranchLiveReport]) {
-    let report_map: BTreeMap<&str, &BranchLiveReport> =
-        reports.iter().map(|r| (r.branch.name.as_str(), r)).collect();
+    let report_map: BTreeMap<&str, &BranchLiveReport> = reports
+        .iter()
+        .map(|r| (r.branch.name.as_str(), r))
+        .collect();
 
     println!(
         "\nMultiverse Cluster '{}' ({} branches, {} snapshots)",
@@ -598,107 +621,33 @@ fn render_tree(state: &ClusterState, reports: &[BranchLiveReport]) {
     );
     println!("{}", "=".repeat(88));
 
-    let roots: Vec<&ClusterBranch> = state
-        .branches
-        .values()
-        .filter(|b| b.parent_branch.is_none())
-        .collect();
-
-    for (i, root) in roots.iter().enumerate() {
-        print_branch_node(state, &report_map, root, "", i + 1 == roots.len(), true);
-    }
-}
-
-fn print_branch_node(
-    state: &ClusterState,
-    reports: &BTreeMap<&str, &BranchLiveReport>,
-    branch: &ClusterBranch,
-    prefix: &str,
-    is_last: bool,
-    is_root: bool,
-) {
-    let connector = if is_root {
-        "*"
-    } else if is_last {
-        "`-- "
-    } else {
-        "|-- "
-    };
-
-    let (flows, tx_rw, rx_rw, dropped) = reports
-        .get(branch.name.as_str())
-        .map(|r| summarize_branch_ebpf(r))
-        .unwrap_or((0, 0, 0, 0));
-
-    let chaos_tag = if branch.active_chaos.is_empty() {
-        "clean".to_string()
-    } else {
-        branch.active_chaos.join(", ")
-    };
-
-    let snap_tag = branch
-        .parent_snapshot
-        .as_deref()
-        .map(|s| format!(" via {s}"))
-        .unwrap_or_default();
-
-    println!(
-        "{prefix}{connector}{} [gen={} {} | {} VMs | flows={} rw={}/{} drop={} | chaos: {}]{snap_tag}",
-        branch.name,
-        branch.generation,
-        branch.subnet_cidr,
-        branch.nodes.len(),
-        flows,
-        tx_rw,
-        rx_rw,
-        dropped,
-        chaos_tag
-    );
-
-    let child_prefix = if is_root {
-        "  ".to_string()
-    } else if is_last {
-        format!("{prefix}    ")
-    } else {
-        format!("{prefix}|   ")
-    };
-
-    let children: Vec<&ClusterBranch> = state
-        .branches
-        .values()
-        .filter(|b| b.parent_branch.as_deref() == Some(branch.name.as_str()))
-        .collect();
-
-    for (idx, child) in children.iter().enumerate() {
-        print_branch_node(
-            state,
-            reports,
-            child,
-            &child_prefix,
-            idx + 1 == children.len(),
-            false,
+    for (branch, prefix) in top::branch_order(state) {
+        let stats = format_ebpf(report_map.get(branch.name.as_str()).copied());
+        let chaos = if branch.active_chaos.is_empty() {
+            "none recorded".into()
+        } else {
+            branch.active_chaos.join(", ")
+        };
+        let via = branch
+            .parent_snapshot
+            .as_ref()
+            .map(|name| format!(" via {name}"))
+            .unwrap_or_default();
+        println!(
+            "{prefix}{} [gen={} {} | {} VMs | {stats} | chaos: {chaos}]{via}",
+            branch.name,
+            branch.generation,
+            branch.subnet_cidr,
+            branch.nodes.len()
         );
     }
 }
 
-fn summarize_branch_ebpf(r: &BranchLiveReport) -> (u32, u64, u64, u64) {
-    let mut flows = 0u32;
-    let mut tx_rw = 0u64;
-    let mut rx_rw = 0u64;
-    let mut dropped = 0u64;
-    for n in &r.nodes {
-        if let Some(st) = &n.status {
-            flows += st.tracked_flows;
-        }
-        if let Some(fs) = &n.flow_stats {
-            for p in &fs.peers {
-                tx_rw += p.tx_rewritten;
-                rx_rw += p.rx_rewritten;
-                dropped += p.tx_dropped + p.rx_dropped;
-            }
-        }
+fn format_ebpf(report: Option<&BranchLiveReport>) -> String {
+    match report.and_then(top::summarize_ebpf) {
+        Some((flows, tx, rx, dropped)) => format!("flows={flows} rw={tx}/{rx} drop={dropped}"),
+        None => "eBPF unavailable".into(),
     }
-    (flows, tx_rw, rx_rw, dropped)
 }
 
 fn print_branch_status(r: &BranchLiveReport) {
@@ -712,13 +661,32 @@ fn print_branch_status(r: &BranchLiveReport) {
     );
     println!("{}", "-".repeat(102));
     println!(
-        "{:<10} {:<14} {:<6} {:<6} {:<16} {:<18} {:<14} {}",
-        "NODE", "IP", "GEN", "FLOWS", "EBPF RW(tx/rx)", "PKTS(tx/rx/drop)", "NETEM", "ANCESTRAL"
+        "{:<10} {:<14} {:<6} {:<6} {:<16} {:<18} {:<14} ANCESTRAL",
+        "NODE", "IP", "GEN", "FLOWS", "EBPF RW(tx/rx)", "PKTS(tx/rx/drop)", "NETEM"
     );
     for n in &r.nodes {
         if n.killed {
             println!("{:<10} {:<14} KILLED", n.name, n.ip);
             continue;
+        }
+        if let Some(err) = &n.error {
+            println!("{} {} unavailable: {err}", n.name, n.ip);
+            continue;
+        }
+        if let Some(s) = &n.status {
+            println!(
+                "  {} capacity: prefixes {}/{} flows {}/{} listeners {}/{} errors translation={} parse={} gated={}",
+                n.name,
+                s.ancestral_prefixes.len(),
+                s.prefix_capacity,
+                s.tracked_flows,
+                s.flow_capacity,
+                s.tracked_listeners,
+                s.listener_capacity,
+                s.translation_errors,
+                s.parse_errors,
+                s.quiesced
+            );
         }
         let (fgen, flows, netem, anc) = match &n.status {
             Some(s) => (
@@ -729,14 +697,20 @@ fn print_branch_status(r: &BranchLiveReport) {
             ),
             None => ("?".into(), "?".into(), "?".into(), "".into()),
         };
-        let (mut tx, mut rx, mut tx_rw, mut rx_rw, mut drop) = (0u64, 0u64, 0u64, 0u64, 0u64);
+        if !n.status.as_ref().is_some_and(|s| s.ebpf_attached)
+            || n.flow_stats.as_ref().is_none_or(|s| s.peers.is_empty())
+        {
+            println!("{} {} eBPF statistics unavailable", n.name, n.ip);
+            continue;
+        }
+        let (mut tx, mut rx, mut tx_rw, mut rx_rw, mut drop) = (0u128, 0u128, 0u128, 0u128, 0u128);
         if let Some(fs) = &n.flow_stats {
             for p in &fs.peers {
-                tx += p.tx_pkts;
-                rx += p.rx_pkts;
-                tx_rw += p.tx_rewritten;
-                rx_rw += p.rx_rewritten;
-                drop += p.tx_dropped + p.rx_dropped;
+                tx += u128::from(p.tx_pkts);
+                rx += u128::from(p.rx_pkts);
+                tx_rw += u128::from(p.tx_rewritten);
+                rx_rw += u128::from(p.rx_rewritten);
+                drop += u128::from(p.tx_dropped) + u128::from(p.rx_dropped);
             }
         }
         println!(
@@ -754,18 +728,21 @@ fn print_branch_status(r: &BranchLiveReport) {
 }
 
 fn print_diff_table(reports: &[BranchLiveReport]) {
-    println!("\nMultiverse Counterfactual Diff ({} branches)", reports.len());
+    println!(
+        "\nMultiverse Counterfactual Diff ({} branches)",
+        reports.len()
+    );
     println!("{}", "=".repeat(110));
     for r in reports {
-        let (flows, tx_rw, rx_rw, drop) = summarize_branch_ebpf(r);
+        let stats = format_ebpf(Some(r));
         let chaos = if r.branch.active_chaos.is_empty() {
             "none".to_string()
         } else {
             r.branch.active_chaos.join("; ")
         };
         println!(
-            "\n[{}] gen={} subnet={} flows={} ebpf_rw={}/{} ebpf_drop={} chaos=[{}]",
-            r.branch.name, r.branch.generation, r.branch.subnet_cidr, flows, tx_rw, rx_rw, drop, chaos
+            "\n[{}] gen={} subnet={} {stats} chaos=[{}]",
+            r.branch.name, r.branch.generation, r.branch.subnet_cidr, chaos
         );
         for n in &r.nodes {
             if n.killed {
@@ -778,7 +755,11 @@ fn print_diff_table(reports: &[BranchLiveReport]) {
             } else if let Some(err) = &n.error {
                 println!("  {:<10} {:<14} ERROR: {err}", n.name, n.ip);
             } else {
-                let fgen = n.status.as_ref().map(|s| s.fork_generation).unwrap_or(0);
+                let fgen = n
+                    .status
+                    .as_ref()
+                    .map(|s| s.fork_generation.to_string())
+                    .unwrap_or_else(|| "?".into());
                 let lo = n
                     .status
                     .as_ref()
@@ -790,19 +771,46 @@ fn print_diff_table(reports: &[BranchLiveReport]) {
     }
 }
 
-async fn print_cow_banner(engine: &MultiverseEngine) {
-    if let Ok(workers) = engine.cow_memory_summary().await {
-        println!("\nVirtax CoW Memory Efficiency (virtax_host.ko):");
-        for w in workers {
-            println!(
-                "  worker={} | allocated={} MiB | host_in_use={} MiB | put_away={} MiB | total={} MiB | ratio={:.2}x",
-                w.worker_name,
-                w.allocated_mib,
-                w.physical_in_use_mib,
-                w.put_away_mib,
-                w.total_mib,
-                w.sharing_ratio
+async fn print_worker_memory(engine: &MultiverseEngine) {
+    match engine.cow_memory_summary().await {
+        Err(e) => eprintln!("worker memory unavailable: {e:#}"),
+        Ok(workers) => {
+            println!("\nVirtax worker memory (allocation / in-use, worker-wide):");
+            for w in workers {
+                println!(
+                    "  worker={} | allocated={} MiB | host_in_use={} MiB | put_away={} MiB | total={} MiB",
+                    w.worker_name,
+                    w.allocated_mib,
+                    w.physical_in_use_mib,
+                    w.put_away_mib,
+                    w.total_mib
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod command_tests {
+    use super::*;
+    #[test]
+    fn destroy_requires_one_unambiguous_scope() {
+        for invalid in [
+            &[][..],
+            &["--all", "--branch", "x"],
+            &["--branch", "x", "--keep-base-disks"],
+        ] {
+            assert!(
+                Cli::try_parse_from(
+                    ["multiverse", "destroy"]
+                        .into_iter()
+                        .chain(invalid.iter().copied())
+                )
+                .is_err(),
+                "accepted invalid destroy flags: {invalid:?}"
             );
         }
+        assert!(Cli::try_parse_from(["multiverse", "destroy", "--all"]).is_ok());
+        assert!(Cli::try_parse_from(["multiverse", "destroy", "--branch", "x"]).is_ok());
     }
 }

@@ -1,10 +1,24 @@
+//! Benchmarks are isolated, run-scoped KV integration tests. All observations
+//! are mandatory except the explicitly labelled diagnostic ICMP samples.
+mod diagnostics;
+mod evidence;
+mod report;
+
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
-use multiverse_core::{MultiverseEngine, StateStore, TopologySpec, agent};
-use serde::Serialize;
-use virtax::MachineId;
+use anyhow::{Context, Result, bail, ensure};
+use multiverse_core::{ClusterBranch, MultiverseEngine, StateStore, TopologySpec, agent};
+use tokio::time::{sleep, timeout};
+use virtax::{MachineId, Member};
+
+use evidence::{Deltas, Samples, Violation, collect, compare, coverage};
+use report::{Action, Ping, Report, Step, Verdict, Worker};
+
+const INSPECT_TIMEOUT: Duration = Duration::from_secs(10);
+const READY_TIMEOUT: Duration = Duration::from_secs(20);
+const POLL_INTERVAL: Duration = Duration::from_millis(200);
 
 pub struct BenchOptions {
     pub manifest: PathBuf,
@@ -15,442 +29,618 @@ pub struct BenchOptions {
     pub out: Option<PathBuf>,
 }
 
-#[derive(Debug, Serialize)]
-pub struct BenchReport {
-    pub cluster_name: String,
-    pub nodes_per_cluster: usize,
-    pub cold_boot_ms: u64,
-    pub global_cuts_ms: Vec<u64>,
-    pub global_cut_median_ms: u64,
-    pub fanout_steps: Vec<FanoutStep>,
-    pub recursive_depth: Vec<DepthStep>,
-    pub ebpf_rtt_overhead: Vec<RttSample>,
-    pub total_reconnects_observed: u64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct FanoutStep {
-    pub label: String,
-    pub branches_added: usize,
-    pub total_branches: usize,
-    pub total_vms: usize,
-    pub fork_wall_ms: u64,
-    pub allocated_mib: u64,
-    pub host_in_use_mib: u64,
-    pub put_away_mib: u64,
-    pub cow_ratio: f64,
-    pub zero_reconnects: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct DepthStep {
-    pub generation: u32,
-    pub branch: String,
-    pub subnet: String,
-    pub fork_ms: u64,
-    pub loopback_pins: usize,
-    pub reconnects: u64,
-    pub ebpf_rewritten_pkts: u64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct RttSample {
-    pub label: String,
-    pub generation: u32,
-    pub target_ip: String,
-    pub translated: bool,
-    pub avg_rtt_ms: f64,
-}
-
 pub async fn run(opts: BenchOptions) -> Result<()> {
-    let spec = TopologySpec::from_file(&opts.manifest)?;
-    let bench_state_path = PathBuf::from("/tmp/multiverse-bench-state.json");
-    let store = StateStore::new(&bench_state_path);
-    let engine = MultiverseEngine::connect(store).await?;
-
-    // Ensure clean slate before starting
-    let _ = engine.destroy_all(true).await;
-
-    let res = run_inner(&engine, spec, &opts).await;
-
-    // Always clean up benchmark VMs, points, and networks
-    let _ = engine.destroy_all(true).await;
-
-    let report = res?;
-    if let Some(out_path) = &opts.out {
-        std::fs::write(out_path, serde_json::to_string_pretty(&report)?)
-            .with_context(|| format!("write benchmark JSON to {}", out_path.display()))?;
+    let mut report = Report::new(&opts);
+    let path = opts.out.clone().unwrap_or_else(|| {
+        PathBuf::from("benchmarks/results")
+            .join(&report.run_id)
+            .join("report.json")
+    });
+    eprintln!("[bench] report {}", path.display());
+    if let Err(err) = execute(&opts, &mut report).await {
+        report.failure_reasons.push(diagnostic(&err));
     }
-
+    report.finish();
+    report.write(&path)?;
     if opts.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
-        print_markdown_report(&report);
+        print!("{}", report.markdown());
     }
+    ensure!(
+        report.verdict == Verdict::Pass,
+        "benchmark {} did not pass: {}",
+        report.run_id,
+        report.failure_reasons.join(" | ")
+    );
     Ok(())
 }
 
-async fn run_inner(
-    engine: &MultiverseEngine,
-    spec: TopologySpec,
-    opts: &BenchOptions,
-) -> Result<BenchReport> {
-    let nodes_per_cluster = spec.nodes.len();
-    eprintln!(
-        "[bench] 1/5 Booting baseline {}-node cluster '{}'...",
-        nodes_per_cluster, spec.name
+async fn execute(opts: &BenchOptions, report: &mut Report) -> Result<()> {
+    // TOML parse errors may quote the original line, including environment
+    // values. Only retain the high-level parser or validation diagnostic.
+    let mut spec = TopologySpec::from_file(&opts.manifest)
+        .map_err(|e| anyhow::anyhow!("invalid or unreadable benchmark topology: {e}"))?;
+    spec.name.clone_from(&report.run_id);
+    let image = std::env::var("MV_KV_IMAGE")
+        .context("set MV_KV_IMAGE to a compatible KV image with structured probes")?;
+    ensure!(
+        !image.is_empty()
+            && image
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._:/@-".contains(&b))
+            && !image.contains("://")
+            && image
+                .split_once('@')
+                .is_none_or(|(_, digest)| digest.starts_with("sha256:")),
+        "invalid MV_KV_IMAGE reference"
     );
-    let t_boot = Instant::now();
-    let main_branch = engine.up(spec.clone(), "main").await?;
-    let cold_boot_ms = t_boot.elapsed().as_millis() as u64;
-    tokio::time::sleep(Duration::from_secs(3)).await;
-
-    let mut total_reconnects = 0u64;
-    let mut fanout_steps = Vec::new();
-    let (alloc0, phys0, swap0, ratio0) = read_cow(engine).await;
-    fanout_steps.push(FanoutStep {
-        label: "baseline (1 cluster)".to_string(),
-        branches_added: 1,
-        total_branches: 1,
-        total_vms: nodes_per_cluster,
-        fork_wall_ms: cold_boot_ms,
-        allocated_mib: alloc0,
-        host_in_use_mib: phys0,
-        put_away_mib: swap0,
-        cow_ratio: ratio0,
-        zero_reconnects: true,
-    });
-
-    // 2. Repeated coordinated global cuts
-    eprintln!(
-        "[bench] 2/5 Running {} coordinated global cuts on 'main'...",
-        opts.cuts
-    );
-    let mut cuts_ms = Vec::new();
-    let mut last_snap = String::new();
-    for i in 1..=opts.cuts.max(1) {
-        let sname = format!("bench-cut-{i}");
-        let snap = engine.snapshot("main", Some(sname.clone())).await?;
-        cuts_ms.push(snap.cut_duration_ms);
-        last_snap = sname;
+    for node in &mut spec.nodes {
+        node.image.clone_from(&image);
     }
-    let mut sorted_cuts = cuts_ms.clone();
-    sorted_cuts.sort_unstable();
-    let global_cut_median_ms = sorted_cuts[sorted_cuts.len() / 2];
-
-    // 3. Parallel fan-out scaling + CoW memory efficiency
-    eprintln!(
-        "[bench] 3/5 Running parallel fan-out scaling (1x, then {}x parallel cluster forks)...",
-        opts.fanout
-    );
-    let f1 = engine
-        .fork("main", vec!["fan-1".to_string()], Some(last_snap.clone()))
-        .await?;
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    let rc1 = count_branch_reconnects(engine, &["fan-1"]).await;
-    total_reconnects += rc1;
-    let (alloc1, phys1, swap1, ratio1) = read_cow(engine).await;
-    fanout_steps.push(FanoutStep {
-        label: "1x live cluster fork".to_string(),
-        branches_added: 1,
-        total_branches: 2,
-        total_vms: 2 * nodes_per_cluster,
-        fork_wall_ms: f1.total_ms,
-        allocated_mib: alloc1,
-        host_in_use_mib: phys1,
-        put_away_mib: swap1,
-        cow_ratio: ratio1,
-        zero_reconnects: rc1 == 0,
-    });
-
-    if opts.fanout > 0 {
-        let names: Vec<String> = (1..=opts.fanout).map(|i| format!("par-{i}")).collect();
-        let fn_rep = engine
-            .fork("main", names.clone(), Some(last_snap.clone()))
-            .await?;
-        tokio::time::sleep(Duration::from_secs(3)).await;
-        let name_refs: Vec<&str> = names.iter().map(|s| s.as_str()).collect();
-        let rcn = count_branch_reconnects(engine, &name_refs).await;
-        total_reconnects += rcn;
-        let (allocn, physn, swapn, ration) = read_cow(engine).await;
-        let total_br = 2 + opts.fanout;
-        fanout_steps.push(FanoutStep {
-            label: format!("{}x parallel cluster fork", opts.fanout),
-            branches_added: opts.fanout,
-            total_branches: total_br,
-            total_vms: total_br * nodes_per_cluster,
-            fork_wall_ms: fn_rep.total_ms,
-            allocated_mib: allocn,
-            host_in_use_mib: physn,
-            put_away_mib: swapn,
-            cow_ratio: ration,
-            zero_reconnects: rcn == 0,
-        });
-
-        // Clean parallel fan-out branches before recursive depth chain so we keep generous CPU headroom
-        for n in names {
-            let _ = engine.destroy_branch(&n).await;
-        }
-    }
-
-    // 4. Recursive multi-generation fork chain (Gen-0 -> Gen-1 -> Gen-2 -> ... -> Gen-D)
-    eprintln!(
-        "[bench] 4/5 Running Gen-0 -> Gen-{} recursive live fork chain...",
-        opts.depth
-    );
-    let mut recursive_depth = Vec::new();
-    let mut prev_branch = "fan-1".to_string(); // Already Gen-1!
+    report.plan(&spec)?;
+    // Never share a state file, cluster name or disk cache with another run.
+    let dir = std::env::temp_dir().join(format!("multiverse-{}", report.run_id));
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
     {
-        let (pins, rc, rw) = inspect_depth_metrics(engine, "fan-1").await;
-        recursive_depth.push(DepthStep {
-            generation: 1,
-            branch: "fan-1".to_string(),
-            subnet: f1.branches[0].subnet_cidr.clone(),
-            fork_ms: f1.total_ms,
-            loopback_pins: pins,
-            reconnects: rc,
-            ebpf_rewritten_pkts: rw,
-        });
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
     }
-
-    for g in 2..=opts.depth.max(2) {
-        let next_name = format!("depth-g{g}");
-        let rep = engine
-            .fork(&prev_branch, vec![next_name.clone()], None)
-            .await?;
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        let (pins, rc, rw) = inspect_depth_metrics(engine, &next_name).await;
-        total_reconnects += rc;
-        recursive_depth.push(DepthStep {
-            generation: g as u32,
-            branch: next_name.clone(),
-            subnet: rep.branches[0].subnet_cidr.clone(),
-            fork_ms: rep.total_ms,
-            loopback_pins: pins,
-            reconnects: rc,
-            ebpf_rewritten_pkts: rw,
-        });
-        prev_branch = next_name;
+    builder
+        .create(&dir)
+        .context("create exclusive benchmark directory")?;
+    let state = dir.join("state.json");
+    eprintln!("[bench] cluster {} state {}", spec.name, state.display());
+    let connected = timeout(
+        INSPECT_TIMEOUT,
+        MultiverseEngine::connect(StateStore::new(&state)),
+    )
+    .await
+    .context("Virtax connection timeout")
+    .and_then(|r| r);
+    let engine = match connected {
+        Ok(engine) => engine,
+        Err(e) => {
+            std::fs::remove_dir(&dir).context("remove unused benchmark directory")?;
+            return Err(e);
+        }
+    };
+    let mut suite = Suite {
+        engine,
+        spec,
+        live: BTreeMap::new(),
+        last: Samples::new(),
+        checkpoint: None,
+    };
+    let measurements = suite.measure(report).await;
+    // This is the only exit after invoking the suite, including partial failures.
+    let cleanup = async {
+        suite.cleanup().await?;
+        // The directory was created exclusively for this run, and all engine
+        // operations have ended. Leave any unexpected files available for review.
+        for entry in std::fs::read_dir(&dir)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("state.json.")
+                && name.ends_with(".lock")
+                && entry.file_type()?.is_file()
+            {
+                std::fs::remove_file(entry.path())?;
+            }
+        }
+        std::fs::remove_dir(&dir)?;
+        Ok::<_, anyhow::Error>(())
     }
-
-    // 5. Kernel eBPF TC packet translation RTT overhead (Gen-0 native vs Gen-1 & deepest Gen rewritten)
-    eprintln!("[bench] 5/5 Measuring in-guest eBPF TC translation RTT overhead...");
-    let gen0_target = format!("{}.10", main_branch.subnet_prefix);
-    let mut ebpf_rtt_overhead = Vec::new();
-    if let Some(rtt0) = measure_ping_rtt(engine, "main", "node-2", &gen0_target).await {
-        ebpf_rtt_overhead.push(RttSample {
-            label: "Gen-0 native (no translation)".to_string(),
-            generation: 0,
-            target_ip: gen0_target.clone(),
-            translated: false,
-            avg_rtt_ms: rtt0,
-        });
-    }
-    if let Some(rtt1) = measure_ping_rtt(engine, "fan-1", "node-2", &gen0_target).await {
-        ebpf_rtt_overhead.push(RttSample {
-            label: "Gen-1 eBPF TC ancestral rewrite".to_string(),
-            generation: 1,
-            target_ip: gen0_target.clone(),
-            translated: true,
-            avg_rtt_ms: rtt1,
-        });
-    }
-    if prev_branch != "fan-1" {
-        let deepest_gen = opts.depth.max(2) as u32;
-        if let Some(rttd) = measure_ping_rtt(engine, &prev_branch, "node-2", &gen0_target).await {
-            ebpf_rtt_overhead.push(RttSample {
-                label: format!("Gen-{deepest_gen} eBPF TC ancestral rewrite"),
-                generation: deepest_gen,
-                target_ip: gen0_target,
-                translated: true,
-                avg_rtt_ms: rttd,
-            });
+    .await;
+    match cleanup {
+        Ok(()) => report.cleanup = Verdict::Pass,
+        Err(error) => {
+            report.cleanup = Verdict::Incomplete;
+            report.failure_reasons.push(format!(
+                "cleanup incomplete for {}: {}",
+                report.run_id,
+                diagnostic(&error)
+            ));
+            eprintln!("[bench] inspect or recover using state {}", state.display());
         }
     }
-
-    Ok(BenchReport {
-        cluster_name: spec.name,
-        nodes_per_cluster,
-        cold_boot_ms,
-        global_cuts_ms: cuts_ms,
-        global_cut_median_ms,
-        fanout_steps,
-        recursive_depth,
-        ebpf_rtt_overhead,
-        total_reconnects_observed: total_reconnects,
-    })
+    measurements
 }
 
-async fn read_cow(engine: &MultiverseEngine) -> (u64, u64, u64, f64) {
-    if let Ok(workers) = engine.cow_memory_summary().await {
-        if let Some(w) = workers.first() {
-            return (
-                w.allocated_mib,
-                w.physical_in_use_mib,
-                w.put_away_mib,
-                w.sharing_ratio,
+struct Suite {
+    engine: MultiverseEngine,
+    spec: TopologySpec,
+    live: BTreeMap<String, ClusterBranch>,
+    last: Samples,
+    // The single child and parallel fan-out both use the same checkpoint.
+    checkpoint: Option<(String, Samples)>,
+}
+
+fn elapsed(started: Instant) -> u64 {
+    started.elapsed().as_millis() as u64
+}
+
+fn diagnostic(error: &anyhow::Error) -> String {
+    let mut message = format!("{error:#}");
+    for key in ["VIRTAX_API_KEY", "VIRTAX_API", "GHCR_TOKEN"] {
+        if let Ok(secret) = std::env::var(key)
+            && !secret.is_empty()
+        {
+            message = message.replace(&secret, "[redacted]");
+        }
+    }
+    redact(&message)
+}
+
+fn redact(message: &str) -> String {
+    // Do not retain service error bodies, URLs or authentication headers.
+    let line = message.lines().next().unwrap_or("operation failed");
+    let lower = line.to_ascii_lowercase();
+    let offset = [
+        "authorization:",
+        "bearer ",
+        "password=",
+        "token=",
+        "secret=",
+        "https://",
+        "http://",
+    ]
+    .iter()
+    .filter_map(|s| lower.find(s))
+    .min();
+    match offset {
+        Some(i) => format!("{}[redacted]", &line[..i]),
+        None => line.to_string(),
+    }
+}
+
+impl Suite {
+    async fn measure(&mut self, report: &mut Report) -> Result<()> {
+        let version = timeout(INSPECT_TIMEOUT, self.engine.client.version())
+            .await
+            .context("Virtax version timeout")??;
+        report.set_virtax(version.build, version.differing)?;
+        for step in &mut report.steps {
+            eprintln!("[bench] {} {:?}", step.label, step.expected_branches);
+            step.verdict = Verdict::Incomplete;
+            match self.run_step(step).await {
+                Ok(()) => step.verdict = Verdict::Pass,
+                Err(err) => {
+                    step.verdict = Verdict::on_error(&err);
+                    step.reason = Some(diagnostic(&err));
+                    return Err(err).with_context(|| {
+                        format!("cluster {}, step {}", self.spec.name, step.label)
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn cleanup(&self) -> Result<()> {
+        if self.engine.store.path().try_exists()? {
+            let stored = self.engine.store.load()?;
+            ensure!(
+                stored.name == self.spec.name,
+                "refusing cleanup: state belongs to another cluster"
+            );
+            if !stored.pending.is_empty() {
+                self.engine
+                    .recover()
+                    .await
+                    .context("reconcile incomplete benchmark operations")?;
+            }
+            self.engine.destroy_all(false).await?;
+            ensure!(
+                !self.engine.store.path().try_exists()?,
+                "state retained after destroy"
+            );
+        } else {
+            ensure!(self.live.is_empty(), "missing state for running VMs");
+        }
+        Ok(())
+    }
+
+    async fn inspect(&self, names: &[String]) -> Result<Samples> {
+        let reports = timeout(
+            INSPECT_TIMEOUT,
+            self.engine
+                .inspect_branches(names.to_vec(), Some("/bin/mv-kv probe --json".to_string())),
+        )
+        .await
+        .with_context(|| format!("probe timeout for branches {names:?}"))?;
+        collect(reports, names, &self.live, &self.spec)
+    }
+
+    async fn run_step(&mut self, step: &mut Step) -> Result<()> {
+        let mut started = Instant::now();
+        match step.action {
+            Action::Boot => {
+                let branch = self.engine.up(self.spec.clone(), &step.source).await?;
+                ensure!(
+                    branch.name == step.source && branch.generation == 0,
+                    "invalid boot result"
+                );
+                self.add_branch(step, branch)?;
+            }
+            Action::Snapshot => {
+                // Capture a new baseline as close as possible to preparation.
+                let pre = self
+                    .inspect(&step.expected_branches)
+                    .await
+                    .context("pre-snapshot baseline")?;
+                let history = self.prior(&step.expected_branches)?;
+                if let Err(error) = compare(&history, &pre, &mut step.reconnect_deltas) {
+                    step.baseline = history;
+                    step.observed = pre;
+                    return Err(error).context("pre-snapshot drift");
+                }
+                step.reconnect_deltas.clear();
+                step.baseline = pre.clone();
+                let name = step.snapshot.clone().context("missing snapshot name")?;
+                step.timings_ms
+                    .insert("baseline_inspection".into(), elapsed(started));
+                started = Instant::now();
+                let snapshot = self
+                    .engine
+                    .snapshot(&step.source, Some(name.clone()))
+                    .await?;
+                ensure!(
+                    snapshot.name == name && snapshot.source_branch == step.source,
+                    "snapshot identity mismatch"
+                );
+                coverage(
+                    "Point",
+                    self.spec.nodes.iter().map(|n| n.name.as_str()),
+                    snapshot.points.keys().map(String::as_str),
+                )?;
+                step.timings_ms
+                    .insert("cut".into(), snapshot.cut_duration_ms);
+                for phase in [
+                    "preflight",
+                    "quiesce",
+                    "verify",
+                    "pause",
+                    "paused",
+                    "capture",
+                    "ready",
+                    "resume",
+                    "release",
+                    "health",
+                    "barrier_window",
+                ] {
+                    ensure!(
+                        snapshot.phase_ms.contains_key(phase),
+                        "missing snapshot phase timing for {phase}"
+                    );
+                }
+                step.epoch = Some(snapshot.epoch);
+                for (phase, ms) in snapshot.phase_ms {
+                    step.timings_ms.insert(format!("snapshot_{phase}"), ms);
+                }
+                self.checkpoint = Some((name, pre));
+            }
+            Action::Fork => {
+                let (snapshot, pre) = self
+                    .checkpoint
+                    .as_ref()
+                    .context("missing checkpoint baseline")?;
+                ensure!(
+                    step.snapshot.as_ref() == Some(snapshot),
+                    "stale checkpoint baseline"
+                );
+                let source = pre.get(&step.source).context("wrong snapshot source")?;
+                for name in &step.expected_branches {
+                    step.baseline.insert(name.clone(), source.clone());
+                }
+                let output = self
+                    .engine
+                    .fork(
+                        &step.source,
+                        step.expected_branches.clone(),
+                        step.snapshot.clone(),
+                    )
+                    .await?;
+                ensure!(output.snapshot.name == *snapshot, "wrong fork checkpoint");
+                coverage(
+                    "fork target",
+                    step.expected_branches.iter().map(String::as_str),
+                    output.branches.iter().map(|b| b.name.as_str()),
+                )?;
+                for branch in output.branches {
+                    ensure!(
+                        branch.parent_snapshot == step.snapshot
+                            && branch.parent_branch.as_ref() == Some(&step.source)
+                            && branch.generation == output.snapshot.generation + 1,
+                        "wrong fork lineage for {}",
+                        branch.name
+                    );
+                    self.add_branch(step, branch)?;
+                }
+            }
+            Action::Final => {
+                coverage(
+                    "live branch",
+                    step.expected_branches.iter().map(String::as_str),
+                    self.live.keys().map(String::as_str),
+                )?;
+                step.baseline = self.prior(&step.expected_branches)?;
+            }
+        }
+        if matches!(step.action, Action::Final) {
+            // Recheck continuity after diagnostics so failures in the last
+            // interval cannot be hidden by a previously healthy sample.
+            for branch in &step.expected_branches {
+                step.optional_icmp.push(self.ping(branch).await);
+            }
+            step.timings_ms
+                .insert("optional_icmp".into(), elapsed(started));
+            started = Instant::now();
+        }
+        step.timings_ms.insert("engine".into(), elapsed(started));
+        self.verify_progress(step, started).await?;
+        self.read_workers(step).await?;
+        self.last.extend(step.observed.clone());
+        if step.label == "parallel" {
+            // Release only the branches created by this step, after observation.
+            for branch in &step.expected_branches {
+                self.engine
+                    .destroy_branch(branch)
+                    .await
+                    .with_context(|| format!("release {branch}"))?;
+                self.live.remove(branch);
+                self.last.remove(branch);
+            }
+        }
+        Ok(())
+    }
+
+    fn prior(&self, names: &[String]) -> Result<Samples> {
+        names
+            .iter()
+            .map(|name| {
+                let previous = self
+                    .last
+                    .get(name)
+                    .with_context(|| format!("no prior measurement for {name}"))?;
+                Ok((name.clone(), previous.clone()))
+            })
+            .collect()
+    }
+
+    fn add_branch(&mut self, step: &mut Step, branch: ClusterBranch) -> Result<()> {
+        ensure!(
+            !self.live.contains_key(&branch.name),
+            "duplicate branch {}",
+            branch.name
+        );
+        ensure!(
+            !self
+                .live
+                .values()
+                .any(|old| old.network_id == branch.network_id
+                    || old.subnet_cidr == branch.subnet_cidr),
+            "reused subnet or network for {}",
+            branch.name
+        );
+        coverage(
+            "VM",
+            self.spec.nodes.iter().map(|n| n.name.as_str()),
+            branch.nodes.keys().map(String::as_str),
+        )?;
+        let mut machines = std::collections::BTreeSet::new();
+        for machine in self
+            .live
+            .values()
+            .chain([&branch])
+            .flat_map(|b| b.nodes.values())
+        {
+            ensure!(
+                !machine.machine_id.is_empty() && machines.insert(&machine.machine_id),
+                "missing or reused VM for {}/{}",
+                branch.name,
+                machine.name
             );
         }
-    }
-    (0, 0, 0, 1.0)
-}
-
-async fn count_branch_reconnects(engine: &MultiverseEngine, branches: &[&str]) -> u64 {
-    let names: Vec<String> = branches.iter().map(|s| s.to_string()).collect();
-    let Ok(reports) = engine
-        .inspect_branches(names, Some("/bin/mv-kv probe".to_string()))
-        .await
-    else {
-        return 0;
-    };
-    let mut sum = 0u64;
-    for r in reports {
-        for n in r.nodes {
-            if let Some(out) = n.probe_stdout {
-                for tok in out.split_whitespace() {
-                    if let Some(val) = tok.strip_prefix("reconnects=") {
-                        if let Ok(v) = val.parse::<u64>() {
-                            sum += v;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    sum
-}
-
-async fn inspect_depth_metrics(engine: &MultiverseEngine, branch: &str) -> (usize, u64, u64) {
-    let Ok(reports) = engine
-        .inspect_branches(vec![branch.to_string()], Some("/bin/mv-kv probe".to_string()))
-        .await
-    else {
-        return (0, 0, 0);
-    };
-    let Some(r) = reports.first() else {
-        return (0, 0, 0);
-    };
-    let mut pins = 0usize;
-    let mut rc = 0u64;
-    let mut rw = 0u64;
-    for n in &r.nodes {
-        if let Some(st) = &n.status {
-            pins = pins.max(st.loopback_ips.len());
-        }
-        if let Some(fs) = &n.flow_stats {
-            for p in &fs.peers {
-                rw += p.tx_rewritten + p.rx_rewritten;
-            }
-        }
-        if let Some(out) = &n.probe_stdout {
-            for tok in out.split_whitespace() {
-                if let Some(val) = tok.strip_prefix("reconnects=") {
-                    if let Ok(v) = val.parse::<u64>() {
-                        rc += v;
-                    }
-                }
-            }
-        }
-    }
-    (pins, rc, rw)
-}
-
-async fn measure_ping_rtt(
-    engine: &MultiverseEngine,
-    branch: &str,
-    node: &str,
-    target_ip: &str,
-) -> Option<f64> {
-    let state = engine.store.load().ok()?;
-    let b = state.branch(branch).ok()?;
-    let bn = b.nodes.get(node)?;
-    let mid: MachineId = bn.machine_id.parse().ok()?;
-    let cmd = vec![
-        "sh".to_string(),
-        "-c".to_string(),
-        format!("ping -c 10 -i 0.05 {target_ip}"),
-    ];
-    let (_, out, _) = agent::exec_capture(&engine.client, &mid, cmd).await.ok()?;
-    // BusyBox ping summary line: `round-trip min/avg/max = 0.412/0.584/0.910 ms`
-    for line in out.lines() {
-        if let Some(idx) = line.find("= ") {
-            let stats = &line[idx + 2..];
-            let nums = stats.split_whitespace().next()?;
-            let parts: Vec<&str> = nums.split('/').collect();
-            if parts.len() >= 2 {
-                if let Ok(avg) = parts[1].parse::<f64>() {
-                    return Some((avg * 1000.0).round() / 1000.0);
-                }
-            }
-        }
-    }
-    None
-}
-
-fn print_markdown_report(r: &BenchReport) {
-    println!("\n# Multiverse on Virtax — Reproducible Benchmark Report\n");
-    println!(
-        "- **Topology:** `{}` ({} VMs / cluster)",
-        r.cluster_name, r.nodes_per_cluster
-    );
-    println!("- **Cold cluster boot:** `{} ms`", r.cold_boot_ms);
-    println!(
-        "- **Coordinated global cut ({}x):** median **`{} ms`** (samples: {:?} ms)",
-        r.global_cuts_ms.len(),
-        r.global_cut_median_ms,
-        r.global_cuts_ms
-    );
-    println!(
-        "- **Total TCP reconnects across all forks & generations:** **`{}`**\n",
-        r.total_reconnects_observed
-    );
-
-    println!("## Parallel Fan-Out & `virtax_host.ko` CoW Memory Scaling\n");
-    println!("| Step | Total Branches | Total VMs | Wall Time | Allocated RAM | Host RAM In Use | CoW Ratio | TCP Reconnects |");
-    println!("| - | -: | -: | -: | -: | -: | -: | - |");
-    for s in &r.fanout_steps {
-        println!(
-            "| {} | {} | {} | {} ms | {} MiB | {} MiB | **{:.2}x** | {} |",
-            s.label,
-            s.total_branches,
-            s.total_vms,
-            s.fork_wall_ms,
-            s.allocated_mib,
-            s.host_in_use_mib,
-            s.cow_ratio,
-            if s.zero_reconnects { "0 ✓" } else { "NON-ZERO" }
+        step.timings_ms.insert(
+            format!("{}_network_ready", branch.name),
+            branch
+                .network_ready_ms
+                .context("missing network readiness timing")?,
         );
-    }
-
-    println!("\n## Recursive Multi-Generation Fork Survival (Gen-0 -> Gen-N)\n");
-    println!("| Generation | Branch | Subnet | Fork Wall Time | Loopback Ancestral Pins | eBPF Rewritten Pkts | TCP Reconnects |");
-    println!("| -: | - | - | -: | -: | -: | -: |");
-    for d in &r.recursive_depth {
-        println!(
-            "| Gen-{} | `{}` | `{}` | {} ms | {} | {} | **{}** |",
-            d.generation,
-            d.branch,
-            d.subnet,
-            d.fork_ms,
-            d.loopback_pins,
-            d.ebpf_rewritten_pkts,
-            d.reconnects
+        step.timings_ms.insert(
+            format!("{}_readiness_command", branch.name),
+            branch
+                .fork_duration_ms
+                .context("missing application readiness timing")?,
         );
+        self.live.insert(branch.name.clone(), branch);
+        Ok(())
     }
 
-    if !r.ebpf_rtt_overhead.is_empty() {
-        println!("\n## In-Guest eBPF TC Translation Latency Overhead (10x ICMP Ping to Gen-0 IP)\n");
-        println!("| Path | Generation | Target IP | eBPF Rewritten | Avg RTT |");
-        println!("| - | -: | - | - | -: |");
-        for sample in &r.ebpf_rtt_overhead {
-            println!(
-                "| {} | Gen-{} | `{}` | {} | **{:.3} ms** |",
-                sample.label,
-                sample.generation,
-                sample.target_ip,
-                if sample.translated { "yes" } else { "no" },
-                sample.avg_rtt_ms
+    async fn verify_progress(&self, step: &mut Step, started: Instant) -> Result<()> {
+        // The engine polls the topology readiness command. Every subsequent
+        // benchmark inspection is mandatory, including the first one.
+        step.first = self
+            .inspect(&step.expected_branches)
+            .await
+            .context("first observation")?;
+        step.timings_ms
+            .insert("application_ready".into(), elapsed(started));
+        if matches!(step.action, Action::Boot) {
+            step.baseline = step.first.clone();
+        }
+        compare(&step.baseline, &step.first, &mut step.reconnect_deltas)
+            .context("baseline comparison")?;
+        let deadline = Instant::now() + READY_TIMEOUT;
+        loop {
+            sleep(POLL_INTERVAL).await;
+            step.reconnect_deltas.clear();
+            let next = self
+                .inspect(&step.expected_branches)
+                .await
+                .context("progress observation")?;
+            step.observe(next)?;
+            if Instant::now() >= deadline {
+                bail!(Violation(format!(
+                    "missing fresh peer traffic, replicated commit or convergence in {:?}",
+                    step.expected_branches
+                )));
+            }
+            if compare(&step.first, &step.observed, &mut Deltas::new())? {
+                break;
+            }
+        }
+        step.timings_ms
+            .insert("application_progress".into(), elapsed(started));
+        Ok(())
+    }
+
+    async fn read_workers(&self, step: &mut Step) -> Result<()> {
+        let nodes = timeout(INSPECT_TIMEOUT, self.engine.client.nodes())
+            .await
+            .context("worker telemetry timeout")??;
+        for member in nodes.members {
+            let Member::Worker(worker) = member else {
+                continue;
+            };
+            let name = worker.name.to_string();
+            let sample = Worker {
+                given_bytes: worker
+                    .memory_given
+                    .with_context(|| format!("missing memory_given for {name}"))?
+                    .get(),
+                in_use_bytes: worker
+                    .memory_in_use
+                    .with_context(|| format!("missing memory_in_use for {name}"))?
+                    .get(),
+                reclaimable_bytes: worker.memory_reclaimable.map(|b| b.get()),
+                put_away_bytes: worker.memory_put_away.map(|b| b.get()),
+            };
+            ensure!(
+                !name.is_empty() && step.workers.insert(name, sample).is_none(),
+                "duplicate worker memory result"
             );
+        }
+        ensure!(!step.workers.is_empty(), "missing worker memory metrics");
+        let configured = self.spec.nodes.iter().try_fold(0u64, |total, node| {
+            total
+                .checked_add(self.spec.node_memory_mib(node))
+                .context("configured VM memory overflow")
+        })?;
+        step.configured_guest_mib = Some(
+            configured
+                .checked_mul(self.live.len() as u64)
+                .context("configured VM memory overflow")?,
+        );
+        Ok(())
+    }
+
+    // Optional diagnostic only. Ping traverses the entire stack and cannot
+    // isolate TC runtime. An unavailable utility never yields a made-up sample.
+    async fn ping(&self, branch: &str) -> Ping {
+        let source = &self.spec.nodes[1].name;
+        let target = self.live["main"].nodes[&self.spec.nodes[0].name].ip.clone();
+        let mut ping = Ping {
+            branch: branch.into(),
+            source: source.clone(),
+            target: target.clone(),
+            verdict: Verdict::Skipped,
+            avg_rtt_ms: None,
+            loss_percent: None,
+            reason: None,
+            guest_window: None,
+            window_unavailable: None,
+        };
+        let result = async {
+            let mid: MachineId = self.live[branch].nodes[source].machine_id.parse()?;
+            let start = diagnostics::Counters::read(&self.engine.client, &mid).await;
+            let cmd = ["ping", "-c", "10", "-i", "0.05", &target]
+                .map(str::to_owned)
+                .to_vec();
+            let (code, stdout, _) = timeout(
+                INSPECT_TIMEOUT,
+                agent::exec_capture(&self.engine.client, &mid, cmd),
+            )
+            .await??;
+            ensure!(code == 0, "ping exited with {code}");
+            let end = diagnostics::Counters::read(&self.engine.client, &mid).await;
+            match start.and_then(|before| before.window(end?)) {
+                Ok(window) => ping.guest_window = Some(window),
+                Err(error) => ping.window_unavailable = Some(diagnostic(&error)),
+            }
+            parse_ping(&stdout)
+        }
+        .await;
+        match result {
+            Ok((rtt, loss)) => {
+                ping.verdict = Verdict::Pass;
+                ping.avg_rtt_ms = Some(rtt);
+                ping.loss_percent = Some(loss);
+            }
+            Err(error) => ping.reason = Some(diagnostic(&error)),
+        }
+        ping
+    }
+}
+
+fn parse_ping(output: &str) -> Result<(f64, f64)> {
+    let stats = output
+        .lines()
+        .find(|line| line.contains("min/avg/max"))
+        .context("missing RTT summary")?;
+    let (_, list) = stats.split_once('=').context("invalid RTT summary")?;
+    let mean: f64 = list
+        .split('/')
+        .nth(1)
+        .context("missing mean RTT")?
+        .parse()?;
+    let loss: f64 = output
+        .lines()
+        .find(|line| line.contains("packet loss"))
+        .and_then(|line| {
+            line.split_whitespace()
+                .find_map(|token| token.strip_suffix('%'))
+        })
+        .context("missing loss summary")?
+        .parse()?;
+    ensure!(
+        mean.is_finite() && mean >= 0.0 && (0.0..=100.0).contains(&loss),
+        "invalid RTT or packet loss"
+    );
+    Ok((mean, loss))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diagnostic_keeps_phase_without_auth_or_raw_service_output() {
+        for text in [
+            "capture: Authorization: Bearer private",
+            "capture: Token=private",
+            "capture: https://private",
+            "capture: timeout\nprivate",
+        ] {
+            let message = redact(text);
+            assert!(message.contains("capture") && !message.contains("private"));
+        }
+    }
+
+    #[test]
+    fn ping_requires_valid_summary_not_echo_timestamps() {
+        let summary = "10 packets transmitted, 9 packets received, 10% packet loss\nround-trip min/avg/max = 0.412/0.584/0.910 ms";
+        assert_eq!(parse_ping(summary).unwrap(), (0.584, 10.0));
+        for invalid in [
+            "64 bytes from 10.0.0.1: time=0.4 ms",
+            &summary.replace("0.584", "NaN"),
+            &summary.replace("10%", "101%"),
+            &summary.replace("packet loss", "unexpected"),
+        ] {
+            assert!(parse_ping(invalid).is_err());
         }
     }
 }

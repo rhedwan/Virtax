@@ -57,6 +57,8 @@ pub struct NodeSpec {
     #[serde(default)]
     pub command: Vec<String>,
     #[serde(default)]
+    pub readiness_command: Vec<String>,
+    #[serde(default)]
     pub args: Vec<String>,
     #[serde(default)]
     pub env: BTreeMap<String, String>,
@@ -84,6 +86,9 @@ impl TopologySpec {
         let mut seen_names = std::collections::HashSet::new();
         let mut seen_octets = std::collections::HashSet::new();
         for n in &self.nodes {
+            if n.name.trim().is_empty() || n.image.trim().is_empty() || self.node_cpus(n) == 0 {
+                bail!("invalid name, image or cpu count on node {}", n.name);
+            }
             if !seen_names.insert(&n.name) {
                 bail!("duplicate node name: {}", n.name);
             }
@@ -139,5 +144,32 @@ impl TopologySpec {
             .replace("{{host_octet}}", &node.host_octet.to_string())
             .replace("{{peers}}", &peers.join(","))
             .replace("{{peer_ips}}", &peer_ips.join(","))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn parse_both_shipped_topologies() {
+        for source in [
+            include_str!("../../../examples/kv-cluster.toml"),
+            include_str!("../../../examples/postgres-valkey-app.toml"),
+        ] {
+            let spec: TopologySpec = toml::from_str(source).unwrap();
+            spec.validate().unwrap();
+            assert_eq!(spec.nodes.len(), 3);
+            assert!(spec.nodes.iter().any(|n| !n.readiness_command.is_empty()));
+            assert_eq!(
+                spec.render_template("{{self_ip}}", &spec.nodes[0], "10.64.7"),
+                "10.64.7.10"
+            );
+            let mut duplicate = spec.clone();
+            duplicate.nodes[0].host_octet = duplicate.nodes[1].host_octet;
+            assert!(duplicate.validate().is_err());
+            duplicate = spec.clone();
+            duplicate.nodes[0].name = duplicate.nodes[1].name.clone();
+            assert!(duplicate.validate().is_err());
+        }
     }
 }

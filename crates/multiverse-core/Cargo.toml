@@ -16,3 +16,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"
 tokio-stream = "0.1"
 toml = "0.8"
 virtax = { version = "0.1.16", features = ["serde"] }
+
+[features]
+# Enabled only by the disposable Virtax recovery test driver.
+fault-injection = []

@@ -2,7 +2,7 @@
 
 Multiverse creates live branches of running clusters on [Virtax](https://virtax.dev). It keeps compatible open TCP sockets, database connection pools, and peer links active across branches. It also injects network faults inside the kernel so you can test failures in parallel. You do not change your application code.
 
-The project uses Rust and Linux eBPF programs for the Virtax Holiday Hackathon. An eBPF program is a small program that runs inside the Linux kernel. Read the full [verification report](docs/verification-report.md) for measured runs, failed attempts, recovery tests, and known limits.
+The project uses Rust and Linux eBPF programs for the Virtax Holiday Hackathon. An eBPF program is a small program that runs inside the Linux kernel.
 
 ## The problem on Virtax
 
@@ -33,7 +33,7 @@ After the hook completes, the eBPF programs translate packet headers in both dir
 
 ## Verification and benchmark results
 
-All measurements below ran on a dedicated 2-vCPU, 7,936 MiB Linux KVM worker running Virtax control and worker `0.1.17` with SDK and `vx` `0.1.16`. Every passing run required typed application probes, unchanged session identity, fresh post-fork traffic, and complete resource teardown. See the full [verification report](docs/verification-report.md) for all individual run logs and failure cases.
+All measurements below ran on a dedicated 2-vCPU, 7,936 MiB Linux KVM worker running Virtax control and worker `0.1.17` with SDK and `vx` `0.1.16`. Every passing run required typed application probes, unchanged session identity, fresh post-fork traffic, and complete resource teardown. The test scripts save local reports under `benchmarks/results/`.
 
 The main verification outcomes are:
 
@@ -95,7 +95,8 @@ GitHub Container Registry (`ghcr.io`) hosts all three Multiverse `v0.2.0` OCI im
 Run all steps below on the Linux x86-64 host that runs Virtax. Before you start, prepare these requirements on that host:
 
 - Install Virtax and make sure that the local cluster is running.
-- Install Rust with the `x86_64-unknown-linux-musl` target and the dependencies in [testing](docs/testing.md).
+- Install stable Rust with rustfmt, Clippy, and the `x86_64-unknown-linux-musl` target.
+- Install Clang with BPF support, Linux UAPI and libbpf headers, `protoc`, `musl-gcc`, Python 3.11 or later, and Bash. Install ShellCheck to include shell linting.
 - Export `VIRTAX_API` and `VIRTAX_API_KEY` in your shell.
 
 1. Add the `multiverse` guest service entry to your Virtax `cluster.toml` file:
@@ -145,7 +146,9 @@ multiverse --state "$state" top --probe "/bin/mv-kv probe"
 multiverse --state "$state" destroy --all
 ```
 
-If an operation stops mid-flight, run `multiverse --state "$state" recover`. If you modify the guest daemon or demos, run `scripts/publish-ghcr.sh` with `GHCR_OWNER` and `GHCR_TOKEN`.
+If an operation stops, keep the original state file and stop other operations on that cluster. Run `multiverse --state "$state" recover`, then check `multiverse --state "$state" status main` and verify the application is responding.
+
+If you modify the guest daemon or demos, run `scripts/publish-ghcr.sh` with `GHCR_OWNER` and `GHCR_TOKEN`.
 
 ### Keyboard controls in `multiverse top`
 
@@ -163,16 +166,3 @@ While `multiverse top` runs, press these keys to inspect and control live branch
 - `d`: Destroy the selected non-root branch.
 - `p`: Turn the live application probe on or off.
 - `q`: Restore the terminal and exit.
-
-## Engineering documentation
-
-The `docs/` directory holds the design notes, test procedures, and audit evidence:
-
-- [Verification report](docs/verification-report.md): Full audit log, fault-injection results, acceptance matrix, and readiness review.
-- [Snapshot protocol](docs/snapshot-protocol.md): Epoch handshake, Virtax hook behavior, and consistency bounds.
-- [Networking design](docs/networking.md): TCX classification, loopback pinning, map limits, and kernel namespace tests.
-- [Failure recovery](docs/failure-recovery.md): Operation journal, advisory locks, and recovery commands.
-- [Workload assertions](docs/correctness.md): Typed probes, negative controls, and isolation rules.
-- [Benchmark methodology](docs/benchmark-methodology.md): Matrix scenarios, observation windows, and timing rules.
-- [Testing guide](docs/testing.md): Host prerequisites, CI layers, and disposable-worker test commands.
-- [Limitations](docs/limitations.md): Supported sockets, prefix limits, and out-of-scope failure modes.

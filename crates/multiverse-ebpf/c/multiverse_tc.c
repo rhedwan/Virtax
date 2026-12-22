@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <linux/bpf.h>
 #include <linux/if_ether.h>
+#include <linux/errno.h>
 #include <linux/ip.h>
 #include <linux/in.h>
 #include <linux/tcp.h>
@@ -33,7 +34,7 @@ struct mv_config {
     __u32 current_prefix;   // network byte order: a.b.c.0
     __u32 current_self_ip;  // network byte order: a.b.c.H
     __u32 self_host;        // host byte order: H (0..255)
-    __u32 quiesce;          // 1 = drop peer egress during global-cut barrier
+    __u32 quiesce;          // 1 = drop data-plane ingress and egress during checkpoint
     __u32 active;           // 1 = translation & chaos enabled
     __u32 pad;
 };
@@ -94,7 +95,7 @@ struct {
 } ANCESTRAL_PREFIXES SEC(".maps");
 
 struct {
-    __uint(type, BPF_MAP_TYPE_LRU_HASH);
+    __uint(type, BPF_MAP_TYPE_HASH);
     __uint(max_entries, 65536);
     __type(key, struct flow_key);
     __type(value, struct flow_val);
@@ -121,6 +122,53 @@ struct {
     __type(value, struct peer_stats);
 } STATS_MAP SEC(".maps");
 
+// Slot 0 records map/update/translation failures. Slot 1 records parse
+// failures and unsupported fragments. Never forward a half-rewritten packet.
+struct {
+    __uint(type, BPF_MAP_TYPE_ARRAY);
+    __uint(max_entries, 2);
+    __type(key, __u32);
+    __type(value, __u64);
+} ERROR_COUNTS SEC(".maps");
+
+static __always_inline int reject(__u32 slot) {
+    __u64 *value = bpf_map_lookup_elem(&ERROR_COUNTS, &slot);
+    if (value) __sync_fetch_and_add(value, 1);
+    return TC_ACT_SHOT;
+}
+
+static __always_inline int remove_if_present(struct flow_key *key) {
+    long rc = bpf_map_delete_elem(&FLOW_MAP, key);
+    return rc == 0 || rc == -ENOENT;
+}
+
+// Consult the kernel only for tuple conflicts and incoming SYNs that match a
+// previously pinned listener, never on the normal established path.
+static __always_inline int tcp_state(struct __sk_buff *skb,
+                                    const struct flow_key *key,
+                                    const struct flow_val *old) {
+    struct bpf_sock_tuple tuple = {};
+    tuple.ipv4.saddr = old->sock_remote_ip;
+    tuple.ipv4.daddr = old->sock_local_ip;
+    tuple.ipv4.sport = key->remote_port;
+    tuple.ipv4.dport = key->local_port;
+    struct bpf_sock *sk = bpf_skc_lookup_tcp(skb, &tuple, sizeof(tuple.ipv4),
+                                             BPF_F_CURRENT_NETNS, 0);
+    if (!sk) return BPF_TCP_CLOSE;
+    __u32 state = sk->state;
+    bpf_sk_release(sk);
+    return state;
+}
+
+// A closed connection can leave an entry until the next checkpoint. A live
+// ancestral connection must keep its mapping.
+static __always_inline int tcp_in_use(struct __sk_buff *skb,
+                                     const struct flow_key *key,
+                                     const struct flow_val *old) {
+    int state = tcp_state(skb, key, old);
+    return state != BPF_TCP_LISTEN && state != BPF_TCP_TIME_WAIT && state != BPF_TCP_CLOSE;
+}
+
 static __always_inline void record_stat(
     __u32 peer_host,
     int is_egress,
@@ -131,19 +179,13 @@ static __always_inline void record_stat(
     struct peer_stats *st = bpf_map_lookup_elem(&STATS_MAP, &peer_host);
     if (!st) {
         struct peer_stats zero = {};
-        if (is_egress) {
-            zero.tx_pkts = 1;
-            zero.tx_bytes = bytes;
-            if (rewritten) zero.tx_rewritten = 1;
-            if (dropped) zero.tx_dropped = 1;
-        } else {
-            zero.rx_pkts = 1;
-            zero.rx_bytes = bytes;
-            if (rewritten) zero.rx_rewritten = 1;
-            if (dropped) zero.rx_dropped = 1;
-        }
         bpf_map_update_elem(&STATS_MAP, &peer_host, &zero, BPF_NOEXIST);
-        return;
+        // A racing insertion is harmless. Count this packet on the winner.
+        st = bpf_map_lookup_elem(&STATS_MAP, &peer_host);
+        if (!st) {
+            reject(0);
+            return;
+        }
     }
     if (is_egress) {
         __sync_fetch_and_add(&st->tx_pkts, 1);
@@ -213,7 +255,7 @@ static __always_inline int rewrite_l3_l4(
         }
         if (bpf_l3_csum_replace(skb, IP_CSUM_OFF, old_saddr, new_saddr, sizeof(__u32)) < 0)
             return -1;
-        if (bpf_skb_store_bytes(skb, IP_SRC_OFF, &new_saddr, sizeof(__u32), 0) < 0)
+        if (bpf_skb_store_bytes(skb, IP_SRC_OFF, &new_saddr, sizeof(__u32), BPF_F_INVALIDATE_HASH) < 0)
             return -1;
     }
 
@@ -224,7 +266,7 @@ static __always_inline int rewrite_l3_l4(
         }
         if (bpf_l3_csum_replace(skb, IP_CSUM_OFF, old_daddr, new_daddr, sizeof(__u32)) < 0)
             return -1;
-        if (bpf_skb_store_bytes(skb, IP_DST_OFF, &new_daddr, sizeof(__u32), 0) < 0)
+        if (bpf_skb_store_bytes(skb, IP_DST_OFF, &new_daddr, sizeof(__u32), BPF_F_INVALIDATE_HASH) < 0)
             return -1;
     }
 
@@ -239,9 +281,13 @@ int mv_tc_egress(struct __sk_buff *skb) {
         return TC_ACT_OK;
     }
 
+    // Guest management is out of band. Block every eth0 frame, including
+    // external traffic and traffic carrying an as-yet unknown child prefix.
+    if (cfg->quiesce) return TC_ACT_SHOT;
+
     struct ethhdr eth;
     if (bpf_skb_load_bytes(skb, 0, &eth, sizeof(eth)) < 0) {
-        return TC_ACT_OK;
+        return reject(1);
     }
     if (eth.h_proto != bpf_htons(ETH_P_IP)) {
         return TC_ACT_OK;
@@ -249,10 +295,10 @@ int mv_tc_egress(struct __sk_buff *skb) {
 
     struct iphdr iph;
     if (bpf_skb_load_bytes(skb, ETH_HLEN, &iph, sizeof(iph)) < 0) {
-        return TC_ACT_OK;
+        return reject(1);
     }
     if (iph.version != 4 || iph.ihl < 5) {
-        return TC_ACT_OK;
+        return reject(1);
     }
 
     __u32 ip_hdr_len = (__u32)iph.ihl * 4U;
@@ -265,17 +311,21 @@ int mv_tc_egress(struct __sk_buff *skb) {
     int dst_is_ancestral = (!dst_is_current && bpf_map_lookup_elem(&ANCESTRAL_PREFIXES, &dst_prefix) != 0);
     int src_is_ancestral = (src_prefix != cfg->current_prefix && bpf_map_lookup_elem(&ANCESTRAL_PREFIXES, &src_prefix) != 0);
 
-    // Only intercept cluster peer traffic (current branch or ancestral branch)
+    // Never emit a pinned ancestral source to unrelated networks. External
+    // sockets cannot be preserved by the branch-local projection.
     if (!dst_is_current && !dst_is_ancestral) {
-        return TC_ACT_OK;
+        return src_is_ancestral ? reject(0) : TC_ACT_OK;
     }
+    if (saddr != cfg->current_self_ip &&
+        (!src_is_ancestral || (bpf_ntohl(saddr) & 0xffU) != cfg->self_host)) return reject(0);
 
     __u8 peer_host = (__u8)(bpf_ntohl(daddr) & 0xFFU);
-    if (cfg->quiesce) {
-        record_stat(peer_host, 1, 0, 1, skb->len);
-        return TC_ACT_SHOT;
-    }
 
+    // Fragmented datagrams cannot be looked up safely by transport ports.
+    if ((iph.frag_off & bpf_htons(0x3fff)) ||
+        bpf_ntohs(iph.tot_len) < ip_hdr_len ||
+        bpf_ntohs(iph.tot_len) + ETH_HLEN > skb->len) return reject(1);
+    __u32 l4_len = bpf_ntohs(iph.tot_len) - ip_hdr_len;
     __u8 proto = iph.protocol;
     __u16 local_port = 0;
     __u16 remote_port = 0;
@@ -284,29 +334,37 @@ int mv_tc_egress(struct __sk_buff *skb) {
     if (proto == IPPROTO_TCP) {
         struct tcphdr th;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &th, sizeof(th)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
         local_port = th.source;
         remote_port = th.dest;
         __u8 raw_flags = 0;
-        if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) == 0) {
-            tcp_flags = raw_flags;
-        }
+        if (th.doff < 5 || th.doff * 4U > l4_len ||
+            bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) < 0)
+            return reject(1);
+        tcp_flags = raw_flags;
     } else if (proto == IPPROTO_UDP) {
         struct udphdr uh;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &uh, sizeof(uh)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
+        if (bpf_ntohs(uh.len) < sizeof(uh) || bpf_ntohs(uh.len) > l4_len) return reject(1);
         local_port = uh.source;
         remote_port = uh.dest;
     } else if (proto == IPPROTO_ICMP) {
         struct mv_icmphdr ih;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &ih, sizeof(ih)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
+        if (l4_len < sizeof(ih)) return reject(1);
+        if (ih.type != 0 && ih.type != 8)
+            return src_is_ancestral || dst_is_ancestral ? reject(1) : TC_ACT_OK;
         local_port = ih.id;
         remote_port = 0;
     }
+
+    if (proto != IPPROTO_TCP && proto != IPPROTO_UDP && proto != IPPROTO_ICMP
+        && (src_is_ancestral || dst_is_ancestral)) return reject(1);
 
     if (should_drop_chaos(peer_host, DIR_EGRESS, remote_port)) {
         record_stat(peer_host, 1, 0, 1, skb->len);
@@ -326,33 +384,29 @@ int mv_tc_egress(struct __sk_buff *skb) {
             .pad = 0,
         };
 
+        struct flow_val *old = bpf_map_lookup_elem(&FLOW_MAP, &fkey);
+        int conflict = old && (saddr != old->sock_local_ip || daddr != old->sock_remote_ip);
+        if (proto == IPPROTO_TCP && old && conflict && tcp_in_use(skb, &fkey, old))
+            return reject(0);
         if (src_is_ancestral || dst_is_ancestral) {
             struct flow_val fval = {
                 .sock_local_ip = saddr,
                 .sock_remote_ip = daddr,
             };
-            bpf_map_update_elem(&FLOW_MAP, &fkey, &fval, BPF_ANY);
+            if ((!old || conflict) && bpf_map_update_elem(&FLOW_MAP, &fkey, &fval, BPF_ANY) < 0)
+                return reject(0);
             new_saddr = cfg->current_self_ip;
             new_daddr = cfg->current_prefix | bpf_htonl((__u32)peer_host);
-        } else if (is_pure_syn) {
-            // Fresh native post-fork TCP SYN on current branch: clear any stale port-reused flow.
-            bpf_map_delete_elem(&FLOW_MAP, &fkey);
-        } else {
-            struct flow_val *fval = bpf_map_lookup_elem(&FLOW_MAP, &fkey);
-            if (fval && (fval->sock_local_ip != cfg->current_self_ip || (fval->sock_remote_ip & PREFIX_MASK_BE) != cfg->current_prefix)) {
-                // Only rewrite if this packet actually came from the tracked ancestral socket
-                if (saddr == fval->sock_local_ip && daddr == fval->sock_remote_ip) {
-                    new_saddr = cfg->current_self_ip;
-                    new_daddr = cfg->current_prefix | bpf_htonl((__u32)peer_host);
-                }
-            }
+        } else if (old && (is_pure_syn || conflict)) {
+            // Clear a closed ancestral socket's mapping on native port reuse.
+            if (!remove_if_present(&fkey)) return reject(0);
         }
     }
 
     int rewritten = 0;
     if (new_saddr != saddr || new_daddr != daddr) {
         if (rewrite_l3_l4(skb, proto, ip_hdr_len, saddr, new_saddr, daddr, new_daddr) < 0) {
-            return TC_ACT_OK;
+            return reject(0);
         }
         rewritten = 1;
     }
@@ -369,9 +423,13 @@ int mv_tc_ingress(struct __sk_buff *skb) {
         return TC_ACT_OK;
     }
 
+    // Guest management is out of band. Block every eth0 frame, including
+    // external traffic and traffic carrying an as-yet unknown child prefix.
+    if (cfg->quiesce) return TC_ACT_SHOT;
+
     struct ethhdr eth;
     if (bpf_skb_load_bytes(skb, 0, &eth, sizeof(eth)) < 0) {
-        return TC_ACT_OK;
+        return reject(1);
     }
     if (eth.h_proto != bpf_htons(ETH_P_IP)) {
         return TC_ACT_OK;
@@ -379,10 +437,10 @@ int mv_tc_ingress(struct __sk_buff *skb) {
 
     struct iphdr iph;
     if (bpf_skb_load_bytes(skb, ETH_HLEN, &iph, sizeof(iph)) < 0) {
-        return TC_ACT_OK;
+        return reject(1);
     }
     if (iph.version != 4 || iph.ihl < 5) {
-        return TC_ACT_OK;
+        return reject(1);
     }
 
     __u32 ip_hdr_len = (__u32)iph.ihl * 4U;
@@ -390,22 +448,21 @@ int mv_tc_ingress(struct __sk_buff *skb) {
     __u32 daddr = iph.daddr;
     __u32 src_prefix = saddr & PREFIX_MASK_BE;
 
-    // While quiesced (frozen inside a Point before AfterStartFromPoint flips current_prefix),
-    // drop any peer packets in the same /24 so Linux TCP never emits a spurious RST during
-    // the brief window between Virtax init updating eth0 and the guest hook completing.
-    if (cfg->quiesce) {
-        __u32 dst_prefix = daddr & PREFIX_MASK_BE;
-        if (src_prefix == dst_prefix && saddr != bpf_htonl(0x0A400001U)) {
-            return TC_ACT_SHOT;
-        }
-    }
-
-    // Only intercept traffic from peers in our current branch network addressed to us
+    // A pin on lo also makes the ancestral IP locally routable. It must not
+    // accept unprojected packets arriving on eth0.
     if (daddr != cfg->current_self_ip || src_prefix != cfg->current_prefix) {
+        __u32 dst_prefix = daddr & PREFIX_MASK_BE;
+        if (bpf_map_lookup_elem(&ANCESTRAL_PREFIXES, &dst_prefix) ||
+            bpf_map_lookup_elem(&ANCESTRAL_PREFIXES, &src_prefix)) return reject(0);
         return TC_ACT_OK;
     }
 
     __u8 peer_host = (__u8)(bpf_ntohl(saddr) & 0xFFU);
+    // Fragmented datagrams cannot be looked up safely by transport ports.
+    if ((iph.frag_off & bpf_htons(0x3fff)) ||
+        bpf_ntohs(iph.tot_len) < ip_hdr_len ||
+        bpf_ntohs(iph.tot_len) + ETH_HLEN > skb->len) return reject(1);
+    __u32 l4_len = bpf_ntohs(iph.tot_len) - ip_hdr_len;
     __u8 proto = iph.protocol;
     __u16 local_port = 0;
     __u16 remote_port = 0;
@@ -414,26 +471,30 @@ int mv_tc_ingress(struct __sk_buff *skb) {
     if (proto == IPPROTO_TCP) {
         struct tcphdr th;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &th, sizeof(th)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
         remote_port = th.source;
         local_port = th.dest;
         __u8 raw_flags = 0;
-        if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) == 0) {
-            tcp_flags = raw_flags;
-        }
+        if (th.doff < 5 || th.doff * 4U > l4_len ||
+            bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) < 0)
+            return reject(1);
+        tcp_flags = raw_flags;
     } else if (proto == IPPROTO_UDP) {
         struct udphdr uh;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &uh, sizeof(uh)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
+        if (bpf_ntohs(uh.len) < sizeof(uh) || bpf_ntohs(uh.len) > l4_len) return reject(1);
         remote_port = uh.source;
         local_port = uh.dest;
     } else if (proto == IPPROTO_ICMP) {
         struct mv_icmphdr ih;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &ih, sizeof(ih)) < 0) {
-            return TC_ACT_OK;
+            return reject(1);
         }
+        if (l4_len < sizeof(ih)) return reject(1);
+        if (ih.type != 0 && ih.type != 8) return TC_ACT_OK;
         local_port = ih.id;
         remote_port = 0;
     }
@@ -456,14 +517,24 @@ int mv_tc_ingress(struct __sk_buff *skb) {
             .pad = 0,
         };
 
-        if (is_pure_syn) {
+        struct flow_val *fval = bpf_map_lookup_elem(&FLOW_MAP, &fkey);
+        if (is_pure_syn && fval && tcp_in_use(skb, &fkey, fval)) {
+            // A retransmitted SYN can race a checkpoint. Deliver it to the
+            // existing tuple, not a newly selected wildcard listener.
+            new_daddr = fval->sock_local_ip;
+            new_saddr = fval->sock_remote_ip;
+        } else if (is_pure_syn) {
             struct listen_key lkey = {
                 .proto = proto,
                 .pad = 0,
                 .local_port = local_port,
             };
             __u32 *bound_ip = bpf_map_lookup_elem(&LISTEN_MAP, &lkey);
-            if (bound_ip && *bound_ip != 0 && *bound_ip != cfg->current_self_ip) {
+            // A listener may have restarted and rebound to the new IP since
+            // discovery. Let that live listener win over a stale LISTEN_MAP.
+            struct flow_val native = { .sock_local_ip = daddr, .sock_remote_ip = saddr };
+            if (bound_ip && *bound_ip != 0 && *bound_ip != cfg->current_self_ip &&
+                tcp_state(skb, &fkey, &native) != BPF_TCP_LISTEN) {
                 __u32 bound_prefix = (*bound_ip) & PREFIX_MASK_BE;
                 new_daddr = *bound_ip;
                 new_saddr = bound_prefix | bpf_htonl((__u32)peer_host);
@@ -471,13 +542,12 @@ int mv_tc_ingress(struct __sk_buff *skb) {
                     .sock_local_ip = new_daddr,
                     .sock_remote_ip = new_saddr,
                 };
-                bpf_map_update_elem(&FLOW_MAP, &fkey, &fval, BPF_ANY);
+                if (bpf_map_update_elem(&FLOW_MAP, &fkey, &fval, BPF_ANY) < 0) return reject(0);
             } else {
                 // Native incoming SYN on current branch: clear any stale port-reused flow.
-                bpf_map_delete_elem(&FLOW_MAP, &fkey);
+                if (!remove_if_present(&fkey)) return reject(0);
             }
         } else {
-            struct flow_val *fval = bpf_map_lookup_elem(&FLOW_MAP, &fkey);
             if (fval) {
                 new_daddr = fval->sock_local_ip;
                 new_saddr = fval->sock_remote_ip;
@@ -496,7 +566,7 @@ int mv_tc_ingress(struct __sk_buff *skb) {
                         .sock_local_ip = new_daddr,
                         .sock_remote_ip = new_saddr,
                     };
-                    bpf_map_update_elem(&FLOW_MAP, &fkey, &nf, BPF_ANY);
+                    if (bpf_map_update_elem(&FLOW_MAP, &fkey, &nf, BPF_ANY) < 0) return reject(0);
                 }
             }
         }
@@ -505,7 +575,7 @@ int mv_tc_ingress(struct __sk_buff *skb) {
     int rewritten = 0;
     if (new_saddr != saddr || new_daddr != daddr) {
         if (rewrite_l3_l4(skb, proto, ip_hdr_len, saddr, new_saddr, daddr, new_daddr) < 0) {
-            return TC_ACT_OK;
+            return reject(0);
         }
         rewritten = 1;
     }

@@ -27,22 +27,36 @@ message StatusResponse {
   uint32 fork_generation = 11;
   repeated string hooks_seen = 12;
   string netem_spec = 13;
+  string epoch = 14; // Empty while the gate is open.
+  uint32 lease_remaining_ms = 15;
+  uint32 prefix_capacity = 16;
+  uint32 flow_capacity = 17;
+  uint32 listener_capacity = 18;
+  uint64 translation_errors = 19;
+  uint64 parse_errors = 20;
 }
 
 message QuiesceRequest {
   uint32 timeout_ms = 1;
+  string epoch = 2; // Unique per attempted coordinated checkpoint.
 }
 
 message QuiesceResponse {
   bool quiesced = 1;
   uint32 seeded_flows = 2;
   uint32 seeded_listeners = 3;
+  string epoch = 4;
+  uint32 lease_remaining_ms = 5;
 }
 
-message UnquiesceRequest {}
+message UnquiesceRequest {
+  string epoch = 1;
+}
 
 message UnquiesceResponse {
   bool quiesced = 1;
+  string epoch = 2;
+  bool expired = 3; // Includes cancellation of an unacknowledged attempt.
 }
 
 message ChaosRuleSpec {

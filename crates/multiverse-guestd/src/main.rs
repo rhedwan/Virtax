@@ -1,4 +1,5 @@
 mod bpf;
+mod lease;
 mod netlink;
 mod proc_net;
 
@@ -9,10 +10,14 @@ use std::io::Read;
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::Instant;
 
-use anyhow::{Context, Result};
-use multiverse_ebpf::{ChaosKey, ChaosRule, DIR_EGRESS, DIR_INGRESS, MvConfig};
+use crate::lease::{Barrier, check_capacity};
+use anyhow::{Context, Result, ensure};
+use multiverse_ebpf::{
+    ChaosKey, ChaosRule, DIR_EGRESS, DIR_INGRESS, FLOW_CAPACITY, LISTENER_CAPACITY, MvConfig,
+    PREFIX_CAPACITY,
+};
 use multiverse_proto::multiverse::agent::v1::agent_server::{Agent, AgentServer};
 use multiverse_proto::multiverse::agent::v1::{
     ClearChaosRequest, ClearChaosResponse, FlowStatsRequest, FlowStatsResponse, PeerFlowStat,
@@ -40,8 +45,8 @@ struct DaemonState {
     self_host: u32,
     ancestral_prefixes_be: BTreeSet<u32>,
     fork_generation: u32,
-    quiesced: bool,
-    quiesce_epoch: u64,
+    barrier: Barrier,
+    restore_failed: bool,
     hooks_seen: Vec<String>,
     netem_spec: String,
     bpf: Option<BpfEngine>,
@@ -56,8 +61,8 @@ impl DaemonState {
             self_host: 0,
             ancestral_prefixes_be: BTreeSet::new(),
             fork_generation: 0,
-            quiesced: false,
-            quiesce_epoch: 0,
+            barrier: Barrier::default(),
+            restore_failed: false,
             hooks_seen: Vec::new(),
             netem_spec: "none".to_string(),
             bpf: None,
@@ -72,139 +77,154 @@ impl DaemonState {
         s
     }
 
-    fn push_config(&mut self) -> Result<()> {
-        let Some(ip) = self.current_ip else {
-            return Ok(());
-        };
-        let prefix = ipv4_prefix_be(ip);
-        let cfg = MvConfig {
-            current_prefix: prefix,
+    fn config(ip: Ipv4Addr, gated: bool) -> MvConfig {
+        MvConfig {
+            current_prefix: ipv4_prefix_be(ip),
             current_self_ip: ipv4_to_be_u32(ip),
             self_host: ip.octets()[3] as u32,
-            quiesce: if self.quiesced { 1 } else { 0 },
+            quiesce: u32::from(gated),
             active: 1,
             pad: 0,
-        };
-        if let Some(bpf) = self.bpf.as_mut() {
-            bpf.set_config(cfg)?;
         }
-        Ok(())
+    }
+
+    fn dataplane(&mut self) -> Result<&mut BpfEngine> {
+        self.bpf.as_mut().context("eBPF unavailable")
     }
 
     fn ensure_initialized(&mut self) -> Result<()> {
         if self.bpf.is_none() {
-            match BpfEngine::load_and_attach(PRIMARY_IF) {
-                Ok(engine) => {
-                    eprintln!("[multiverse-guestd] eBPF TC programs attached to {PRIMARY_IF}");
-                    self.bpf = Some(engine);
-                }
-                Err(err) => {
-                    eprintln!("[multiverse-guestd] ERROR attaching eBPF TC: {err:#}");
-                    return Err(err);
-                }
-            }
+            self.bpf = Some(BpfEngine::load_and_attach(PRIMARY_IF)?);
         }
-
         if self.current_ip.is_none() {
-            if let Some(ip) = netlink::get_primary_ipv4(PRIMARY_IF)? {
-                self.current_ip = Some(ip);
-                self.current_prefix_be = Some(ipv4_prefix_be(ip));
-                self.self_host = ip.octets()[3] as u32;
-                configure_arp_sysctls();
-                let _ = netlink::ensure_loopback_ipv4(ip);
-                self.push_config()?;
-                eprintln!(
-                    "[multiverse-guestd] initialized on {PRIMARY_IF} ip={ip} host={}",
-                    self.self_host
-                );
-            }
+            let ip = netlink::get_primary_ipv4(PRIMARY_IF)?.context("eth0 missing IPv4 address")?;
+            configure_arp_sysctls()?;
+            netlink::ensure_loopback_ipv4(ip)?;
+            self.dataplane()?.set_config(Self::config(ip, false))?;
+            self.current_ip = Some(ip);
+            self.current_prefix_be = Some(ipv4_prefix_be(ip));
+            self.self_host = ip.octets()[3].into();
         }
         Ok(())
     }
 
-    fn prepare_for_capture(&mut self) -> Result<(u32, u32)> {
-        self.ensure_initialized()?;
-        if let Some(ip) = netlink::get_primary_ipv4(PRIMARY_IF)? {
-            self.current_ip = Some(ip);
-            self.current_prefix_be = Some(ipv4_prefix_be(ip));
-            self.self_host = ip.octets()[3] as u32;
-            netlink::ensure_loopback_ipv4(ip)?;
-        }
-        let prefixes = self.all_prefixes_set();
-        let snap = scan_proc_sockets(&prefixes);
-        let mut seeded_flows = 0u32;
-        let mut seeded_listeners = 0u32;
-        if let Some(bpf) = self.bpf.as_mut() {
-            seeded_flows = bpf.seed_flows(&snap.flows)?;
-            seeded_listeners = bpf.seed_listeners(&snap.listeners)?;
-        }
-        self.push_config()?;
-        eprintln!(
-            "[multiverse-guestd] prepared for capture: ip={:?} flows={} listeners={}",
-            self.current_ip, seeded_flows, seeded_listeners
+    fn verified_ip(&self) -> Result<Ipv4Addr> {
+        ensure!(!self.restore_failed, "incomplete restore");
+        let ip = self.current_ip.context("agent has no current IP")?;
+        ensure!(
+            netlink::get_primary_ipv4(PRIMARY_IF)? == Some(ip),
+            "eth0 changed before restore hook"
         );
-        Ok((seeded_flows, seeded_listeners))
+        Ok(ip)
+    }
+
+    fn verify_gate(&self) -> Result<()> {
+        let ip = self.verified_ip()?;
+        let bpf = self.bpf.as_ref().context("eBPF missing")?;
+        bpf.verify_attachments()?;
+        bpf.verify_config(Self::config(ip, self.barrier.epoch().is_some()))?;
+        bpf.verify_prefixes(&self.ancestral_prefixes_be)
+    }
+
+    fn prepare_for_capture(&mut self) -> Result<(u32, u32)> {
+        ensure!(
+            self.barrier.epoch().is_some(),
+            "prepare requires a snapshot epoch"
+        );
+        let ip = self.verified_ip()?;
+        // Close both directions BEFORE socket discovery. Management uses vsock/UDS.
+        self.dataplane()?.set_config(Self::config(ip, true))?;
+        netlink::ensure_loopback_ipv4(ip)?;
+        let prefixes = self.all_prefixes_set();
+        let snapshot = scan_proc_sockets(&prefixes, ip.octets()[3])?;
+        let counts = self.dataplane()?.seed_sockets(&snapshot)?;
+        ensure!(
+            snapshot == scan_proc_sockets(&prefixes, ip.octets()[3])?,
+            "socket mappings changed during capture preparation"
+        );
+        self.verify_gate()?;
+        self.barrier
+            .acknowledge(counts, Instant::now())
+            .map_err(anyhow::Error::msg)?;
+        Ok(counts)
+    }
+
+    fn release(&mut self, invalid: bool) -> Result<()> {
+        let ip = self.verified_ip()?;
+        self.dataplane()?.set_config(Self::config(ip, false))?;
+        self.barrier.close(invalid);
+        Ok(())
     }
 
     fn handle_after_start_from_point(&mut self) -> Result<()> {
-        self.ensure_initialized()?;
-        let prev_ip = self.current_ip;
-        let prev_prefix = self.current_prefix_be;
-
+        let prev_ip = self
+            .current_ip
+            .context("Point lacks parent IPv4 identity")?;
+        let old_prefix = ipv4_prefix_be(prev_ip);
         let new_ip = netlink::get_primary_ipv4(PRIMARY_IF)?
             .context("eth0 has no IPv4 address after start-from-point")?;
         let new_prefix = ipv4_prefix_be(new_ip);
-        let new_host = new_ip.octets()[3] as u32;
-
-        if let Some(old) = prev_ip {
-            let _ = netlink::ensure_loopback_ipv4(old);
+        if self.barrier.epoch().is_none() && prev_ip == new_ip && self.fork_generation > 0 {
+            return self.verify_gate(); // duplicate hook
         }
-        let _ = netlink::ensure_loopback_ipv4(new_ip);
+        ensure!(
+            self.barrier.prepared(),
+            "Point lacks an acknowledged snapshot barrier"
+        );
+        ensure!(
+            new_ip.octets()[3] == prev_ip.octets()[3],
+            "host octet changed on fork"
+        );
+        ensure!(
+            old_prefix != new_prefix && !self.ancestral_prefixes_be.contains(&new_prefix),
+            "fork requires a fresh, non-ancestral subnet"
+        );
+        check_capacity(
+            "ANCESTRAL_PREFIXES",
+            self.ancestral_prefixes_be.len() + 1,
+            PREFIX_CAPACITY,
+        )
+        .map_err(anyhow::Error::msg)?;
 
-        if let Some(old_pref) = prev_prefix {
-            if old_pref != new_prefix {
-                self.ancestral_prefixes_be.insert(old_pref);
-                if let Some(bpf) = self.bpf.as_mut() {
-                    bpf.add_ancestral_prefix(old_pref, self.fork_generation)?;
-                }
-                self.fork_generation += 1;
-                eprintln!(
-                    "[multiverse-guestd] BRANCH FORK gen={} old_ip={:?} -> new_ip={} (ancestral={})",
-                    self.fork_generation,
-                    prev_ip,
-                    new_ip,
-                    be_u32_to_ipv4(old_pref)
-                );
-            }
-        }
-
+        let mut prefixes = self.all_prefixes_set();
+        prefixes.insert(new_prefix);
+        let generation = self.fork_generation;
+        self.dataplane()?
+            .verify_config(Self::config(prev_ip, true))?;
+        netlink::ensure_loopback_ipv4(prev_ip)?;
+        netlink::ensure_loopback_ipv4(new_ip)?;
+        configure_arp_sysctls()?;
+        let snapshot = scan_proc_sockets(&prefixes, new_ip.octets()[3])?;
+        self.dataplane()?
+            .add_ancestral_prefix(old_prefix, generation)?;
+        self.dataplane()?.seed_sockets(&snapshot)?;
+        self.dataplane()?.verify_attachments()?;
+        // Keep the gate closed while replacing addresses in the config array.
+        // The final update changes just the gate bit.
+        self.dataplane()?.set_config(Self::config(new_ip, true))?;
+        // This is the only successful restore path that opens the data plane.
+        self.dataplane()?.set_config(Self::config(new_ip, false))?;
+        self.ancestral_prefixes_be.insert(old_prefix);
+        self.fork_generation += 1;
         self.current_ip = Some(new_ip);
         self.current_prefix_be = Some(new_prefix);
-        self.self_host = new_host;
-        self.quiesced = false;
-        self.quiesce_epoch = self.quiesce_epoch.wrapping_add(1);
-
-        let prefixes = self.all_prefixes_set();
-        let snap = scan_proc_sockets(&prefixes);
-        if let Some(bpf) = self.bpf.as_mut() {
-            let _ = bpf.seed_flows(&snap.flows);
-            let _ = bpf.seed_listeners(&snap.listeners);
-        }
-        self.push_config()?;
-        configure_arp_sysctls();
+        self.barrier.close(false);
+        self.restore_failed = false;
         warmup_gateway_arp(new_ip);
-
-        rotate_machine_id();
         Ok(())
     }
 }
 
 /// Ensure Linux always uses eth0's current primary IP for ARP requests (never ancestral IPs on lo),
 /// so Virtax's worker eBPF tap always answers ARP for gateway 10.64.0.1 across forks.
-fn configure_arp_sysctls() {
-    let _ = fs::write("/proc/sys/net/ipv4/conf/eth0/arp_announce", "2\n");
-    let _ = fs::write("/proc/sys/net/ipv4/conf/all/arp_announce", "2\n");
-    let _ = fs::write("/proc/sys/net/ipv4/conf/eth0/arp_ignore", "1\n");
+fn configure_arp_sysctls() -> Result<()> {
+    fs::write("/proc/sys/net/ipv4/conf/eth0/arp_announce", "2\n")
+        .context("configure eth0/arp_announce")?;
+    fs::write("/proc/sys/net/ipv4/conf/all/arp_announce", "2\n")
+        .context("configure all/arp_announce")?;
+    fs::write("/proc/sys/net/ipv4/conf/eth0/arp_ignore", "1\n")
+        .context("configure eth0/arp_ignore")?;
+    Ok(())
 }
 
 /// Immediately resolve ARP for Virtax gateway (10.64.0.1) using eth0's new branch IP
@@ -217,10 +237,12 @@ fn warmup_gateway_arp(new_ip: Ipv4Addr) {
 
 fn rotate_machine_id() {
     let mut bytes = [0u8; 16];
-    if let Ok(mut f) = fs::File::open("/dev/urandom") {
-        if f.read_exact(&mut bytes).is_ok() {
-            let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-            let _ = fs::write("/etc/machine-id", format!("{hex}\n"));
+    if let Ok(mut f) = fs::File::open("/dev/urandom")
+        && f.read_exact(&mut bytes).is_ok()
+    {
+        let hex = u128::from_be_bytes(bytes);
+        if let Err(error) = fs::write("/etc/machine-id", format!("{hex:032x}\n")) {
+            eprintln!("optional machine-id rotation failed: {error}");
         }
     }
 }
@@ -245,33 +267,58 @@ impl Guest for MultiverseService {
         );
         if let Err(err) = st.ensure_initialized() {
             eprintln!("[multiverse-guestd] Configure init error: {err:#}");
-            return Ok(Response::new(ConfigureAnswer { configured: false }));
+            // Virtax init counts any OK response as configured, regardless
+            // of the boolean payload. Report failures at the RPC boundary.
+            return Err(internal(err));
         }
         Ok(Response::new(ConfigureAnswer { configured: true }))
     }
 
     async fn hook(&self, request: Request<HookRequest>) -> Result<Response<HookAnswer>, Status> {
-        let moment = Hook::try_from(request.into_inner().moment).unwrap_or(Hook::BeforeCapture);
+        let moment = Hook::try_from(request.into_inner().moment)
+            .map_err(|_| Status::invalid_argument("unknown hook"))?;
         let mut st = self.state.lock().await;
         let label = format!("{moment:?}");
         eprintln!("[multiverse-guestd] Hook({label})");
+        if st.hooks_seen.len() == 64 {
+            st.hooks_seen.remove(0);
+        }
         st.hooks_seen.push(label);
 
         let res = match moment {
-            Hook::BeforeCapture => st.prepare_for_capture().map(|_| ()),
-            Hook::AfterStartFromPoint => st.handle_after_start_from_point(),
-            Hook::AfterWake => {
-                st.quiesced = false;
-                st.push_config()
+            Hook::BeforeCapture => {
+                // Paused captures may skip this hook completely. The explicit
+                // Quiesce RPC owns preparation even when the hook is called.
+                if !st.barrier.ready(Instant::now()) {
+                    return Err(Status::failed_precondition(
+                        "before-capture requires an acknowledged, unexpired lease",
+                    ));
+                }
+                st.verify_gate()
             }
+            Hook::AfterStartFromPoint => {
+                let previous_generation = st.fork_generation;
+                let result = st.handle_after_start_from_point();
+                st.restore_failed = result.is_err();
+                if result.is_ok() && st.fork_generation != previous_generation {
+                    rotate_machine_id();
+                }
+                result
+            }
+            Hook::AfterWake => st.verify_gate(),
         };
 
         if let Err(err) = res {
             eprintln!("[multiverse-guestd] Hook({moment:?}) error: {err:#}");
-            return Ok(Response::new(HookAnswer { done: false }));
+            // As with Configure, done=false is still an answered hook in init.
+            return Err(internal(err));
         }
         Ok(Response::new(HookAnswer { done: true }))
     }
+}
+
+fn internal(error: anyhow::Error) -> Status {
+    Status::internal(format!("{error:#}"))
 }
 
 #[tonic::async_trait]
@@ -281,35 +328,49 @@ impl Agent for MultiverseService {
         _request: Request<StatusRequest>,
     ) -> Result<Response<StatusResponse>, Status> {
         let mut st = self.state.lock().await;
-        let _ = st.ensure_initialized();
-        let (flows, listeners) = st
+        st.ensure_initialized().map_err(internal)?;
+        st.verify_gate().map_err(internal)?;
+        let bpf = st
             .bpf
             .as_ref()
-            .map(|b| b.flow_and_listener_counts())
-            .unwrap_or((0, 0));
-        let lo_ips = netlink::list_pinned_loopback_ipv4s()
-            .unwrap_or_default()
-            .into_iter()
-            .map(|ip| ip.to_string())
-            .collect();
+            .ok_or_else(|| Status::failed_precondition("eBPF missing"))?;
+        let (flows, listeners) = bpf.flow_and_listener_counts().map_err(internal)?;
+        let (translation_errors, parse_errors) = bpf.error_counts().map_err(internal)?;
+        let lo_ips = netlink::list_pinned_loopback_ipv4s().map_err(internal)?;
+        let ip = st
+            .current_ip
+            .ok_or_else(|| Status::failed_precondition("missing eth0 address"))?;
+        if !lo_ips.contains(&ip)
+            || st.ancestral_prefixes_be.iter().any(|p| {
+                let mut addr = p.to_ne_bytes();
+                addr[3] = ip.octets()[3];
+                !lo_ips.contains(&Ipv4Addr::from(addr))
+            })
+        {
+            return Err(Status::failed_precondition("missing loopback pin"));
+        }
         let resp = StatusResponse {
             machine_id: st.machine_id.clone(),
-            current_ip: st.current_ip.map(|i| i.to_string()).unwrap_or_default(),
-            current_prefix: st
-                .current_prefix_be
-                .map(|p| format!("{}/24", be_u32_to_ipv4(p)))
-                .unwrap_or_default(),
+            current_ip: ip.to_string(),
+            current_prefix: format!("{}/24", be_u32_to_ipv4(ipv4_prefix_be(ip))),
             self_host: st.self_host,
             ancestral_prefixes: st
                 .ancestral_prefixes_be
                 .iter()
                 .map(|p| format!("{}/24", be_u32_to_ipv4(*p)))
                 .collect(),
-            loopback_ips: lo_ips,
+            loopback_ips: lo_ips.iter().map(Ipv4Addr::to_string).collect(),
             tracked_flows: flows,
             tracked_listeners: listeners,
-            ebpf_attached: st.bpf.as_ref().is_some_and(|b| b.attached),
-            quiesced: st.quiesced,
+            ebpf_attached: true, // verify_gate queried both live TCX hooks above.
+            quiesced: st.barrier.epoch().is_some(),
+            epoch: st.barrier.epoch().unwrap_or("").to_owned(),
+            lease_remaining_ms: st.barrier.remaining_ms(Instant::now()),
+            prefix_capacity: PREFIX_CAPACITY,
+            flow_capacity: FLOW_CAPACITY,
+            listener_capacity: LISTENER_CAPACITY,
+            translation_errors,
+            parse_errors,
             fork_generation: st.fork_generation,
             hooks_seen: st.hooks_seen.clone(),
             netem_spec: st.netem_spec.clone(),
@@ -322,51 +383,57 @@ impl Agent for MultiverseService {
         request: Request<QuiesceRequest>,
     ) -> Result<Response<QuiesceResponse>, Status> {
         let req = request.into_inner();
-        let timeout_ms = if req.timeout_ms == 0 {
-            2000
-        } else {
-            req.timeout_ms.min(10_000)
-        };
-
         let mut st = self.state.lock().await;
-        let (seeded_flows, seeded_listeners) = st
-            .prepare_for_capture()
-            .map_err(|e| Status::internal(format!("prepare_for_capture failed: {e:#}")))?;
-
-        st.quiesced = true;
-        st.quiesce_epoch = st.quiesce_epoch.wrapping_add(1);
-        let epoch = st.quiesce_epoch;
-        st.push_config()
-            .map_err(|e| Status::internal(format!("push_config failed: {e:#}")))?;
-
-        let state_bg = Arc::clone(&self.state);
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(timeout_ms as u64)).await;
-            let mut guard = state_bg.lock().await;
-            if guard.quiesced && guard.quiesce_epoch == epoch {
-                guard.quiesced = false;
-                let _ = guard.push_config();
-                eprintln!("[multiverse-guestd] auto-unquiesced after {timeout_ms}ms safety timeout");
-            }
-        });
-
+        st.ensure_initialized().map_err(internal)?;
+        st.verify_gate().map_err(internal)?;
+        let retry = st
+            .barrier
+            .begin(&req.epoch, req.timeout_ms, Instant::now())
+            .map_err(Status::failed_precondition)?;
+        let (seeded_flows, seeded_listeners) = match retry {
+            Some(counts) => counts,
+            None => match st.prepare_for_capture() {
+                Ok(counts) => counts,
+                Err(error) => {
+                    let cleanup = st.release(true);
+                    return Err(Status::internal(format!(
+                        "prepare failed: {error:#}, barrier rollback: {cleanup:?}"
+                    )));
+                }
+            },
+        };
         Ok(Response::new(QuiesceResponse {
             quiesced: true,
             seeded_flows,
             seeded_listeners,
+            epoch: req.epoch,
+            lease_remaining_ms: st.barrier.remaining_ms(Instant::now()),
         }))
     }
 
     async fn unquiesce(
         &self,
-        _request: Request<UnquiesceRequest>,
+        request: Request<UnquiesceRequest>,
     ) -> Result<Response<UnquiesceResponse>, Status> {
+        let epoch = request.into_inner().epoch;
         let mut st = self.state.lock().await;
-        st.quiesced = false;
-        st.quiesce_epoch = st.quiesce_epoch.wrapping_add(1);
-        st.push_config()
-            .map_err(|e| Status::internal(format!("unquiesce push_config failed: {e:#}")))?;
-        Ok(Response::new(UnquiesceResponse { quiesced: false }))
+        let expired = match st
+            .barrier
+            .release_request(&epoch)
+            .map_err(Status::failed_precondition)?
+        {
+            Some(invalid) => invalid,
+            None => {
+                let invalid = !st.barrier.ready(Instant::now());
+                st.release(invalid).map_err(internal)?;
+                invalid
+            }
+        };
+        Ok(Response::new(UnquiesceResponse {
+            quiesced: false,
+            epoch,
+            expired,
+        }))
     }
 
     async fn set_chaos(
@@ -378,8 +445,21 @@ impl Agent for MultiverseService {
         st.ensure_initialized()
             .map_err(|e| Status::internal(format!("init failed: {e:#}")))?;
 
+        if st.barrier.epoch().is_some() {
+            return Err(Status::failed_precondition("snapshot in progress"));
+        }
+        if req.netem.as_ref().is_some_and(|n| n.loss_ppm > 1_000_000) {
+            return Err(Status::invalid_argument("invalid netem loss rate"));
+        }
         let mut expanded = Vec::new();
         for r in &req.rules {
+            if !(1..=3).contains(&r.direction)
+                || r.peer_host > 254
+                || r.port > u32::from(u16::MAX)
+                || r.drop_ppm > 1_000_000
+            {
+                return Err(Status::invalid_argument("invalid chaos rule"));
+            }
             let dirs: &[u8] = match r.direction {
                 1 => &[DIR_EGRESS],
                 2 => &[DIR_INGRESS],
@@ -400,15 +480,16 @@ impl Agent for MultiverseService {
             }
         }
 
-        let active_rules = if let Some(bpf) = st.bpf.as_mut() {
-            bpf.set_chaos_rules(&expanded, req.replace_existing)
-                .map_err(|e| Status::internal(format!("set_chaos_rules failed: {e:#}")))?
-        } else {
-            0
-        };
+        let active_rules = st
+            .dataplane()
+            .map_err(internal)?
+            .set_chaos_rules(&expanded, req.replace_existing)
+            .map_err(internal)?;
 
         let mut netem_applied = st.netem_spec.clone();
-        if let Some(n) = req.netem {
+        if let Some(n) = req.netem
+            && (n.delay_ms > 0 || n.jitter_ms > 0 || n.loss_ppm > 0 || st.netem_spec != "none")
+        {
             netem_applied = netlink::set_netem(PRIMARY_IF, n.delay_ms, n.jitter_ms, n.loss_ppm)
                 .map_err(|e| Status::internal(format!("set_netem failed: {e:#}")))?;
             st.netem_spec = netem_applied.clone();
@@ -425,11 +506,16 @@ impl Agent for MultiverseService {
         _request: Request<ClearChaosRequest>,
     ) -> Result<Response<ClearChaosResponse>, Status> {
         let mut st = self.state.lock().await;
-        if let Some(bpf) = st.bpf.as_mut() {
-            bpf.clear_chaos()
-                .map_err(|e| Status::internal(format!("clear_chaos failed: {e:#}")))?;
+        if st.barrier.epoch().is_some() {
+            return Err(Status::failed_precondition("snapshot in progress"));
         }
-        let _ = netlink::clear_netem(PRIMARY_IF);
+        st.dataplane()
+            .map_err(internal)?
+            .clear_chaos()
+            .map_err(internal)?;
+        if st.netem_spec != "none" {
+            netlink::clear_netem(PRIMARY_IF).map_err(internal)?;
+        }
         st.netem_spec = "none".to_string();
         Ok(Response::new(ClearChaosResponse { cleared: true }))
     }
@@ -440,7 +526,11 @@ impl Agent for MultiverseService {
     ) -> Result<Response<FlowStatsResponse>, Status> {
         let st = self.state.lock().await;
         let mut peers = Vec::new();
-        if let Some(bpf) = st.bpf.as_ref() {
+        {
+            let bpf = st
+                .bpf
+                .as_ref()
+                .ok_or_else(|| Status::failed_precondition("missing eBPF maps"))?;
             let stats = bpf
                 .read_stats()
                 .map_err(|e| Status::internal(format!("read_stats failed: {e:#}")))?;
@@ -465,14 +555,22 @@ impl Agent for MultiverseService {
 #[tokio::main]
 async fn main() -> Result<()> {
     let socket_path = env::args()
-        .last()
+        .skip(1)
+        .next_back()
         .filter(|a| a.ends_with(".sock") || a.starts_with('/'))
         .unwrap_or_else(|| "/run/virtax/services/multiverse.sock".to_string());
 
     if let Some(parent) = Path::new(&socket_path).parent() {
-        let _ = fs::create_dir_all(parent);
+        fs::create_dir_all(parent)?;
     }
-    let _ = fs::remove_file(&socket_path);
+    if let Ok(meta) = fs::symlink_metadata(&socket_path) {
+        use std::os::unix::fs::FileTypeExt;
+        ensure!(
+            meta.file_type().is_socket(),
+            "refusing to replace a non-socket"
+        );
+        fs::remove_file(&socket_path)?;
+    }
 
     let listener = UnixListener::bind(&socket_path)
         .with_context(|| format!("bind unix socket {socket_path}"))?;
@@ -486,6 +584,22 @@ async fn main() -> Result<()> {
         }
     }
 
+    // A single watchdog observes only the current lease. Old timers cannot
+    // release a later operation. Retry failed writes rather than claim success.
+    let watchdog = state.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(lease::WATCHDOG_POLL).await;
+            let mut st = watchdog.lock().await;
+            if !st.restore_failed
+                && st.barrier.watchdog_due(Instant::now())
+                && let Err(error) = st.release(true)
+            {
+                // A changed eth0 means a restored Point must wait for its hook.
+                eprintln!("[multiverse-guestd] cannot release expired lease yet: {error:#}");
+            }
+        }
+    });
     let svc = MultiverseService { state };
     eprintln!(
         "[multiverse-guestd] serving virtax.init.Guest + multiverse.agent.v1.Agent on {socket_path}"
@@ -499,4 +613,27 @@ async fn main() -> Result<()> {
         .context("gRPC server exited")?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod netns_tests;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn failed_hooks_return_rpc_errors() {
+        let service = MultiverseService {
+            state: Arc::new(Mutex::new(DaemonState::new())),
+        };
+        for moment in [Hook::BeforeCapture, Hook::AfterStartFromPoint] {
+            let result = service
+                .hook(Request::new(HookRequest {
+                    moment: moment.into(),
+                }))
+                .await;
+            assert!(result.is_err(), "init would count {moment:?} as answered");
+        }
+    }
 }

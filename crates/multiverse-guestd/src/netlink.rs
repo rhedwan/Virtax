@@ -2,8 +2,9 @@ use std::ffi::CString;
 use std::io;
 use std::mem;
 use std::net::Ipv4Addr;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -79,9 +80,8 @@ fn align4(n: usize) -> usize {
 }
 
 fn push_struct<T: Copy>(buf: &mut Vec<u8>, v: &T) {
-    let bytes = unsafe {
-        std::slice::from_raw_parts(v as *const T as *const u8, mem::size_of::<T>())
-    };
+    let bytes =
+        unsafe { std::slice::from_raw_parts(v as *const T as *const u8, mem::size_of::<T>()) };
     buf.extend_from_slice(bytes);
 }
 
@@ -105,7 +105,7 @@ pub fn get_ifindex(ifname: &str) -> Result<u32> {
     Ok(idx)
 }
 
-fn open_netlink() -> Result<i32> {
+fn open_netlink() -> Result<OwnedFd> {
     let fd = unsafe {
         libc::socket(
             libc::AF_NETLINK,
@@ -115,6 +115,25 @@ fn open_netlink() -> Result<i32> {
     };
     if fd < 0 {
         return Err(io::Error::last_os_error()).context("socket(AF_NETLINK)");
+    }
+    // Bound blocking calls even when a kernel response is lost. The gate
+    // watchdog needs this same state lock to restore a failed parent.
+    let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+    let timeout = libc::timeval {
+        tv_sec: 2,
+        tv_usec: 0,
+    };
+    let status = unsafe {
+        libc::setsockopt(
+            fd.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_RCVTIMEO,
+            (&timeout as *const libc::timeval).cast(),
+            mem::size_of_val(&timeout) as libc::socklen_t,
+        )
+    };
+    if status < 0 {
+        return Err(io::Error::last_os_error()).context("set netlink receive timeout");
     }
     Ok(fd)
 }
@@ -141,6 +160,9 @@ fn send_netlink(fd: i32, buf: &[u8]) -> Result<()> {
 fn recv_ack(fd: i32) -> Result<i32> {
     let mut resp = [0u8; 4096];
     let n = unsafe { libc::recv(fd, resp.as_mut_ptr() as *mut libc::c_void, resp.len(), 0) };
+    if n < 0 {
+        return Err(io::Error::last_os_error()).context("receive netlink acknowledgement");
+    }
     if n < (mem::size_of::<NlMsgHdr>() + 4) as isize {
         return Err(anyhow!("short netlink ack ({n} bytes)"));
     }
@@ -149,7 +171,9 @@ fn recv_ack(fd: i32) -> Result<i32> {
         let err_code = i32::from_ne_bytes([resp[16], resp[17], resp[18], resp[19]]);
         return Ok(err_code);
     }
-    Ok(0)
+    Err(anyhow!(
+        "unexpected netlink acknowledgement type {resp_type}"
+    ))
 }
 
 pub fn get_interface_ipv4s(ifname: &str) -> Result<Vec<Ipv4Addr>> {
@@ -174,52 +198,71 @@ pub fn get_interface_ipv4s(ifname: &str) -> Result<Vec<Ipv4Addr>> {
     push_struct(&mut req, &hdr);
     push_struct(&mut req, &msg);
 
-    if let Err(e) = send_netlink(fd, &req) {
-        unsafe { libc::close(fd) };
-        return Err(e);
-    }
+    send_netlink(fd.as_raw_fd(), &req)?;
 
     let mut out = Vec::new();
     let mut buf = [0u8; 16384];
     loop {
-        let n = unsafe { libc::recv(fd, buf.as_mut_ptr() as *mut libc::c_void, buf.len(), 0) };
-        if n <= 0 {
-            break;
+        let n = unsafe {
+            libc::recv(
+                fd.as_raw_fd(),
+                buf.as_mut_ptr().cast(),
+                buf.len(),
+                libc::MSG_TRUNC,
+            )
+        };
+        if n < 0 {
+            return Err(io::Error::last_os_error()).context("receive address dump");
         }
+        ensure!(
+            n as usize >= mem::size_of::<NlMsgHdr>() && n as usize <= buf.len(),
+            "truncated netlink address dump"
+        );
         let n = n as usize;
         let mut offset = 0usize;
         let mut done = false;
         while offset + mem::size_of::<NlMsgHdr>() <= n {
             let nl_len = u32::from_ne_bytes(buf[offset..offset + 4].try_into().unwrap()) as usize;
             let nl_type = u16::from_ne_bytes(buf[offset + 4..offset + 6].try_into().unwrap());
-            if nl_len < mem::size_of::<NlMsgHdr>() || offset + nl_len > n {
-                break;
-            }
+            ensure!(
+                nl_len >= mem::size_of::<NlMsgHdr>() && offset + nl_len <= n,
+                "malformed netlink address message"
+            );
+            let flags = u16::from_ne_bytes([buf[offset + 6], buf[offset + 7]]);
+            ensure!(flags & 0x10 == 0, "interrupted netlink dump");
             if nl_type == libc::NLMSG_DONE as u16 {
+                if nl_len >= mem::size_of::<NlMsgHdr>() + 4 {
+                    let status =
+                        i32::from_ne_bytes(buf[offset + 16..offset + 20].try_into().unwrap());
+                    ensure!(status == 0, "netlink address dump ended with {status}");
+                }
                 done = true;
                 break;
             }
-            if nl_type == libc::NLMSG_ERROR as u16 {
-                done = true;
-                break;
-            }
+            ensure!(
+                nl_type != libc::NLMSG_ERROR as u16,
+                "netlink address query failed"
+            );
             if nl_type == RTM_NEWADDR
                 && nl_len >= mem::size_of::<NlMsgHdr>() + mem::size_of::<IfAddrMsg>()
             {
                 let ifa_off = offset + mem::size_of::<NlMsgHdr>();
                 let ifa_family = buf[ifa_off];
-                let ifa_index = u32::from_ne_bytes(buf[ifa_off + 4..ifa_off + 8].try_into().unwrap());
+                let ifa_index =
+                    u32::from_ne_bytes(buf[ifa_off + 4..ifa_off + 8].try_into().unwrap());
                 if ifa_family == libc::AF_INET as u8 && ifa_index == target_idx {
                     let mut rta_off = ifa_off + mem::size_of::<IfAddrMsg>();
                     let msg_end = offset + nl_len;
                     while rta_off + mem::size_of::<RtAttr>() <= msg_end {
                         let rta_len =
-                            u16::from_ne_bytes(buf[rta_off..rta_off + 2].try_into().unwrap()) as usize;
+                            u16::from_ne_bytes(buf[rta_off..rta_off + 2].try_into().unwrap())
+                                as usize;
                         let rta_type =
                             u16::from_ne_bytes(buf[rta_off + 2..rta_off + 4].try_into().unwrap());
-                        if rta_len < mem::size_of::<RtAttr>() || rta_off + rta_len > msg_end {
-                            break;
-                        }
+                        ensure!(
+                            rta_len >= mem::size_of::<RtAttr>() && rta_off + rta_len <= msg_end,
+                            "malformed netlink address attribute"
+                        );
                         if (rta_type == IFA_LOCAL || rta_type == IFA_ADDRESS) && rta_len >= 8 {
                             let val_off = rta_off + 4;
                             let ip = Ipv4Addr::new(
@@ -243,7 +286,6 @@ pub fn get_interface_ipv4s(ifname: &str) -> Result<Vec<Ipv4Addr>> {
         }
     }
 
-    unsafe { libc::close(fd) };
     Ok(out)
 }
 
@@ -283,12 +325,11 @@ pub fn ensure_loopback_ipv4(ip: Ipv4Addr) -> Result<()> {
     let total_len = req.len() as u32;
     req[0..4].copy_from_slice(&total_len.to_ne_bytes());
 
-    let res = send_netlink(fd, &req).and_then(|_| recv_ack(fd));
-    unsafe { libc::close(fd) };
+    let res = send_netlink(fd.as_raw_fd(), &req).and_then(|_| recv_ack(fd.as_raw_fd()));
 
     match res? {
         0 => Ok(()),
-        code if code == -libc::EEXIST => Ok(()),
+        code if code == -libc::EEXIST && get_interface_ipv4s("lo")?.contains(&ip) => Ok(()),
         code => Err(io::Error::from_raw_os_error(-code))
             .with_context(|| format!("failed to add {ip}/32 to lo")),
     }
@@ -301,25 +342,22 @@ pub fn list_pinned_loopback_ipv4s() -> Result<Vec<Ipv4Addr>> {
         .collect())
 }
 
-fn psched_us_to_ticks(us: u64) -> u32 {
-    if let Ok(text) = std::fs::read_to_string("/proc/net/psched") {
-        let parts: Vec<&str> = text.split_whitespace().collect();
-        if parts.len() >= 2 {
-            if let (Ok(t2us), Ok(us2t)) = (
-                u64::from_str_radix(parts[0], 16),
-                u64::from_str_radix(parts[1], 16),
-            ) {
-                if us2t > 0 {
-                    let ticks = (us as u128 * t2us as u128) / (us2t as u128);
-                    return ticks.min(u32::MAX as u128) as u32;
-                }
-            }
-        }
-    }
-    (us.min(u32::MAX as u64)) as u32
+fn psched_us_to_ticks(us: u64) -> Result<u32> {
+    let text = std::fs::read_to_string("/proc/net/psched")?;
+    let mut fields = text.split_whitespace();
+    let t2us = u64::from_str_radix(fields.next().context("psched missing t2us")?, 16)?;
+    let us2t = u64::from_str_radix(fields.next().context("psched missing us2t")?, 16)?;
+    ensure!(us2t > 0 && t2us > 0, "invalid psched conversion");
+    let ticks = (us as u128 * t2us as u128) / (us2t as u128);
+    u32::try_from(ticks).context("netem delay exceeds supported range")
 }
 
-fn send_netlink_tc(msg_type: u16, flags: u16, ifindex: i32, qopt: Option<TcNetemQopt>) -> Result<()> {
+fn send_netlink_tc(
+    msg_type: u16,
+    flags: u16,
+    ifindex: i32,
+    qopt: Option<TcNetemQopt>,
+) -> Result<()> {
     let mut buf = Vec::with_capacity(256);
     let hdr = NlMsgHdr {
         nlmsg_len: 0,
@@ -355,8 +393,7 @@ fn send_netlink_tc(msg_type: u16, flags: u16, ifindex: i32, qopt: Option<TcNetem
     buf[0..4].copy_from_slice(&total_len.to_ne_bytes());
 
     let fd = open_netlink()?;
-    let res = send_netlink(fd, &buf).and_then(|_| recv_ack(fd));
-    unsafe { libc::close(fd) };
+    let res = send_netlink(fd.as_raw_fd(), &buf).and_then(|_| recv_ack(fd.as_raw_fd()));
 
     match res? {
         0 => Ok(()),
@@ -368,18 +405,18 @@ fn send_netlink_tc(msg_type: u16, flags: u16, ifindex: i32, qopt: Option<TcNetem
 pub fn set_netem(ifname: &str, delay_ms: u32, jitter_ms: u32, loss_ppm: u32) -> Result<String> {
     let ifindex = get_ifindex(ifname)? as i32;
     if delay_ms == 0 && jitter_ms == 0 && loss_ppm == 0 {
-        let _ = send_netlink_tc(RTM_DELQDISC, NLM_F_REQUEST | NLM_F_ACK, ifindex, None);
+        clear_netem(ifname)?;
         return Ok("none".to_string());
     }
 
     let loss_u32 = ((loss_ppm.min(1_000_000) as u64 * u32::MAX as u64) / 1_000_000) as u32;
     let qopt = TcNetemQopt {
-        latency: psched_us_to_ticks(delay_ms as u64 * 1000),
+        latency: psched_us_to_ticks(delay_ms as u64 * 1000)?,
         limit: 1000,
         loss: loss_u32,
         gap: 0,
         duplicate: 0,
-        jitter: psched_us_to_ticks(jitter_ms as u64 * 1000),
+        jitter: psched_us_to_ticks(jitter_ms as u64 * 1000)?,
     };
     send_netlink_tc(
         RTM_NEWQDISC,
@@ -395,6 +432,5 @@ pub fn set_netem(ifname: &str, delay_ms: u32, jitter_ms: u32, loss_ppm: u32) -> 
 
 pub fn clear_netem(ifname: &str) -> Result<()> {
     let ifindex = get_ifindex(ifname)? as i32;
-    let _ = send_netlink_tc(RTM_DELQDISC, NLM_F_REQUEST | NLM_F_ACK, ifindex, None);
-    Ok(())
+    send_netlink_tc(RTM_DELQDISC, NLM_F_REQUEST | NLM_F_ACK, ifindex, None)
 }

@@ -1,5 +1,6 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::{self, Error, ErrorKind};
 use std::net::Ipv4Addr;
 
 use multiverse_ebpf::{FlowKey, FlowVal, ListenKey};
@@ -7,10 +8,30 @@ use multiverse_ebpf::{FlowKey, FlowVal, ListenKey};
 pub const IPPROTO_TCP: u8 = 6;
 pub const IPPROTO_UDP: u8 = 17;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct SocketSnapshot {
-    pub flows: Vec<(FlowKey, FlowVal)>,
-    pub listeners: Vec<(ListenKey, u32)>,
+    pub flows: HashMap<FlowKey, FlowVal>,
+    pub listeners: HashMap<ListenKey, u32>,
+}
+
+impl SocketSnapshot {
+    fn check_local_host(&self, host: u8) -> io::Result<()> {
+        for addr in self
+            .listeners
+            .values()
+            .copied()
+            .chain(self.flows.values().map(|flow| flow.sock_local_ip))
+        {
+            let ip = be_u32_to_ipv4(addr);
+            if ip.octets()[3] != host {
+                return Err(Error::new(
+                    ErrorKind::InvalidData,
+                    format!("unsupported local address {ip}, expected host octet {host}"),
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Convert a `/proc/net/{tcp,udp}` IPv4 hex field (host-endian u32 on x86_64)
@@ -36,99 +57,116 @@ pub fn be_u32_to_ipv4(v: u32) -> Ipv4Addr {
     Ipv4Addr::from(v.to_ne_bytes())
 }
 
-pub fn scan_proc_sockets(valid_prefixes_be: &HashSet<u32>) -> SocketSnapshot {
+pub fn scan_proc_sockets(valid_prefixes_be: &HashSet<u32>, host: u8) -> io::Result<SocketSnapshot> {
     let mut snap = SocketSnapshot::default();
-    if let Ok(tcp) = fs::read_to_string("/proc/net/tcp") {
-        parse_table(&tcp, IPPROTO_TCP, valid_prefixes_be, &mut snap);
+    for (path, proto) in [
+        ("/proc/net/tcp", IPPROTO_TCP),
+        ("/proc/net/udp", IPPROTO_UDP),
+    ] {
+        let text = fs::read_to_string(path)
+            .map_err(|e| Error::new(e.kind(), format!("read {path}: {e}")))?;
+        parse_table(&text, proto, valid_prefixes_be, &mut snap)
+            .map_err(|e| Error::new(e.kind(), format!("parse {path}: {e}")))?;
     }
-    if let Ok(udp) = fs::read_to_string("/proc/net/udp") {
-        parse_table(&udp, IPPROTO_UDP, valid_prefixes_be, &mut snap);
+    snap.check_local_host(host)?;
+    Ok(snap)
+}
+
+fn endpoint(value: &str) -> Option<(Ipv4Addr, u32, u16)> {
+    let (addr, port) = value.split_once(':')?;
+    if addr.len() != 8 || port.len() != 4 {
+        return None;
     }
-    snap
+    let (ip, be) = parse_proc_ipv4(addr)?;
+    Some((ip, be, u16::from_str_radix(port, 16).ok()?.to_be()))
 }
 
 fn parse_table(
     content: &str,
     proto: u8,
-    valid_prefixes_be: &HashSet<u32>,
+    prefixes: &HashSet<u32>,
     out: &mut SocketSnapshot,
-) {
-    for line in content.lines().skip(1) {
-        let cols: Vec<&str> = line.split_whitespace().collect();
-        if cols.len() < 4 {
-            continue;
-        }
-        let Some((l_ip_hex, l_port_hex)) = cols[1].split_once(':') else {
-            continue;
+) -> io::Result<()> {
+    let mut rows = content.lines();
+    if !rows.next().is_some_and(|h| h.contains("local_address")) {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            "missing socket table header",
+        ));
+    }
+    let mut wildcard = HashSet::new();
+    for (i, line) in rows.enumerate() {
+        let malformed = || {
+            Error::new(
+                ErrorKind::InvalidData,
+                format!("malformed socket row {}", i + 2),
+            )
         };
-        let Some((r_ip_hex, r_port_hex)) = cols[2].split_once(':') else {
-            continue;
-        };
-        let Ok(state) = u8::from_str_radix(cols[3], 16) else {
-            continue;
-        };
-        let Some((local_ip, local_ip_be)) = parse_proc_ipv4(l_ip_hex) else {
-            continue;
-        };
-        let Some((remote_ip, remote_ip_be)) = parse_proc_ipv4(r_ip_hex) else {
-            continue;
-        };
-        let Ok(local_port) = u16::from_str_radix(l_port_hex, 16) else {
-            continue;
-        };
-        let Ok(remote_port) = u16::from_str_radix(r_port_hex, 16) else {
-            continue;
-        };
-
-        let local_prefix = ipv4_prefix_be(local_ip);
-        let remote_prefix = ipv4_prefix_be(remote_ip);
-
-        // IP-bound listener (TCP_LISTEN = 0x0A, or unconnected UDP bound to a specific cluster IP)
-        let is_listener = (proto == IPPROTO_TCP && state == 0x0A)
-            || (proto == IPPROTO_UDP && remote_ip == Ipv4Addr::UNSPECIFIED);
-        if is_listener {
-            if local_ip != Ipv4Addr::UNSPECIFIED
-                && local_ip != Ipv4Addr::LOCALHOST
-                && valid_prefixes_be.contains(&local_prefix)
+        let mut cols = line.split_whitespace().skip(1);
+        let (local_ip, sock_local_ip, local_port) =
+            cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let (remote_ip, sock_remote_ip, remote_port) =
+            cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let state =
+            u8::from_str_radix(cols.next().ok_or_else(malformed)?, 16).map_err(|_| malformed())?;
+        let local = prefixes.contains(&ipv4_prefix_be(local_ip));
+        if (proto == IPPROTO_TCP && state == 0x0a)
+            || (proto == IPPROTO_UDP && remote_ip.is_unspecified())
+        {
+            let key = ListenKey {
+                proto,
+                local_port,
+                pad: 0,
+            };
+            if local_ip.is_unspecified() {
+                wildcard.insert(key);
+            } else if local
+                && out
+                    .listeners
+                    .insert(key, sock_local_ip)
+                    .is_some_and(|old| old != sock_local_ip)
             {
-                out.listeners.push((
-                    ListenKey {
-                        proto,
-                        pad: 0,
-                        local_port: local_port.to_be(),
-                    },
-                    local_ip_be,
+                return Err(Error::new(
+                    ErrorKind::InvalidData,
+                    format!("ambiguous IP-bound listeners {key:?}"),
                 ));
             }
             continue;
         }
-
-        // Skip TCP_CLOSE (0x07) or unspecified remote
-        if (proto == IPPROTO_TCP && state == 0x07) || remote_ip == Ipv4Addr::UNSPECIFIED {
+        // TIME_WAIT and CLOSE must not shadow a reused four-tuple. Both ends
+        // must be peers. An external host with the same last octet would alias
+        // the compressed key and redirect unrelated traffic.
+        if (proto == IPPROTO_TCP && matches!(state, 0x06 | 0x07))
+            || !local
+            || !prefixes.contains(&ipv4_prefix_be(remote_ip))
+        {
             continue;
         }
-
-        // Track any flow whose remote or local endpoint belongs to our cluster branch prefixes
-        if valid_prefixes_be.contains(&remote_prefix) || valid_prefixes_be.contains(&local_prefix) {
-            if remote_ip == Ipv4Addr::LOCALHOST || local_ip == Ipv4Addr::LOCALHOST {
-                continue;
-            }
-            let peer_host = remote_ip.octets()[3];
-            out.flows.push((
-                FlowKey {
-                    proto,
-                    peer_host,
-                    local_port: local_port.to_be(),
-                    remote_port: remote_port.to_be(),
-                    pad: 0,
-                },
-                FlowVal {
-                    sock_local_ip: local_ip_be,
-                    sock_remote_ip: remote_ip_be,
-                },
+        let key = FlowKey {
+            proto,
+            peer_host: remote_ip.octets()[3],
+            local_port,
+            remote_port,
+            pad: 0,
+        };
+        let value = FlowVal {
+            sock_local_ip,
+            sock_remote_ip,
+        };
+        if out.flows.insert(key, value).is_some_and(|old| old != value) {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                format!("ambiguous projected socket tuple {key:?}"),
             ));
         }
     }
+    if wildcard.iter().any(|k| out.listeners.contains_key(k)) {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            "wildcard and IP-bound listeners share a port",
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -140,7 +178,10 @@ mod tests {
         let (ip, be) = parse_proc_ipv4("0A01400A").unwrap();
         assert_eq!(ip, Ipv4Addr::new(10, 64, 1, 10));
         assert_eq!(be, ipv4_to_be_u32(Ipv4Addr::new(10, 64, 1, 10)));
-        assert_eq!(be_u32_to_ipv4(ipv4_prefix_be(ip)), Ipv4Addr::new(10, 64, 1, 0));
+        assert_eq!(
+            be_u32_to_ipv4(ipv4_prefix_be(ip)),
+            Ipv4Addr::new(10, 64, 1, 0)
+        );
     }
 
     #[test]
@@ -153,12 +194,120 @@ mod tests {
         let mut prefixes = HashSet::new();
         prefixes.insert(ipv4_prefix_be(Ipv4Addr::new(10, 64, 1, 10)));
         let mut snap = SocketSnapshot::default();
-        parse_table(sample, IPPROTO_TCP, &prefixes, &mut snap);
+        parse_table(sample, IPPROTO_TCP, &prefixes, &mut snap).unwrap();
         assert_eq!(snap.listeners.len(), 1);
-        assert_eq!(u16::from_be(snap.listeners[0].0.local_port), 7000);
+        assert_eq!(
+            u16::from_be(snap.listeners.keys().next().unwrap().local_port),
+            7000
+        );
         assert_eq!(snap.flows.len(), 1);
-        assert_eq!(snap.flows[0].0.peer_host, 11);
-        assert_eq!(u16::from_be(snap.flows[0].0.local_port), 0xA112);
-        assert_eq!(u16::from_be(snap.flows[0].0.remote_port), 7000);
+        assert_eq!(snap.flows.keys().next().unwrap().peer_host, 11);
+        assert_eq!(
+            u16::from_be(snap.flows.keys().next().unwrap().local_port),
+            0xA112
+        );
+        assert_eq!(
+            u16::from_be(snap.flows.keys().next().unwrap().remote_port),
+            7000
+        );
+    }
+
+    fn table(rows: &str) -> io::Result<SocketSnapshot> {
+        let prefixes = HashSet::from([
+            ipv4_prefix_be(Ipv4Addr::new(10, 64, 1, 0)),
+            ipv4_prefix_be(Ipv4Addr::new(10, 64, 2, 0)),
+        ]);
+        let mut snap = SocketSnapshot::default();
+        parse_table(
+            &format!("sl local_address rem_address st\n{rows}"),
+            IPPROTO_TCP,
+            &prefixes,
+            &mut snap,
+        )?;
+        Ok(snap)
+    }
+
+    #[test]
+    fn simultaneous_flows_ignore_external_and_timewait() {
+        let snap = table(
+            "0: 0A01400A:A111 0B01400A:1B58 01
+1: 0A01400A:A112 0B01400A:1B58 01
+2: 0A01400A:A111 0B0200C0:1B58 01
+3: 0A02400A:A111 0B02400A:1B58 06
+4: 00000000:1B58 00000000:0000 0A",
+        )
+        .unwrap();
+        assert_eq!(snap.flows.len(), 2);
+        assert!(snap.listeners.is_empty());
+    }
+
+    #[test]
+    fn ambiguous_projected_flows_fail_closed() {
+        assert!(
+            table(
+                "0: 0A01400A:A111 0B01400A:1B58 01
+1: 0A02400A:A111 0B02400A:1B58 01"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn rejects_unexpected_host_aliases() {
+        let listeners = table("0: 0F01400A:1B58 00000000:0000 0A").unwrap();
+        assert!(listeners.check_local_host(10).is_err());
+        assert!(listeners.check_local_host(15).is_ok());
+        let flows = table("0: 0F01400A:1B58 0B01400A:1B58 01").unwrap();
+        assert!(flows.check_local_host(10).is_err());
+    }
+
+    #[test]
+    fn udp_bound_connected_and_external() {
+        let mut snap = SocketSnapshot::default();
+        parse_table(
+            "sl local_address rem_address st\n\
+             0: 0A01400A:0042 00000000:0000 07\n\
+             1: 0A01400A:00FF 0B01400A:0001 01\n\
+             2: 0A01400A:00FF 0B0200C0:0001 01",
+            IPPROTO_UDP,
+            &HashSet::from([ipv4_prefix_be(Ipv4Addr::new(10, 64, 1, 0))]),
+            &mut snap,
+        )
+        .unwrap();
+        assert_eq!(snap.listeners.len(), 1);
+        assert_eq!(snap.flows.len(), 1);
+        let key = snap.flows.keys().next().unwrap();
+        assert_eq!(
+            (key.proto, key.peer_host, u16::from_be(key.local_port)),
+            (17, 11, 255)
+        );
+    }
+
+    #[test]
+    fn rejects_ambiguous_listeners_and_malformed_rows() {
+        assert!(
+            table(
+                "0: 0A01400A:1B58 00000000:0000 0A
+1: 0A02400A:1B58 00000000:0000 0A"
+            )
+            .is_err()
+        );
+        assert!(
+            table(
+                "0: 0A01400A:1B58 00000000:0000 0A
+1: 00000000:1B58 00000000:0000 0A"
+            )
+            .is_err()
+        );
+        assert!(table("0: 0A01400A:1B58 wrong 0A").is_err());
+        assert!(
+            parse_table(
+                "",
+                IPPROTO_UDP,
+                &HashSet::new(),
+                &mut SocketSnapshot::default()
+            )
+            .is_err()
+        );
     }
 }

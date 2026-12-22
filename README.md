@@ -6,11 +6,9 @@ The project uses Rust and Linux eBPF programs for the Virtax Holiday Hackathon. 
 
 ## The problem on Virtax
 
-Virtax assigns a unique IPv4 address to every network device in a cluster from the `10.64.0.0/10` block. Each Virtax worker also runs an anti-spoofing filter on every network tap. A tap connects a VM to the host network. Anti-spoofing blocks packets from unexpected source IP or MAC addresses.
+![Why live cluster forks break TCP on Virtax](docs/diagrams/the-problem.png)
 
-Virtax can create a single fork from a Point. A fork is a live copy of a VM. A Point saves VM memory and disk state.
-
-When you fork a cluster into a new isolated Virtax network, Virtax assigns new IP addresses to every forked machine. Existing TCP sockets inside each machine still hold the old IP addresses in kernel memory. Because those old addresses no longer match the new network devices, open connections break and database pools fail.
+Virtax can fork a VM from a Point, which saves VM memory and disk state. A fork is a live copy of a VM, and a tap connects each VM to the host network. When you fork a cluster into a new Virtax network inside `10.64.0.0/10`, every forked machine receives a new IP address. Existing kernel TCP sockets still hold the old addresses. The Virtax anti-spoofing filter on each tap blocks packets from unexpected source IP or MAC addresses, so open connections and database pools break.
 
 ## How Multiverse works
 

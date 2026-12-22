@@ -100,19 +100,6 @@ Run Demo 2 on the Virtax host:
 ./scripts/e2e-postgres-valkey.sh
 ```
 
-## Workspace layout
-
-The repository contains six Rust crates:
-
-- `crates/multiverse-ebpf`: Contains `multiverse_tc.c` compiled with `clang -O2 -target bpf` and the shared `#[repr(C)]` map structs.
-- `crates/multiverse-proto`: Defines the protobuf and `tonic` gRPC contracts for `virtax.init.Guest` and `multiverse.agent.v1.Agent`.
-- `crates/multiverse-guestd`: Builds the static musl guest service for Virtax with the `aya` loader, raw netlink networking, and a gRPC server.
-- `crates/multiverse-core`: Implements the branch graph store, the `/24` subnet allocator, the global-cut engine, and the Rust SDK client for Virtax `0.1.16`.
-- `crates/multiverse-cli`: Builds the `multiverse` CLI, the `multiverse top` live dashboard, and the `multiverse bench` suite.
-- `crates/multiverse-demo`: Builds the `mv-kv` cluster workload and the `mv-webapp` Postgres and Valkey client as static musl binaries.
-
-The `docs/diagrams/` directory stores the editable `.excalidraw` source files and rendered PNG images for all diagrams in this document.
-
 ## Published container images
 
 GitHub Container Registry (`ghcr.io`) hosts all three Multiverse OCI images (standard container packages) as public packages. Any Virtax cluster can pull them without registry credentials. The example manifests in `examples/` already reference these images:

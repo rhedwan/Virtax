@@ -1,443 +1,569 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::env;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Context, Result, anyhow, bail, ensure};
+use multiverse_demo::{
+    Link, Probe, SocketIdentity, http_addr, instance_id, post, request, request_line, token,
+};
+use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Mutex;
-use tokio_postgres::NoTls;
+use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio::time::{sleep, timeout};
+use tokio_postgres::{Client, Config, NoTls};
 
-const HTTP_PORT: u16 = 8080;
+const RETRY: Duration = Duration::from_millis(400);
+const TICK: Duration = Duration::from_millis(500);
+const SEED: &str = "
+    CREATE TABLE IF NOT EXISTS public.orders (
+        id SERIAL PRIMARY KEY,
+        item TEXT NOT NULL,
+        amount INT NOT NULL
+    );
+    INSERT INTO public.orders (item, amount)
+    SELECT v.item, v.amount
+    FROM (VALUES ('gpu-node', 100), ('nvme-pool', 100), ('ebpf-tap', 100)) AS v(item, amount)
+    WHERE NOT EXISTS (SELECT 1 FROM public.orders);";
+const CHECK: &str = "
+    SELECT count(*), coalesce(sum(amount), 0)::bigint,
+           pg_backend_pid(), current_setting('multiverse.session'),
+           coalesce(string_agg(item || ':' || amount, ',' ORDER BY id), '')
+    FROM public.orders";
 
-struct AppTelemetry {
+#[derive(Default, Clone, Serialize, Deserialize)]
+struct Telemetry {
+    #[serde(skip)]
+    pg_socket: Option<SocketIdentity>,
+    #[serde(skip)]
+    valkey_socket: Option<SocketIdentity>,
     pg_ok: bool,
-    pg_backend_pid: i32,
-    pg_rows: i64,
-    pg_sum: i64,
-    pg_rtt_ms: f64,
+    pg_backend_pid: Option<i32>,
+    pg_session: Option<String>,
+    pg_rows: Option<i64>,
+    pg_sum: Option<i64>,
+    pg_orders: Option<String>,
+    pg_rtt_ms: Option<f64>,
+    pg_attempts: u64,
+    pg_connects: u64,
     pg_reconnects: u64,
     pg_queries: u64,
+    pg_failures: u64,
     pg_last_err: Option<String>,
-
+    pg_sqlstate: Option<String>,
     valkey_ok: bool,
-    valkey_client_id: i64,
-    valkey_hits: i64,
-    valkey_rtt_ms: f64,
+    valkey_client_id: Option<i64>,
+    valkey_session: Option<String>,
+    valkey_hits: Option<i64>,
+    valkey_marker: Option<String>,
+    valkey_rtt_ms: Option<f64>,
+    valkey_attempts: u64,
+    valkey_connects: u64,
     valkey_reconnects: u64,
     valkey_ops: u64,
+    valkey_failures: u64,
     valkey_last_err: Option<String>,
 }
 
-impl Default for AppTelemetry {
-    fn default() -> Self {
-        Self {
-            pg_ok: false,
-            pg_backend_pid: 0,
-            pg_rows: 0,
-            pg_sum: 0,
-            pg_rtt_ms: 0.0,
-            pg_reconnects: 0,
-            pg_queries: 0,
-            pg_last_err: Some("initializing".to_string()),
-            valkey_ok: false,
-            valkey_client_id: 0,
-            valkey_hits: 0,
-            valkey_rtt_ms: 0.0,
-            valkey_reconnects: 0,
-            valkey_ops: 0,
-            valkey_last_err: Some("initializing".to_string()),
+#[derive(Serialize, Deserialize)]
+struct WebProbe {
+    #[serde(flatten)]
+    probe: Probe,
+    #[serde(flatten)]
+    telemetry: Telemetry,
+}
+
+impl Telemetry {
+    fn status(&self, instance: &str) -> WebProbe {
+        let mut links = BTreeMap::new();
+        if let (Some(id), Some(socket)) = (&self.pg_session, &self.pg_socket) {
+            links.insert(
+                "db".to_owned(),
+                Link {
+                    id: id.clone(),
+                    progress: self.pg_queries,
+                    healthy: self.pg_ok,
+                    socket: socket.clone(),
+                    peer_instance: None,
+                },
+            );
         }
+        if let (Some(id), Some(socket)) = (&self.valkey_session, &self.valkey_socket) {
+            links.insert(
+                "cache".to_owned(),
+                Link {
+                    id: id.clone(),
+                    progress: self.valkey_ops,
+                    healthy: self.valkey_ok,
+                    socket: socket.clone(),
+                    peer_instance: None,
+                },
+            );
+        }
+        let active = links.values().filter(|link| link.healthy).count();
+        WebProbe {
+            probe: Probe {
+                schema_version: 1,
+                node: env::var("MV_NODE_NAME").unwrap_or_else(|_| "webapp".into()),
+                boot_branch: env::var("MV_BRANCH").ok(),
+                instance: instance.to_owned(),
+                ready: active == 2
+                    && self.pg_backend_pid.is_some()
+                    && self.valkey_client_id.is_some(),
+                expected_peers: 2,
+                active_peers: active,
+                tcp_attempts: self.pg_attempts + self.valkey_attempts,
+                tcp_connects: self.pg_connects + self.valkey_connects,
+                tcp_reconnects: self.pg_reconnects + self.valkey_reconnects,
+                successful_ops: self.pg_queries + self.valkey_ops,
+                failed_ops: self.pg_failures + self.valkey_failures,
+                links,
+            },
+            telemetry: self.clone(),
+        }
+    }
+
+    fn pg_error(&mut self, error: &anyhow::Error) {
+        self.pg_ok = false;
+        self.pg_failures += 1;
+        self.pg_last_err = Some(error.to_string());
+        self.pg_sqlstate = error
+            .downcast_ref::<tokio_postgres::Error>()
+            .and_then(|e| e.code())
+            .map(|c| c.code().to_owned());
+        self.pg_rows = None;
+        self.pg_sum = None;
+        self.pg_orders = None;
+    }
+
+    fn cache_error(&mut self, message: String) {
+        self.valkey_ok = false;
+        self.valkey_failures += 1;
+        self.valkey_last_err = Some(message);
     }
 }
 
-struct SharedState {
-    telemetry: Mutex<AppTelemetry>,
-    pg_client: Mutex<Option<Arc<tokio_postgres::Client>>>,
-    valkey_conn: Mutex<Option<BufReader<TcpStream>>>,
+struct CacheWrite {
+    marker: String,
+    reply: oneshot::Sender<Result<()>>,
+}
+
+struct Shared {
+    instance: String,
+    telemetry: Mutex<Telemetry>,
+    pg: Mutex<Option<Client>>,
+    writes: mpsc::Sender<CacheWrite>,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
-    match args.get(1).map(|s| s.as_str()) {
-        Some("probe") => return run_probe().await,
+    match args.get(1).map(String::as_str) {
+        Some("probe") => run_probe(args.get(2).is_some_and(|a| a == "--json")).await,
         Some("order") => {
-            let item = args.get(2).map(|s| s.as_str()).unwrap_or("widget");
-            let amt = args.get(3).map(|s| s.as_str()).unwrap_or("50");
-            return run_http_post(&format!("/order?item={item}&amount={amt}")).await;
+            let item = token(args.get(2).map_or("widget", String::as_str))?;
+            let amt = args.get(3).map_or("50", String::as_str).parse::<i32>()?;
+            post(&format!("/order?item={item}&amount={amt}")).await
         }
-        Some("bad-migration") => return run_http_post("/bad-migration").await,
-        _ => {}
+        Some("cache-set") => {
+            post(&format!(
+                "/cache-set?marker={}",
+                token(args.get(2).context("expected marker")?)?
+            ))
+            .await
+        }
+        Some("bad-migration") => {
+            post(&format!(
+                "/bad-migration?run={}",
+                token(args.get(2).context("expected disposable test run ID")?)?
+            ))
+            .await
+        }
+        Some("server") | None => run_server().await,
+        _ => bail!("unknown command"),
     }
-
-    run_server().await
 }
 
 async fn run_server() -> Result<()> {
-    let pg_host = env::var("PG_HOST").unwrap_or_else(|_| "10.64.1.10".to_string());
-    let pg_dsn = format!("host={pg_host} port=5432 user=app password=multiverse dbname=shop");
-    let valkey_addr = env::var("VALKEY_ADDR").unwrap_or_else(|_| "10.64.1.11:6379".to_string());
-
-    let shared = Arc::new(SharedState {
-        telemetry: Mutex::new(AppTelemetry::default()),
-        pg_client: Mutex::new(None),
-        valkey_conn: Mutex::new(None),
+    let pg_host = env::var("PG_HOST").unwrap_or_else(|_| "10.64.1.10".into());
+    let pg_port = env::var("PG_PORT")
+        .unwrap_or_else(|_| "5432".into())
+        .parse::<u16>()?;
+    let addr = env::var("VALKEY_ADDR").unwrap_or_else(|_| "10.64.1.11:6379".into());
+    let (writes, mut inbox) = mpsc::channel(8);
+    let shared = Arc::new(Shared {
+        instance: instance_id()?,
+        telemetry: Mutex::new(Telemetry::default()),
+        pg: Mutex::new(None),
+        writes,
     });
 
-    // 1. Persistent Postgres worker (holds ONE pre-fork TCP connection; tracks backend PID + reconnects!)
-    {
-        let st = Arc::clone(&shared);
-        let dsn = pg_dsn.clone();
-        tokio::spawn(async move {
-            let mut connected_once = false;
-            loop {
-                match tokio_postgres::connect(&dsn, NoTls).await {
-                    Ok((client, connection)) => {
-                        let client = Arc::new(client);
-                        let conn_task = tokio::spawn(async move {
-                            let _ = connection.await;
-                        });
-
-                        if connected_once {
-                            st.telemetry.lock().await.pg_reconnects += 1;
-                            eprintln!("[mv-webapp] Postgres RECONNECTED");
-                        } else {
-                            // Initialize seed schema on first connect only
-                            let init_sql = "
-                                CREATE TABLE IF NOT EXISTS orders (
-                                    id SERIAL PRIMARY KEY,
-                                    item TEXT NOT NULL,
-                                    amount INT NOT NULL
-                                );
-                                INSERT INTO orders (item, amount)
-                                SELECT v.item, v.amount
-                                FROM (VALUES ('gpu-node', 100), ('nvme-pool', 100), ('ebpf-tap', 100)) AS v(item, amount)
-                                WHERE NOT EXISTS (SELECT 1 FROM orders);
-                            ";
-                            if let Err(e) = client.batch_execute(init_sql).await {
-                                eprintln!("[mv-webapp] Postgres schema init err: {e}");
-                                conn_task.abort();
-                                tokio::time::sleep(Duration::from_millis(400)).await;
-                                continue;
-                            }
-                            connected_once = true;
-                            eprintln!("[mv-webapp] Postgres CONNECTED persistent pool socket");
-                        }
-
-                        *st.pg_client.lock().await = Some(Arc::clone(&client));
-
-                        // Keep querying on this exact same persistent TCP connection every 500ms!
-                        let mut tick = tokio::time::interval(Duration::from_millis(500));
-                        loop {
-                            tick.tick().await;
-                            let t0 = Instant::now();
-                            let res = tokio::time::timeout(
-                                Duration::from_secs(3),
-                                client.query_one(
-                                    "SELECT count(*)::bigint, coalesce(sum(amount), 0)::bigint, pg_backend_pid() FROM orders",
-                                    &[],
-                                ),
-                            )
-                            .await;
-                            let rtt = t0.elapsed().as_secs_f64() * 1000.0;
-
-                            match res {
-                                Ok(Ok(row)) => {
-                                    let rows: i64 = row.get(0);
-                                    let sum: i64 = row.get(1);
-                                    let pid: i32 = row.get(2);
-                                    let mut t = st.telemetry.lock().await;
-                                    t.pg_ok = true;
-                                    t.pg_rows = rows;
-                                    t.pg_sum = sum;
-                                    t.pg_backend_pid = pid;
-                                    t.pg_rtt_ms = rtt;
-                                    t.pg_queries += 1;
-                                    t.pg_last_err = None;
-                                }
-                                Ok(Err(e)) => {
-                                    let msg = e.to_string();
-                                    let is_closed = client.is_closed();
-                                    let mut t = st.telemetry.lock().await;
-                                    t.pg_ok = false;
-                                    t.pg_last_err = Some(msg);
-                                    if is_closed {
-                                        break;
-                                    }
-                                }
-                                Err(_) => {
-                                    let mut t = st.telemetry.lock().await;
-                                    t.pg_ok = false;
-                                    t.pg_last_err = Some("timeout".to_string());
-                                    if client.is_closed() {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        *st.pg_client.lock().await = None;
-                        conn_task.abort();
-                    }
-                    Err(e) => {
-                        st.telemetry.lock().await.pg_last_err = Some(format!("connect: {e}"));
-                        tokio::time::sleep(Duration::from_millis(400)).await;
-                    }
-                }
+    let db = shared.clone();
+    tokio::spawn(async move {
+        let mut seeded = false;
+        loop {
+            db.telemetry.lock().await.pg_attempts += 1;
+            if let Err(error) = postgres_session(&db, (&pg_host, pg_port), &mut seeded).await {
+                db.telemetry.lock().await.pg_error(&error);
             }
-        });
-    }
-
-    // 2. Persistent Valkey worker (holds ONE pre-fork RESP TCP connection; tracks CLIENT ID + reconnects!)
-    {
-        let st = Arc::clone(&shared);
-        let addr = valkey_addr.clone();
-        tokio::spawn(async move {
-            let mut connected_once = false;
-            loop {
-                match TcpStream::connect(&addr).await {
-                    Ok(stream) => {
-                        let _ = stream.set_nodelay(true);
-                        let mut reader = BufReader::new(stream);
-
-                        // Query Valkey CLIENT ID to prove identical TCP session survives across forks!
-                        let cid = match resp_cmd_int(&mut reader, b"*2\r\n$6\r\nCLIENT\r\n$2\r\nID\r\n").await {
-                            Ok(id) => id,
-                            Err(e) => {
-                                st.telemetry.lock().await.valkey_last_err = Some(e.to_string());
-                                tokio::time::sleep(Duration::from_millis(400)).await;
-                                continue;
-                            }
-                        };
-
-                        if connected_once {
-                            st.telemetry.lock().await.valkey_reconnects += 1;
-                            eprintln!("[mv-webapp] Valkey RECONNECTED (cid={cid})");
-                        } else {
-                            connected_once = true;
-                            eprintln!("[mv-webapp] Valkey CONNECTED persistent TCP (cid={cid})");
-                        }
-
-                        *st.valkey_conn.lock().await = Some(reader);
-
-                        let mut tick = tokio::time::interval(Duration::from_millis(500));
-                        loop {
-                            tick.tick().await;
-                            let t0 = Instant::now();
-                            let op_res = {
-                                let mut guard = st.valkey_conn.lock().await;
-                                let Some(r) = guard.as_mut() else {
-                                    break;
-                                };
-                                tokio::time::timeout(
-                                    Duration::from_millis(1500),
-                                    resp_cmd_int(r, b"*2\r\n$4\r\nINCR\r\n$11\r\norders:hits\r\n"),
-                                )
-                                .await
-                            };
-                            let rtt = t0.elapsed().as_secs_f64() * 1000.0;
-
-                            match op_res {
-                                Ok(Ok(hits)) => {
-                                    let mut t = st.telemetry.lock().await;
-                                    t.valkey_ok = true;
-                                    t.valkey_client_id = cid;
-                                    t.valkey_hits = hits;
-                                    t.valkey_rtt_ms = rtt;
-                                    t.valkey_ops += 1;
-                                    t.valkey_last_err = None;
-                                }
-                                Ok(Err(e)) => {
-                                    let mut t = st.telemetry.lock().await;
-                                    t.valkey_ok = false;
-                                    t.valkey_last_err = Some(e.to_string());
-                                    *st.valkey_conn.lock().await = None;
-                                    break;
-                                }
-                                Err(_) => {
-                                    // Timeout (e.g. partition!) — keep socket alive so healing resumes it without reconnect!
-                                    let mut t = st.telemetry.lock().await;
-                                    t.valkey_ok = false;
-                                    t.valkey_last_err = Some("timeout".to_string());
-                                }
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        st.telemetry.lock().await.valkey_last_err = Some(format!("connect: {e}"));
-                        tokio::time::sleep(Duration::from_millis(400)).await;
-                    }
-                }
-            }
-        });
-    }
-
-    // 3. Minimal HTTP API on 0.0.0.0:8080
-    let listener = TcpListener::bind(("0.0.0.0", HTTP_PORT)).await?;
-    eprintln!("[mv-webapp] HTTP API listening on 0.0.0.0:{HTTP_PORT}");
-    loop {
-        let (stream, _) = listener.accept().await?;
-        let st = Arc::clone(&shared);
-        tokio::spawn(async move {
-            let _ = handle_http(st, stream).await;
-        });
-    }
-}
-
-async fn resp_cmd_int(reader: &mut BufReader<TcpStream>, cmd: &[u8]) -> Result<i64> {
-    reader.get_mut().write_all(cmd).await?;
-    let mut line = String::new();
-    let n = reader.read_line(&mut line).await?;
-    if n == 0 {
-        return Err(anyhow!("EOF from valkey"));
-    }
-    let trimmed = line.trim();
-    if let Some(num) = trimmed.strip_prefix(':') {
-        Ok(num.parse::<i64>()?)
-    } else {
-        Err(anyhow!("unexpected RESP reply: {trimmed}"))
-    }
-}
-
-async fn handle_http(st: Arc<SharedState>, mut stream: TcpStream) -> Result<()> {
-    let mut buf = [0u8; 4096];
-    let n = stream.read(&mut buf).await?;
-    if n == 0 {
-        return Ok(());
-    }
-    let req = String::from_utf8_lossy(&buf[..n]);
-    let path = req
-        .lines()
-        .next()
-        .unwrap_or("")
-        .split_whitespace()
-        .nth(1)
-        .unwrap_or("/");
-    let (route, query) = path.split_once('?').unwrap_or((path, ""));
-    let params: HashMap<&str, &str> = query.split('&').filter_map(|p| p.split_once('=')).collect();
-
-    let (status, body) = match route {
-        "/status" => {
-            let t = st.telemetry.lock().await;
-            let json = serde_json::json!({
-                "pg_ok": t.pg_ok,
-                "pg_backend_pid": t.pg_backend_pid,
-                "pg_rows": t.pg_rows,
-                "pg_sum": t.pg_sum,
-                "pg_rtt_ms": (t.pg_rtt_ms * 10.0).round() / 10.0,
-                "pg_reconnects": t.pg_reconnects,
-                "pg_queries": t.pg_queries,
-                "pg_last_err": t.pg_last_err,
-                "valkey_ok": t.valkey_ok,
-                "valkey_client_id": t.valkey_client_id,
-                "valkey_hits": t.valkey_hits,
-                "valkey_rtt_ms": (t.valkey_rtt_ms * 10.0).round() / 10.0,
-                "valkey_reconnects": t.valkey_reconnects,
-                "valkey_ops": t.valkey_ops,
-                "valkey_last_err": t.valkey_last_err,
-            });
-            ("200 OK", json.to_string())
+            *db.pg.lock().await = None;
+            sleep(RETRY).await;
         }
-        "/order" => {
-            let item = params.get("item").copied().unwrap_or("widget").to_string();
-            let amount: i32 = params
-                .get("amount")
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(50);
-            let pg = st.pg_client.lock().await.clone();
-            match pg {
-                Some(client) => {
-                    match client
-                        .execute(
-                            "INSERT INTO orders (item, amount) VALUES ($1, $2)",
-                            &[&item, &amount],
-                        )
-                        .await
-                    {
-                        Ok(_) => ("200 OK", serde_json::json!({ "ok": true, "item": item, "amount": amount }).to_string()),
-                        Err(e) => ("500 Internal Server Error", serde_json::json!({ "ok": false, "error": e.to_string() }).to_string()),
-                    }
-                }
-                None => ("503 Service Unavailable", "{\"ok\":false,\"error\":\"no pg connection\"}".to_string()),
+    });
+    let cache = shared.clone();
+    tokio::spawn(async move {
+        loop {
+            cache.telemetry.lock().await.valkey_attempts += 1;
+            if let Err(error) = valkey_session(&cache, &addr, &mut inbox).await {
+                cache.telemetry.lock().await.cache_error(error.to_string());
             }
+            sleep(RETRY).await;
+        }
+    });
+
+    let listener = TcpListener::bind(http_addr()?).await?;
+    loop {
+        let (mut stream, addr) = listener.accept().await?;
+        let st = shared.clone();
+        tokio::spawn(async move {
+            let result = timeout(
+                Duration::from_secs(5),
+                handle_http(&st, &mut stream, addr.ip().is_loopback()),
+            )
+            .await;
+            let (status, body) = match result {
+                Ok(Ok(body)) => ("200 OK", body),
+                Ok(Err(e)) => (
+                    "500 Internal Server Error",
+                    serde_json::json!({"error":e.to_string()}).to_string(),
+                ),
+                Err(_) => ("504 Gateway Timeout", r#"{"error":"timeout"}"#.into()),
+            };
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            if let Err(e) = stream.write_all(response.as_bytes()).await {
+                eprintln!("HTTP write: {e}");
+            }
+        });
+    }
+}
+
+async fn postgres_session(st: &Shared, addr: (&str, u16), seeded: &mut bool) -> Result<()> {
+    let stream = timeout(Duration::from_secs(8), TcpStream::connect(addr)).await??;
+    let socket = SocketIdentity::capture(&stream)?;
+    // Count TCP establishment even when the subsequent SQL handshake fails.
+    let session = {
+        let mut t = st.telemetry.lock().await;
+        t.pg_socket = Some(socket);
+        t.pg_session = None;
+        t.pg_connects += 1;
+        if t.pg_connects > 1 {
+            t.pg_reconnects += 1;
+        }
+        format!("pg-{}-{}", st.instance, t.pg_connects)
+    };
+    stream.set_nodelay(true)?;
+    let mut config = Config::new();
+    config.user("app").password("multiverse").dbname("shop");
+    let (client, connection) =
+        timeout(Duration::from_secs(8), config.connect_raw(stream, NoTls)).await??;
+    tokio::spawn(async move {
+        if let Err(e) = connection.await {
+            eprintln!("PostgreSQL connection: {e}");
+        }
+    });
+    if !*seeded {
+        timeout(Duration::from_secs(8), client.batch_execute(SEED)).await??;
+        *seeded = true;
+    }
+    timeout(
+        Duration::from_secs(3),
+        client.query_one(
+            "SELECT set_config('multiverse.session', $1, false)",
+            &[&session],
+        ),
+    )
+    .await??;
+    *st.pg.lock().await = Some(client);
+    loop {
+        let start = Instant::now();
+        let guard = st.pg.lock().await;
+        let client = guard.as_ref().context("missing PostgreSQL client")?;
+        let res = timeout(Duration::from_secs(3), client.query_one(CHECK, &[])).await;
+        let mut t = st.telemetry.lock().await;
+        match res {
+            Ok(Ok(row)) => {
+                let observed: String = row.try_get(3)?;
+                ensure!(observed == session, "PostgreSQL session mismatch");
+                t.pg_backend_pid = Some(row.try_get(2)?);
+                t.pg_session = Some(observed);
+                t.pg_rows = Some(row.try_get(0)?);
+                t.pg_sum = Some(row.try_get(1)?);
+                t.pg_orders = Some(row.try_get(4)?);
+                t.pg_rtt_ms = Some(start.elapsed().as_secs_f64() * 1000.);
+                t.pg_queries += 1;
+                t.pg_ok = true;
+                t.pg_last_err = None;
+                t.pg_sqlstate = None;
+            }
+            Ok(Err(e)) if client.is_closed() => return Err(e.into()),
+            Ok(Err(e)) => t.pg_error(&e.into()),
+            Err(e) => t.pg_error(&e.into()),
+        }
+        drop(t);
+        drop(guard);
+        sleep(TICK).await;
+    }
+}
+
+type Cache = BufReader<TcpStream>;
+
+// Only the integer, simple string and bulk string replies used by this demo.
+async fn command(reader: &mut Cache, args: &[&str]) -> Result<Option<String>> {
+    use std::fmt::Write;
+    let mut cmd = format!("*{}\r\n", args.len());
+    for arg in args {
+        write!(&mut cmd, "${}\r\n{arg}\r\n", arg.len())?;
+    }
+    reader.get_mut().write_all(cmd.as_bytes()).await?;
+    let mut line = String::new();
+    reader.read_line(&mut line).await?;
+    let line = line
+        .strip_suffix("\r\n")
+        .context("incomplete RESP response")?;
+    match line.as_bytes().first() {
+        Some(b'+' | b':') => Ok(Some(line[1..].to_owned())),
+        Some(b'$') => {
+            if line == "$-1" {
+                return Ok(None);
+            }
+            let n: usize = line[1..].parse()?;
+            ensure!(n <= 4096, "unexpected bulk reply length");
+            let mut bytes = vec![0; n + 2];
+            reader.read_exact(&mut bytes).await?;
+            ensure!(&bytes[n..] == b"\r\n", "bad RESP terminator");
+            bytes.truncate(n);
+            Ok(Some(String::from_utf8(bytes)?))
+        }
+        _ => bail!("unexpected RESP reply {line}"),
+    }
+}
+
+struct CacheSample {
+    client_id: i64,
+    session: String,
+    hits: i64,
+    marker: Option<String>,
+}
+
+async fn sample(reader: &mut Cache, session: &str) -> Result<CacheSample> {
+    let name = command(reader, &["CLIENT", "GETNAME"])
+        .await?
+        .context("missing client name")?;
+    ensure!(name == session, "Valkey session mismatch");
+    let client_id = command(reader, &["CLIENT", "ID"])
+        .await?
+        .context("missing client ID")?
+        .parse()?;
+    let hits = command(reader, &["INCR", "orders:hits"])
+        .await?
+        .context("missing count")?
+        .parse()?;
+    let marker = command(reader, &["GET", "orders:marker"]).await?;
+    Ok(CacheSample {
+        client_id,
+        session: name,
+        hits,
+        marker,
+    })
+}
+
+async fn valkey_session(
+    st: &Shared,
+    addr: &str,
+    inbox: &mut mpsc::Receiver<CacheWrite>,
+) -> Result<()> {
+    let stream = timeout(Duration::from_secs(8), TcpStream::connect(addr)).await??;
+    let session = {
+        let mut t = st.telemetry.lock().await;
+        t.valkey_socket = Some(SocketIdentity::capture(&stream)?);
+        t.valkey_session = None;
+        t.valkey_connects += 1;
+        if t.valkey_connects > 1 {
+            t.valkey_reconnects += 1;
+        }
+        format!("cache-{}-{}", st.instance, t.valkey_connects)
+    };
+    stream.set_nodelay(true)?;
+    let mut reader = BufReader::new(stream);
+    ensure!(
+        timeout(
+            Duration::from_secs(3),
+            command(&mut reader, &["CLIENT", "SETNAME", &session])
+        )
+        .await??
+        .as_deref()
+            == Some("OK"),
+        "Valkey refused CLIENT SETNAME"
+    );
+    let mut tick = tokio::time::interval(TICK);
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            _ = tick.tick() => (),
+            write = inbox.recv() => {
+                let write = write.context("marker channel closed")?;
+                if write.reply.is_closed() { continue; }
+                let result = timeout(Duration::from_secs(3),command(&mut reader,&["SET","orders:marker",&write.marker])).await??;
+                ensure!(result.as_deref()==Some("OK"),"marker SET failed");
+                let _ = write.reply.send(Ok(()));
+            }
+        }
+        let start = Instant::now();
+        let op = sample(&mut reader, &session);
+        tokio::pin!(op);
+        // Keep the original pending RESP request alive through a short partition.
+        // Re-issuing it would consume the previous response as a new success.
+        let sample = match timeout(Duration::from_millis(1500), &mut op).await {
+            Ok(result) => result?,
+            Err(_) => {
+                st.telemetry.lock().await.cache_error("timeout".into());
+                timeout(Duration::from_secs(30), op).await??
+            }
+        };
+        let mut t = st.telemetry.lock().await;
+        t.valkey_ok = true;
+        t.valkey_session = Some(sample.session);
+        t.valkey_client_id = Some(sample.client_id);
+        t.valkey_rtt_ms = Some(start.elapsed().as_secs_f64() * 1000.);
+        t.valkey_hits = Some(sample.hits);
+        t.valkey_marker = sample.marker;
+        t.valkey_ops += 1;
+        t.valkey_last_err = None;
+    }
+}
+
+async fn handle_http(st: &Shared, stream: &mut TcpStream, local: bool) -> Result<String> {
+    let req = request_line(stream).await?;
+    let mut parts = req.split_whitespace();
+    let method = parts.next().context("missing method")?;
+    let path = parts.next().context("missing path")?;
+    let (route, query) = path.split_once('?').unwrap_or((path, ""));
+    let params: HashMap<_, _> = query.split('&').filter_map(|s| s.split_once('=')).collect();
+    if route == "/status" {
+        return Ok(serde_json::to_string(
+            &st.telemetry.lock().await.status(&st.instance),
+        )?);
+    }
+    ensure!(method == "POST", "expected POST");
+    match route {
+        "/order" => {
+            let item = token(params.get("item").context("missing item")?)?;
+            let amount = params
+                .get("amount")
+                .context("missing amount")?
+                .parse::<i32>()?;
+            let guard = st.pg.lock().await;
+            let client = guard.as_ref().context("no PostgreSQL connection")?;
+            let rows = client
+                .execute(
+                    "INSERT INTO public.orders (item,amount) VALUES ($1,$2)",
+                    &[&item, &amount],
+                )
+                .await?;
+            ensure!(rows == 1, "order not inserted");
+            Ok(serde_json::json!({"ok":true,"item":item,"amount":amount}).to_string())
+        }
+        "/cache-set" => {
+            let marker = token(params.get("marker").context("missing marker")?)?.to_owned();
+            let (reply, rx) = oneshot::channel();
+            st.writes
+                .try_send(CacheWrite { marker, reply })
+                .map_err(|_| anyhow!("cache unavailable"))?;
+            rx.await??;
+            Ok(r#"{"ok":true}"#.into())
         }
         "/bad-migration" => {
-            let pg = st.pg_client.lock().await.clone();
-            match pg {
-                Some(client) => match client.batch_execute("DROP TABLE IF EXISTS orders;").await {
-                    Ok(_) => {
-                        let mut t = st.telemetry.lock().await;
-                        t.pg_ok = false;
-                        t.pg_last_err = Some("orders table dropped by bad migration".to_string());
-                        ("200 OK", "{\"dropped\":true}".to_string())
-                    }
-                    Err(e) => ("500 Internal Server Error", serde_json::json!({ "error": e.to_string() }).to_string()),
-                },
-                None => ("503 Service Unavailable", "{\"error\":\"no pg connection\"}".to_string()),
-            }
+            ensure!(local, "local disposable demo only");
+            let run = token(params.get("run").context("missing run ID")?)?;
+            ensure!(
+                run.starts_with("mv")
+                    && run.len() >= 12
+                    && env::var("MV_TEST_RUN").as_deref() == Ok(run),
+                "not a disposable test run"
+            );
+            let mut guard = st.pg.lock().await;
+            let tx = guard
+                .as_mut()
+                .context("no PostgreSQL connection")?
+                .transaction()
+                .await?;
+            tx.batch_execute("LOCK TABLE public.orders IN ACCESS EXCLUSIVE MODE")
+                .await?;
+            let row = tx.query_one(CHECK, &[]).await?;
+            let orders: String = row.try_get(4)?;
+            ensure!(
+                orders == format!("gpu-node:100,nvme-pool:100,ebpf-tap:100,{run}-1:101"),
+                "refuse migration outside synthetic branch 1"
+            );
+            tx.batch_execute("DROP TABLE public.orders").await?;
+            let dropped: bool = tx
+                .query_one("SELECT to_regclass('public.orders') IS NULL", &[])
+                .await?
+                .try_get(0)?;
+            ensure!(dropped, "orders table still present");
+            tx.commit().await?;
+            Ok(r#"{"dropped":true}"#.into())
         }
-        _ => ("404 Not Found", "{\"error\":\"not found\"}".to_string()),
-    };
-
-    let resp = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
-    stream.write_all(resp.as_bytes()).await?;
-    Ok(())
+        _ => bail!("unknown route"),
+    }
 }
 
-async fn run_probe() -> Result<()> {
-    let mut s = TcpStream::connect(("127.0.0.1", HTTP_PORT)).await?;
-    s.write_all(b"GET /status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        .await?;
-    let mut raw = String::new();
-    s.read_to_string(&mut raw).await?;
-    let body = raw.split("\r\n\r\n").nth(1).unwrap_or(&raw);
-    let v: serde_json::Value = serde_json::from_str(body)?;
-
-    let pg_ok = v["pg_ok"].as_bool().unwrap_or(false);
-    let pg_pid = v["pg_backend_pid"].as_i64().unwrap_or(0);
-    let pg_rows = v["pg_rows"].as_i64().unwrap_or(0);
-    let pg_sum = v["pg_sum"].as_i64().unwrap_or(0);
-    let pg_rtt = v["pg_rtt_ms"].as_f64().unwrap_or(0.0);
-    let pg_rc = v["pg_reconnects"].as_u64().unwrap_or(0);
-    let pg_err = v["pg_last_err"].as_str().unwrap_or("");
-
-    let vk_ok = v["valkey_ok"].as_bool().unwrap_or(false);
-    let vk_cid = v["valkey_client_id"].as_i64().unwrap_or(0);
-    let vk_hits = v["valkey_hits"].as_i64().unwrap_or(0);
-    let vk_rtt = v["valkey_rtt_ms"].as_f64().unwrap_or(0.0);
-    let vk_rc = v["valkey_reconnects"].as_u64().unwrap_or(0);
-    let vk_err = v["valkey_last_err"].as_str().unwrap_or("");
-
-    let pg_str = if pg_ok {
-        format!("pg=OK(pid={pg_pid} rows={pg_rows} sum={pg_sum} rtt={pg_rtt:.1}ms rc={pg_rc})")
+async fn run_probe(json: bool) -> Result<()> {
+    let body = request("127.0.0.1", "/status").await?;
+    let v: WebProbe = serde_json::from_str(&body)?;
+    if json {
+        println!("{body}");
     } else {
-        format!("pg=ERR({pg_err} rc={pg_rc})")
-    };
-    let vk_str = if vk_ok {
-        format!("valkey=OK(cid={vk_cid} hits={vk_hits} rtt={vk_rtt:.1}ms rc={vk_rc})")
-    } else {
-        format!("valkey=ERR({vk_err} rc={vk_rc})")
-    };
-
-    println!("{pg_str} | {vk_str}");
-    if !pg_ok || !vk_ok {
+        let t = v.telemetry;
+        let pg = if t.pg_ok {
+            format!(
+                "pg=OK(pid={} rows={} sum={} rtt={:.1}ms rc={})",
+                t.pg_backend_pid.context("missing PID")?,
+                t.pg_rows.context("missing rows")?,
+                t.pg_sum.context("missing sum")?,
+                t.pg_rtt_ms.context("missing PG latency")?,
+                t.pg_reconnects
+            )
+        } else {
+            format!(
+                "pg=ERR({} rc={})",
+                t.pg_last_err.as_deref().unwrap_or("initializing"),
+                t.pg_reconnects
+            )
+        };
+        let cache = if t.valkey_ok {
+            format!(
+                "valkey=OK(cid={} hits={} rtt={:.1}ms rc={})",
+                t.valkey_client_id.context("missing client ID")?,
+                t.valkey_hits.context("missing counter")?,
+                t.valkey_rtt_ms.context("missing cache latency")?,
+                t.valkey_reconnects
+            )
+        } else {
+            format!(
+                "valkey=ERR({} rc={})",
+                t.valkey_last_err.as_deref().unwrap_or("initializing"),
+                t.valkey_reconnects
+            )
+        };
+        println!("{pg} | {cache}");
+    }
+    if !v.probe.ready {
         std::process::exit(1);
     }
-    Ok(())
-}
-
-async fn run_http_post(path: &str) -> Result<()> {
-    let mut s = TcpStream::connect(("127.0.0.1", HTTP_PORT)).await?;
-    let req = format!("POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
-    s.write_all(req.as_bytes()).await?;
-    let mut raw = String::new();
-    s.read_to_string(&mut raw).await?;
-    let body = raw.split("\r\n\r\n").nth(1).unwrap_or(&raw);
-    println!("{body}");
     Ok(())
 }

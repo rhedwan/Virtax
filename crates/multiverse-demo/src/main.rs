@@ -1,18 +1,39 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
+use multiverse_demo::{
+    Link, Probe, SocketIdentity, http_addr, instance_id, post, request, request_line, token,
+};
 use serde::{Deserialize, Serialize};
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Mutex, mpsc};
 
 const PEER_PORT: u16 = 7000;
-const HTTP_PORT: u16 = 8080;
+
 const HEARTBEAT_MS: u64 = 200;
-const LEASE_TIMEOUT_MS: u64 = 2200;
+const DEFAULT_LEASE_MS: u64 = 2200;
+// Tuning the election timer must not allow an old echo to count as fresh.
+const LINK_FRESHNESS: Duration = Duration::from_millis(2200);
+
+fn configured_lease_ms(raw: Option<&std::ffi::OsStr>) -> Result<u64> {
+    let Some(raw) = raw else {
+        return Ok(DEFAULT_LEASE_MS);
+    };
+    let ms = raw
+        .to_str()
+        .context("invalid MV_LEASE_MS encoding")?
+        .parse::<u64>()
+        .context("invalid MV_LEASE_MS")?;
+    ensure!(
+        (1000..=30_000).contains(&ms),
+        "MV_LEASE_MS must be between 1000 and 30000"
+    );
+    Ok(ms)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 enum Role {
@@ -24,6 +45,10 @@ enum Role {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 enum PeerMsg {
+    Echo {
+        id: String,
+        sequence: u64,
+    },
     Heartbeat {
         term: u64,
         leader: String,
@@ -62,7 +87,44 @@ enum PeerMsg {
     },
 }
 
+#[derive(Serialize, Deserialize, Debug)]
+struct EchoReply {
+    node: String,
+    instance: String,
+    id: String,
+    sequence: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct KvProbe {
+    #[serde(flatten)]
+    probe: Probe,
+    host: String,
+    self_ip: String,
+    role: Role,
+    term: u64,
+    leader: Option<String>,
+    lease_ms: u64,
+    quorum: bool,
+    commit_index: u64,
+    accounts: BTreeMap<String, i64>,
+    accounts_sum: i64,
+    kv_keys: usize,
+    kv: BTreeMap<String, String>,
+    state_hash: String,
+    frames_tx: u64,
+    frames_rx: u64,
+    proposal_failures: u64,
+    uptime_ms: u128,
+}
+
 struct NodeState {
+    instance: String,
+    links: BTreeMap<String, (Link, Instant)>,
+    tcp_attempts: u64,
+    successful_ops: u64,
+    failed_ops: u64,
+    proposal_failures: u64,
     node_name: String,
     self_ip: String,
     peers: Vec<(String, String)>, // (name, ip) excluding self
@@ -70,24 +132,31 @@ struct NodeState {
     term: u64,
     leader: Option<String>,
     voted_for: Option<String>,
-    votes_received: usize,
+    votes_received: HashSet<String>,
     commit_index: u64,
     accounts: BTreeMap<String, i64>,
     kv: BTreeMap<String, String>,
+    lease_ms: u64,
     last_leader_contact: Instant,
     peer_last_ack: HashMap<String, Instant>,
-    peer_tx: HashMap<String, mpsc::UnboundedSender<String>>,
+    peer_tx: HashMap<String, mpsc::Sender<String>>,
     tcp_connects: u64,
     tcp_reconnects: u64,
     frames_tx: u64,
     frames_rx: u64,
     next_req_id: u64,
-    pending_acks: HashMap<u64, usize>,
+    pending_acks: HashMap<u64, HashSet<String>>,
     started_at: Instant,
 }
 
 impl NodeState {
-    fn new(node_name: String, self_ip: String, peers: Vec<(String, String)>) -> Self {
+    fn new(
+        node_name: String,
+        self_ip: String,
+        peers: Vec<(String, String)>,
+        instance: String,
+        lease_ms: u64,
+    ) -> Self {
         let mut accounts = BTreeMap::new();
         accounts.insert("alice".to_string(), 1000);
         accounts.insert("bob".to_string(), 1000);
@@ -106,6 +175,12 @@ impl NodeState {
 
         let now = Instant::now();
         Self {
+            instance,
+            links: BTreeMap::new(),
+            tcp_attempts: 0,
+            successful_ops: 0,
+            failed_ops: 0,
+            proposal_failures: 0,
             node_name,
             self_ip,
             peers,
@@ -113,10 +188,11 @@ impl NodeState {
             term: 1,
             leader: initial_leader,
             voted_for: None,
-            votes_received: 0,
+            votes_received: HashSet::new(),
             commit_index: 0,
             accounts,
             kv: BTreeMap::new(),
+            lease_ms,
             last_leader_contact: now,
             peer_last_ack: HashMap::new(),
             peer_tx: HashMap::new(),
@@ -131,7 +207,7 @@ impl NodeState {
     }
 
     fn quorum_size(&self) -> usize {
-        (self.peers.len() + 1) / 2 + 1
+        self.peers.len().div_ceil(2) + 1
     }
 
     fn has_quorum(&self) -> bool {
@@ -141,13 +217,14 @@ impl NodeState {
                 let alive_peers = self
                     .peer_last_ack
                     .values()
-                    .filter(|t| now.duration_since(**t) <= Duration::from_millis(LEASE_TIMEOUT_MS))
+                    .filter(|t| now.duration_since(**t) <= Duration::from_millis(self.lease_ms))
                     .count();
-                alive_peers + 1 >= self.quorum_size()
+                alive_peers >= self.quorum_size() - 1
             }
             Role::Follower => {
-                now.duration_since(self.last_leader_contact)
-                    <= Duration::from_millis(LEASE_TIMEOUT_MS)
+                self.leader.is_some()
+                    && now.duration_since(self.last_leader_contact)
+                        <= Duration::from_millis(self.lease_ms)
             }
             Role::Candidate => false,
         }
@@ -182,7 +259,7 @@ impl NodeState {
         if let Ok(mut line) = serde_json::to_string(msg) {
             line.push('\n');
             for tx in self.peer_tx.values() {
-                if tx.send(line.clone()).is_ok() {
+                if tx.try_send(line.clone()).is_ok() {
                     self.frames_tx += 1;
                 }
             }
@@ -190,59 +267,129 @@ impl NodeState {
     }
 
     fn send_to(&mut self, peer: &str, msg: &PeerMsg) {
-        if let Some(tx) = self.peer_tx.get(peer) {
-            if let Ok(mut line) = serde_json::to_string(msg) {
-                line.push('\n');
-                if tx.send(line).is_ok() {
-                    self.frames_tx += 1;
-                }
+        if let Some(tx) = self.peer_tx.get(peer)
+            && let Ok(mut line) = serde_json::to_string(msg)
+        {
+            line.push('\n');
+            if tx.try_send(line).is_ok() {
+                self.frames_tx += 1;
             }
         }
     }
 
-    fn status_json(&self) -> serde_json::Value {
-        let hostname = std::fs::read_to_string("/proc/sys/kernel/hostname")
+    fn status(&self) -> KvProbe {
+        let host = std::fs::read_to_string("/proc/sys/kernel/hostname")
             .map(|s| s.trim().to_string())
             .unwrap_or_else(|_| self.node_name.clone());
-        serde_json::json!({
-            "node": self.node_name,
-            "host": hostname,
-            "self_ip": self.self_ip,
-            "role": format!("{:?}", self.role),
-            "term": self.term,
-            "leader": self.leader,
-            "quorum": self.has_quorum(),
-            "commit_index": self.commit_index,
-            "accounts": self.accounts,
-            "accounts_sum": self.accounts_sum(),
-            "kv_keys": self.kv.len(),
-            "kv": self.kv,
-            "state_hash": self.state_hash(),
-            "tcp_connects": self.tcp_connects,
-            "tcp_reconnects": self.tcp_reconnects,
-            "frames_tx": self.frames_tx,
-            "frames_rx": self.frames_rx,
-            "uptime_ms": self.started_at.elapsed().as_millis() as u64,
-        })
+        let links: BTreeMap<_, _> = self
+            .links
+            .iter()
+            .map(|(name, (link, last))| {
+                let mut current = link.clone();
+                current.healthy &= last.elapsed() <= LINK_FRESHNESS;
+                (name.clone(), current)
+            })
+            .collect();
+        let active = links.values().filter(|link| link.healthy).count();
+        KvProbe {
+            probe: Probe {
+                schema_version: 1,
+                node: self.node_name.clone(),
+                boot_branch: env::var("MV_BRANCH").ok(),
+                instance: self.instance.clone(),
+                ready: active == self.peers.len()
+                    && self.has_quorum()
+                    && self.accounts_sum() == 3000,
+                expected_peers: self.peers.len(),
+                active_peers: active,
+                tcp_attempts: self.tcp_attempts,
+                tcp_connects: self.tcp_connects,
+                tcp_reconnects: self.tcp_reconnects,
+                successful_ops: self.successful_ops,
+                failed_ops: self.failed_ops + self.proposal_failures,
+                links,
+            },
+            host,
+            self_ip: self.self_ip.clone(),
+            role: self.role,
+            term: self.term,
+            leader: self.leader.clone(),
+            lease_ms: self.lease_ms,
+            quorum: self.has_quorum(),
+            commit_index: self.commit_index,
+            accounts: self.accounts.clone(),
+            accounts_sum: self.accounts_sum(),
+            kv_keys: self.kv.len(),
+            kv: self.kv.clone(),
+            state_hash: self.state_hash(),
+            frames_tx: self.frames_tx,
+            frames_rx: self.frames_rx,
+            proposal_failures: self.proposal_failures,
+            uptime_ms: self.started_at.elapsed().as_millis(),
+        }
     }
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
-    if args.get(1).map(|s| s.as_str()) == Some("probe") {
-        return run_probe().await;
+    match args.get(1).map(String::as_str) {
+        Some("probe") => {
+            return run_probe(
+                args.get(2).is_some_and(|s| s == "--json"),
+                args.get(3).map_or("127.0.0.1", String::as_str),
+            )
+            .await;
+        }
+        Some("peer-check") => {
+            let host = args
+                .get(2)
+                .context("expected peer IPv4")?
+                .parse::<std::net::Ipv4Addr>()?;
+            let peer = args.get(3).context("expected peer name")?;
+            return tokio::time::timeout(Duration::from_secs(4), async {
+                let connect = || TcpStream::connect((host, PEER_PORT));
+                let (a, b) = tokio::try_join!(connect(), connect())?;
+                let sockets = [SocketIdentity::capture(&a)?, SocketIdentity::capture(&b)?];
+                ensure!(
+                    sockets[0].local_addr != sockets[1].local_addr,
+                    "duplicate source"
+                );
+                let mut a = BufReader::new(a);
+                let mut b = BufReader::new(b);
+                let (a_id, b_id) = (instance_id()?, instance_id()?);
+                let (instance, other) =
+                    tokio::try_join!(echo(&mut a, peer, &a_id, 1), echo(&mut b, peer, &b_id, 1))?;
+                ensure!(
+                    instance == other && instance == echo(&mut a, peer, &a_id, 2).await?,
+                    "inconsistent peer identity"
+                );
+                println!(
+                    "{}",
+                    serde_json::json!({"ok":true,"instance":instance,"sockets":sockets})
+                );
+                Ok(())
+            })
+            .await?;
+        }
+        Some("put") => {
+            return post(&format!(
+                "/put?key={}&val={}",
+                token(args.get(2).context("expected key")?)?,
+                token(args.get(3).context("expected value")?)?
+            ))
+            .await;
+        }
+        Some("tx") => {
+            let from = token(args.get(2).map_or("alice", String::as_str))?;
+            let to = token(args.get(3).map_or("bob", String::as_str))?;
+            let amt = args.get(4).map_or("10", String::as_str).parse::<i64>()?;
+            return post(&format!("/transfer?from={from}&to={to}&amount={amt}")).await;
+        }
+        Some("corrupt") => return post("/corrupt?account=alice&amount=-9999").await,
+        Some("server") | None => (),
+        _ => anyhow::bail!("unknown command"),
     }
-    if args.get(1).map(|s| s.as_str()) == Some("tx") {
-        let from = args.get(2).map(|s| s.as_str()).unwrap_or("alice");
-        let to = args.get(3).map(|s| s.as_str()).unwrap_or("bob");
-        let amt = args.get(4).map(|s| s.as_str()).unwrap_or("10");
-        return run_http_post(&format!("/transfer?from={from}&to={to}&amount={amt}")).await;
-    }
-    if args.get(1).map(|s| s.as_str()) == Some("corrupt") {
-        return run_http_post("/corrupt?account=alice&amount=-9999").await;
-    }
-
     run_server().await
 }
 
@@ -252,15 +399,22 @@ async fn run_server() -> Result<()> {
     let peers_raw = env::var("MV_PEERS").unwrap_or_default();
     let auto_tx_ms: u64 = env::var("MV_AUTO_TX_MS")
         .ok()
-        .and_then(|v| v.parse().ok())
+        .map(|v| v.parse())
+        .transpose()
+        .context("invalid MV_AUTO_TX_MS")?
         .unwrap_or(500);
 
     let mut peers = Vec::new();
     for entry in peers_raw.split(',').filter(|s| !s.is_empty()) {
-        if let Some((name, ip)) = entry.split_once('=') {
-            if name != node_name {
-                peers.push((name.to_string(), ip.to_string()));
-            }
+        let (name, ip) = entry.split_once('=').context("invalid MV_PEERS entry")?;
+        token(name)?;
+        ip.parse::<std::net::Ipv4Addr>()?;
+        if name != node_name {
+            ensure!(
+                !peers.iter().any(|(n, i)| n == name || i == ip),
+                "duplicate peer"
+            );
+            peers.push((name.to_string(), ip.to_string()));
         }
     }
 
@@ -268,6 +422,8 @@ async fn run_server() -> Result<()> {
         node_name.clone(),
         self_ip.clone(),
         peers.clone(),
+        instance_id()?,
+        configured_lease_ms(env::var_os("MV_LEASE_MS").as_deref())?,
     )));
 
     // 1. Bind peer replication TCP listener specifically to MV_SELF_IP:7000
@@ -301,47 +457,60 @@ async fn run_server() -> Result<()> {
 
     // 2. Maintain ONE persistent outbound TCP stream to each peer (never closes unless TCP breaks!)
     for (peer_name, peer_ip) in peers {
-        let (tx, mut rx) = mpsc::unbounded_channel::<String>();
+        let (tx, mut rx) = mpsc::channel::<String>(64);
         state.lock().await.peer_tx.insert(peer_name.clone(), tx);
-
         let st = Arc::clone(&state);
         tokio::spawn(async move {
-            // Brief startup jitter so all listeners bind cleanly
-            tokio::time::sleep(Duration::from_millis(300)).await;
             let mut connected_once = false;
             loop {
+                st.lock().await.tcp_attempts += 1;
                 match TcpStream::connect((peer_ip.as_str(), PEER_PORT)).await {
-                    Ok(mut stream) => {
+                    Ok(stream) => {
                         let _ = stream.set_nodelay(true);
-                        {
-                            let mut g = st.lock().await;
-                            if connected_once {
-                                g.tcp_reconnects += 1;
-                                eprintln!(
-                                    "[mv-kv] RECONNECTED to {peer_name} ({peer_ip}:{PEER_PORT}) total_reconnects={}",
-                                    g.tcp_reconnects
-                                );
-                            } else {
-                                connected_once = true;
-                                g.tcp_connects += 1;
-                                eprintln!(
-                                    "[mv-kv] CONNECTED persistent TCP to {peer_name} ({peer_ip}:{PEER_PORT})"
-                                );
-                            }
+                        let mut g = st.lock().await;
+                        g.tcp_connects += 1;
+                        if connected_once {
+                            g.tcp_reconnects += 1;
                         }
-
-                        // Drain messages forever on this single open TCP stream
-                        while let Some(line) = rx.recv().await {
-                            if let Err(e) = stream.write_all(line.as_bytes()).await {
-                                eprintln!("[mv-kv] peer write to {peer_name} failed: {e}");
-                                break;
+                        connected_once = true;
+                        let socket = match SocketIdentity::capture(&stream) {
+                            Ok(socket) => socket,
+                            Err(err) => {
+                                g.failed_ops += 1;
+                                eprintln!(
+                                    "[mv-kv] missing socket information for {peer_name}: {err}"
+                                );
+                                return;
                             }
+                        };
+                        let id = format!("{}-{peer_name}-{}", g.instance, g.tcp_connects);
+                        g.links.insert(
+                            peer_name.clone(),
+                            (
+                                Link {
+                                    id: id.clone(),
+                                    progress: 0,
+                                    healthy: false,
+                                    socket,
+                                    peer_instance: None,
+                                },
+                                Instant::now(),
+                            ),
+                        );
+                        drop(g);
+                        if let Err(err) = drive_link(&st, &mut rx, stream, &peer_name, &id).await {
+                            eprintln!("[mv-kv] lost {peer_name}: {err}");
                         }
+                        let mut g = st.lock().await;
+                        g.links.remove(&peer_name);
+                        g.peer_last_ack.remove(&peer_name);
+                        g.failed_ops += 1;
                     }
                     Err(_) => {
-                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        st.lock().await.failed_ops += 1;
                     }
                 }
+                tokio::time::sleep(Duration::from_millis(250)).await;
             }
         });
     }
@@ -385,13 +554,15 @@ async fn run_server() -> Result<()> {
                         }
                     }
                     Role::Follower | Role::Candidate => {
-                        let timeout = Duration::from_millis(LEASE_TIMEOUT_MS + election_offset_ms);
+                        let timeout = Duration::from_millis(g.lease_ms + election_offset_ms);
                         if now.duration_since(g.last_leader_contact) > timeout {
                             g.term += 1;
                             g.role = Role::Candidate;
                             g.leader = None;
                             g.voted_for = Some(g.node_name.clone());
-                            g.votes_received = 1;
+                            g.votes_received.clear();
+                            let candidate = g.node_name.clone();
+                            g.votes_received.insert(candidate);
                             g.last_leader_contact = now;
                             let req = PeerMsg::VoteReq {
                                 term: g.term,
@@ -426,7 +597,7 @@ async fn run_server() -> Result<()> {
                 if can_propose {
                     let from = names[(tick % 3) as usize];
                     let to = names[((tick + 1) % 3) as usize];
-                    let _ = propose_transfer(&st, from, to, 5).await;
+                    let _ = propose(&st, Update::Transfer(from, to, 5)).await;
                     tick += 1;
                 }
             }
@@ -434,10 +605,11 @@ async fn run_server() -> Result<()> {
     }
 
     // 5. Minimal HTTP/1.1 API server on 0.0.0.0:8080
-    let http_listener = TcpListener::bind(("0.0.0.0", HTTP_PORT))
+    let addr = http_addr()?;
+    let http_listener = TcpListener::bind(addr)
         .await
-        .with_context(|| format!("bind HTTP listener on 0.0.0.0:{HTTP_PORT}"))?;
-    eprintln!("[mv-kv:{node_name}] HTTP API listening on 0.0.0.0:{HTTP_PORT}");
+        .with_context(|| format!("bind HTTP listener on {addr}"))?;
+    eprintln!("[mv-kv:{node_name}] HTTP API listening on {addr}");
 
     loop {
         let (stream, _) = http_listener.accept().await?;
@@ -445,6 +617,91 @@ async fn run_server() -> Result<()> {
         tokio::spawn(async move {
             let _ = handle_http(st, stream).await;
         });
+    }
+}
+
+// Each stream carries replication frames and independent challenges. The reply
+// must come back on that very same socket, even between otherwise idle followers.
+async fn echo(
+    stream: &mut BufReader<TcpStream>,
+    peer: &str,
+    id: &str,
+    sequence: u64,
+) -> Result<String> {
+    let line = challenge(id, sequence)?;
+    stream.get_mut().write_all(&line).await?;
+    reply(stream, peer, id, sequence).await
+}
+
+fn challenge(id: &str, sequence: u64) -> Result<Vec<u8>> {
+    let mut line = serde_json::to_vec(&PeerMsg::Echo {
+        id: id.to_owned(),
+        sequence,
+    })?;
+    line.push(b'\n');
+    Ok(line)
+}
+
+async fn reply<R: tokio::io::AsyncBufRead + Unpin>(
+    stream: &mut R,
+    peer: &str,
+    id: &str,
+    sequence: u64,
+) -> Result<String> {
+    let mut reply = String::new();
+    stream.read_line(&mut reply).await?;
+    let ack: EchoReply = serde_json::from_str(&reply)?;
+    ensure!(
+        ack.node == peer && !ack.instance.is_empty() && ack.id == id && ack.sequence == sequence,
+        "unexpected echo reply"
+    );
+    Ok(ack.instance)
+}
+
+async fn drive_link(
+    state: &Mutex<NodeState>,
+    rx: &mut mpsc::Receiver<String>,
+    stream: TcpStream,
+    peer: &str,
+    id: &str,
+) -> Result<()> {
+    let (reader, mut writer) = stream.into_split();
+    let mut reader = BufReader::new(reader);
+    let mut tick = tokio::time::interval(Duration::from_millis(HEARTBEAT_MS));
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut seq = 0;
+    loop {
+        tokio::select! {
+            _ = tick.tick() => {
+                seq += 1;
+                let instance = tokio::time::timeout(Duration::from_secs(30),async {
+                    writer.write_all(&challenge(id,seq)?).await?;
+                    // A diagnostic reply must never block consensus writes on
+                    // this full-duplex stream. Keep the read future alive.
+                    let response=reply(&mut reader,peer,id,seq);
+                    tokio::pin!(response);
+                    loop {
+                        tokio::select!{
+                            answer=&mut response=>break answer,
+                            message=rx.recv()=>writer.write_all(message.context("peer channel closed")?.as_bytes()).await?,
+                        }
+                    }
+                }).await??;
+                let mut g = state.lock().await;
+                let (link, last) = g.links.get_mut(peer).context("missing outbound link")?;
+                ensure!(link.peer_instance.as_ref().is_none_or(|prev| prev == &instance),
+                    "peer instance changed on {peer}");
+                link.peer_instance = Some(instance);
+                link.progress = seq;
+                link.healthy = true;
+                *last = Instant::now();
+                g.successful_ops += 1;
+            }
+            line = rx.recv() => {
+                let line = line.context("peer channel closed")?;
+                tokio::time::timeout(Duration::from_secs(30), writer.write_all(line.as_bytes())).await??;
+            }
+        }
     }
 }
 
@@ -463,6 +720,22 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
                 g.frames_rx += 1;
                 let now = Instant::now();
                 match msg {
+                    PeerMsg::Echo { id, sequence } => {
+                        let ack = EchoReply {
+                            node: g.node_name.clone(),
+                            instance: g.instance.clone(),
+                            id,
+                            sequence,
+                        };
+                        drop(g);
+                        let Ok(mut line) = serde_json::to_vec(&ack) else {
+                            break;
+                        };
+                        line.push(b'\n');
+                        if reader.get_mut().write_all(&line).await.is_err() {
+                            break;
+                        }
+                    }
                     PeerMsg::Heartbeat {
                         term,
                         leader,
@@ -502,10 +775,16 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
                         candidate,
                         commit_index,
                     } => {
-                        let grant = if term > g.term && commit_index >= g.commit_index {
+                        if term > g.term {
                             g.term = term;
                             g.role = Role::Follower;
                             g.leader = None;
+                            g.voted_for = None;
+                        }
+                        let grant = if term == g.term
+                            && commit_index >= g.commit_index
+                            && g.voted_for.is_none()
+                        {
                             g.voted_for = Some(candidate.clone());
                             g.last_leader_contact = now;
                             true
@@ -529,9 +808,9 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
                             g.role = Role::Follower;
                             g.leader = None;
                         } else if g.role == Role::Candidate && term == g.term && granted {
-                            g.votes_received += 1;
+                            g.votes_received.insert(from.clone());
                             g.peer_last_ack.insert(from, now);
-                            if g.votes_received >= g.quorum_size() {
+                            if g.votes_received.len() >= g.quorum_size() {
                                 g.role = Role::Leader;
                                 g.leader = Some(g.node_name.clone());
                                 eprintln!(
@@ -554,17 +833,14 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
                         term,
                         leader,
                         commit_index,
-                        accounts,
-                        kv,
+                        ..
                     } => {
-                        let ok = if term >= g.term {
+                        // A proposal is not committed until a subsequent leader heartbeat.
+                        let ok = if term >= g.term && commit_index > g.commit_index {
                             g.term = term;
                             g.role = Role::Follower;
                             g.leader = Some(leader.clone());
                             g.last_leader_contact = now;
-                            g.commit_index = commit_index;
-                            g.accounts = accounts;
-                            g.kv = kv;
                             true
                         } else {
                             false
@@ -584,9 +860,9 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
                         ok,
                     } => {
                         if term == g.term && ok {
-                            g.peer_last_ack.insert(from, now);
-                            if let Some(cnt) = g.pending_acks.get_mut(&req_id) {
-                                *cnt += 1;
+                            g.peer_last_ack.insert(from.clone(), now);
+                            if let Some(acks) = g.pending_acks.get_mut(&req_id) {
+                                acks.insert(from);
                             }
                         }
                     }
@@ -596,73 +872,111 @@ async fn handle_peer_rx(state: Arc<Mutex<NodeState>>, stream: TcpStream) {
     }
 }
 
-async fn propose_transfer(
-    state: &Arc<Mutex<NodeState>>,
-    from: &str,
-    to: &str,
-    amount: i64,
-) -> Result<serde_json::Value> {
-    let (req_id, quorum, term, new_commit, hash) = {
+enum Update<'a> {
+    Transfer(&'a str, &'a str, i64),
+    Put(String, String),
+}
+
+async fn propose(state: &Mutex<NodeState>, update: Update<'_>) -> Result<serde_json::Value> {
+    let response = propose_inner(state, update).await;
+    if response.is_err() {
+        state.lock().await.proposal_failures += 1;
+    }
+    response
+}
+
+async fn propose_inner(state: &Mutex<NodeState>, update: Update<'_>) -> Result<serde_json::Value> {
+    let (req_id, term, new_commit, accounts, kv, proposal, deadline) = {
         let mut g = state.lock().await;
-        if g.role != Role::Leader || !g.has_quorum() {
-            return Err(anyhow!("not leader or no quorum"));
+        ensure!(
+            g.role == Role::Leader && g.has_quorum(),
+            "not leader or no quorum"
+        );
+        ensure!(g.pending_acks.is_empty(), "another proposal in flight");
+        let mut accounts = g.accounts.clone();
+        let mut kv = g.kv.clone();
+        match update {
+            Update::Transfer(from, to, amount) => {
+                ensure!(
+                    from != to && amount > 0 && accounts.get(from).is_some_and(|&n| n >= amount),
+                    "invalid transfer"
+                );
+                *accounts.get_mut(from).context("missing sender")? -= amount;
+                *accounts.get_mut(to).context("unknown recipient")? += amount;
+            }
+            Update::Put(key, value) => {
+                kv.insert(key, value);
+            }
         }
-        let mut next_accounts = g.accounts.clone();
-        *next_accounts.entry(from.to_string()).or_insert(0) -= amount;
-        *next_accounts.entry(to.to_string()).or_insert(0) += amount;
         let next_commit = g.commit_index + 1;
         let req_id = g.next_req_id;
         g.next_req_id += 1;
-        g.pending_acks.insert(req_id, 1); // count self
-
+        let me = g.node_name.clone();
+        g.pending_acks.insert(req_id, HashSet::from([me.clone()]));
         let msg = PeerMsg::Append {
             req_id,
             term: g.term,
-            leader: g.node_name.clone(),
+            leader: me,
             commit_index: next_commit,
-            accounts: next_accounts.clone(),
-            kv: g.kv.clone(),
+            accounts: accounts.clone(),
+            kv: kv.clone(),
         };
+        let deadline = Instant::now() + Duration::from_millis(g.lease_ms);
         g.broadcast(&msg);
-        (req_id, g.quorum_size(), g.term, next_commit, next_accounts)
+        (req_id, g.term, next_commit, accounts, kv, msg, deadline)
     };
-
-    // Wait up to 800ms for quorum AppendAck over persistent TCP streams
-    let deadline = Instant::now() + Duration::from_millis(800);
+    // A lost append or ACK can outlive the former 800 ms cutoff during
+    // TCP backoff. Retry the same request, never a second transaction.
+    let cadence = Duration::from_millis(HEARTBEAT_MS);
+    let mut retry = Instant::now() + cadence;
     loop {
         {
             let mut g = state.lock().await;
-            if g.pending_acks.get(&req_id).copied().unwrap_or(0) >= quorum {
+            if g.role != Role::Leader
+                || term != g.term
+                || g.commit_index + 1 != new_commit
+                || Instant::now() >= deadline
+            {
+                g.pending_acks.remove(&req_id);
+                return Err(anyhow!("leadership changed or quorum append timeout"));
+            }
+            if g.pending_acks
+                .get(&req_id)
+                .is_some_and(|acks| acks.len() >= g.quorum_size())
+            {
                 g.pending_acks.remove(&req_id);
                 g.commit_index = new_commit;
-                g.accounts = hash;
+                g.accounts = accounts;
+                g.kv = kv;
+                let msg = PeerMsg::Heartbeat {
+                    term,
+                    leader: g.node_name.clone(),
+                    commit_index: new_commit,
+                    accounts: g.accounts.clone(),
+                    kv: g.kv.clone(),
+                };
+                g.broadcast(&msg);
                 return Ok(serde_json::json!({
-                    "ok": true,
-                    "term": term,
-                    "commit_index": g.commit_index,
-                    "accounts_sum": g.accounts_sum(),
-                    "state_hash": g.state_hash(),
+                    "ok": true, "term": term, "commit_index": new_commit,
+                    "accounts_sum": g.accounts_sum(), "state_hash":g.state_hash(),
                 }));
             }
-        }
-        if Instant::now() >= deadline {
-            state.lock().await.pending_acks.remove(&req_id);
-            return Err(anyhow!("quorum append timeout"));
+            if Instant::now() >= retry {
+                g.broadcast(&proposal);
+                retry = Instant::now() + cadence;
+            }
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
 }
 
 async fn handle_http(state: Arc<Mutex<NodeState>>, mut stream: TcpStream) -> Result<()> {
-    let mut buf = [0u8; 4096];
-    let n = stream.read(&mut buf).await?;
-    if n == 0 {
-        return Ok(());
-    }
-    let req = String::from_utf8_lossy(&buf[..n]);
-    let first_line = req.lines().next().unwrap_or("");
-    let path = first_line.split_whitespace().nth(1).unwrap_or("/");
+    let line = request_line(&mut stream).await?;
+    let mut fields = line.split_whitespace();
+    let method = fields.next().context("missing HTTP method")?;
+    let path = fields.next().context("missing HTTP path")?;
     let (route, query) = path.split_once('?').unwrap_or((path, ""));
+    ensure!(route == "/status" || method == "POST", "expected POST");
     let params: HashMap<&str, &str> = query
         .split('&')
         .filter_map(|kv| kv.split_once('='))
@@ -671,7 +985,7 @@ async fn handle_http(state: Arc<Mutex<NodeState>>, mut stream: TcpStream) -> Res
     let (status, body) = match route {
         "/status" => {
             let g = state.lock().await;
-            ("200 OK", serde_json::to_string(&g.status_json())?)
+            ("200 OK", serde_json::to_string(&g.status())?)
         }
         "/transfer" => {
             let from = params.get("from").copied().unwrap_or("alice");
@@ -680,7 +994,7 @@ async fn handle_http(state: Arc<Mutex<NodeState>>, mut stream: TcpStream) -> Res
                 .get("amount")
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(10);
-            match propose_transfer(&state, from, to, amount).await {
+            match propose(&state, Update::Transfer(from, to, amount)).await {
                 Ok(v) => ("200 OK", serde_json::to_string(&v)?),
                 Err(e) => (
                     "503 Service Unavailable",
@@ -691,32 +1005,20 @@ async fn handle_http(state: Arc<Mutex<NodeState>>, mut stream: TcpStream) -> Res
         "/put" => {
             let key = params.get("key").copied().unwrap_or("k").to_string();
             let val = params.get("val").copied().unwrap_or("v").to_string();
-            let mut g = state.lock().await;
-            if g.role != Role::Leader || !g.has_quorum() {
-                (
+            match propose(&state, Update::Put(key, val)).await {
+                Ok(v) => ("200 OK", v.to_string()),
+                Err(e) => (
                     "503 Service Unavailable",
-                    serde_json::json!({ "ok": false, "error": "not leader or no quorum" })
-                        .to_string(),
-                )
-            } else {
-                g.kv.insert(key, val);
-                g.commit_index += 1;
-                let hb = PeerMsg::Heartbeat {
-                    term: g.term,
-                    leader: g.node_name.clone(),
-                    commit_index: g.commit_index,
-                    accounts: g.accounts.clone(),
-                    kv: g.kv.clone(),
-                };
-                g.broadcast(&hb);
-                (
-                    "200 OK",
-                    serde_json::json!({ "ok": true, "commit_index": g.commit_index, "state_hash": g.state_hash() }).to_string(),
-                )
+                    serde_json::json!({"ok":false,"error":e.to_string()}).to_string(),
+                ),
             }
         }
         "/corrupt" => {
-            let acc = params.get("account").copied().unwrap_or("alice").to_string();
+            let acc = params
+                .get("account")
+                .copied()
+                .unwrap_or("alice")
+                .to_string();
             let amt: i64 = params
                 .get("amount")
                 .and_then(|v| v.parse().ok())
@@ -741,45 +1043,31 @@ async fn handle_http(state: Arc<Mutex<NodeState>>, mut stream: TcpStream) -> Res
     Ok(())
 }
 
-async fn run_probe() -> Result<()> {
-    let mut s = TcpStream::connect(("127.0.0.1", HTTP_PORT)).await?;
-    s.write_all(b"GET /status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        .await?;
-    let mut raw = String::new();
-    s.read_to_string(&mut raw).await?;
-    let body = raw.split("\r\n\r\n").nth(1).unwrap_or(&raw);
-    let v: serde_json::Value = serde_json::from_str(body)?;
-
-    let role = v["role"].as_str().unwrap_or("?");
-    let term = v["term"].as_u64().unwrap_or(0);
-    let leader = v["leader"].as_str().unwrap_or("none");
-    let quorum = v["quorum"].as_bool().unwrap_or(false);
-    let commit = v["commit_index"].as_u64().unwrap_or(0);
-    let sum = v["accounts_sum"].as_i64().unwrap_or(0);
-    let hash = v["state_hash"].as_str().unwrap_or("");
-    let short_hash = &hash[..hash.len().min(8)];
-    let reconnects = v["tcp_reconnects"].as_u64().unwrap_or(0);
-    let tx = v["frames_tx"].as_u64().unwrap_or(0);
-    let rx = v["frames_rx"].as_u64().unwrap_or(0);
-
-    println!(
-        "role={:<9} term={} leader={:<6} quorum={:<5} commit={:<4} sum={} hash={} reconnects={} frames={}/{}",
-        role, term, leader, quorum, commit, sum, short_hash, reconnects, tx, rx
-    );
-
-    if sum != 3000 || !quorum {
+async fn run_probe(json: bool, host: &str) -> Result<()> {
+    let body = request(host, "/status").await?;
+    let v: KvProbe = serde_json::from_str(&body)?;
+    if json {
+        println!("{body}");
+    } else {
+        println!(
+            "role={:<9?} term={} leader={:<6} quorum={:<5} commit={:<4} sum={} hash={:.8} reconnects={} frames={}/{}",
+            v.role,
+            v.term,
+            v.leader.as_deref().unwrap_or("none"),
+            v.quorum,
+            v.commit_index,
+            v.accounts_sum,
+            v.state_hash,
+            v.probe.tcp_reconnects,
+            v.frames_tx,
+            v.frames_rx
+        );
+    }
+    if !v.probe.ready {
         std::process::exit(1);
     }
     Ok(())
 }
 
-async fn run_http_post(path: &str) -> Result<()> {
-    let mut s = TcpStream::connect(("127.0.0.1", HTTP_PORT)).await?;
-    let req = format!("POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
-    s.write_all(req.as_bytes()).await?;
-    let mut raw = String::new();
-    s.read_to_string(&mut raw).await?;
-    let body = raw.split("\r\n\r\n").nth(1).unwrap_or(&raw);
-    println!("{body}");
-    Ok(())
-}
+#[cfg(test)]
+mod tests;

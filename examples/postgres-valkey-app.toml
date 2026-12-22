@@ -27,8 +27,9 @@ known_as = ["cache", "valkey", "redis"]
 name = "webapp"
 host_octet = 12
 memory_mib = 256
-image = "ghcr.io/rhedwan/multiverse-webapp:v0.1.0"
-command = ["/bin/mv-webapp"]
+image = "ghcr.io/rhedwan/multiverse-webapp:v0.2.0"
+readiness_command = ["/bin/mv-webapp", "probe", "--json"]
+command = ["/bin/mv-webapp", "server"]
 known_as = ["webapp", "app"]
 [nodes.env]
 PG_HOST = "{{subnet_prefix}}.10"

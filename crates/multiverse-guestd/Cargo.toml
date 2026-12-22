@@ -1,0 +1,16 @@
+[package]
+name = "multiverse-guestd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+aya = { version = "0.16.0", default-features = false }
+libc = "0.2"
+multiverse-ebpf = { path = "../multiverse-ebpf" }
+multiverse-proto = { path = "../multiverse-proto" }
+prost = "0.14.6"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync"] }
+tokio-stream = { version = "0.1", features = ["net"] }
+tonic = { version = "0.14.11", default-features = false, features = ["codegen", "router", "transport", "server"] }

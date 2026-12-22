@@ -4,6 +4,7 @@ members = [
     "crates/multiverse-proto",
     "crates/multiverse-ebpf",
     "crates/multiverse-guestd",
+    "crates/multiverse-core",
 ]
 
 [workspace.package]

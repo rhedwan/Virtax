@@ -1,0 +1,143 @@
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TopologySpec {
+    pub name: String,
+    #[serde(default)]
+    pub defaults: TopologyDefaults,
+    pub nodes: Vec<NodeSpec>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TopologyDefaults {
+    #[serde(default = "default_cpus")]
+    pub cpus: u32,
+    #[serde(default = "default_memory_mib")]
+    pub memory_mib: u64,
+    #[serde(default = "default_guest_service")]
+    pub guest_service: String,
+}
+
+impl Default for TopologyDefaults {
+    fn default() -> Self {
+        Self {
+            cpus: default_cpus(),
+            memory_mib: default_memory_mib(),
+            guest_service: default_guest_service(),
+        }
+    }
+}
+
+fn default_cpus() -> u32 {
+    1
+}
+
+fn default_memory_mib() -> u64 {
+    256
+}
+
+fn default_guest_service() -> String {
+    "multiverse".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NodeSpec {
+    pub name: String,
+    pub host_octet: u8,
+    pub image: String,
+    #[serde(default)]
+    pub cpus: Option<u32>,
+    #[serde(default)]
+    pub memory_mib: Option<u64>,
+    #[serde(default)]
+    pub command: Vec<String>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    #[serde(default)]
+    pub known_as: Vec<String>,
+}
+
+impl TopologySpec {
+    pub fn from_file(path: &Path) -> Result<Self> {
+        let text = fs::read_to_string(path)
+            .with_context(|| format!("read topology manifest {}", path.display()))?;
+        let spec: Self = toml::from_str(&text)
+            .with_context(|| format!("parse TOML manifest {}", path.display()))?;
+        spec.validate()?;
+        Ok(spec)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if self.name.trim().is_empty() {
+            bail!("topology name cannot be empty");
+        }
+        if self.nodes.is_empty() {
+            bail!("topology must define at least one [[nodes]] entry");
+        }
+        let mut seen_names = std::collections::HashSet::new();
+        let mut seen_octets = std::collections::HashSet::new();
+        for n in &self.nodes {
+            if !seen_names.insert(&n.name) {
+                bail!("duplicate node name: {}", n.name);
+            }
+            if n.host_octet < 3 || n.host_octet > 253 {
+                bail!(
+                    "node {} host_octet {} must be in 3..=253 (Virtax reserves .0, .1, .2, .255)",
+                    n.name,
+                    n.host_octet
+                );
+            }
+            if !seen_octets.insert(n.host_octet) {
+                bail!("duplicate host_octet: {}", n.host_octet);
+            }
+            let mem = n.memory_mib.unwrap_or(self.defaults.memory_mib);
+            if mem == 0 || !mem.is_multiple_of(128) {
+                bail!(
+                    "node {} memory_mib {} must be a positive multiple of 128 MiB",
+                    n.name,
+                    mem
+                );
+            }
+        }
+        Ok(())
+    }
+
+    pub fn node_cpus(&self, node: &NodeSpec) -> u32 {
+        node.cpus.unwrap_or(self.defaults.cpus)
+    }
+
+    pub fn node_memory_mib(&self, node: &NodeSpec) -> u64 {
+        node.memory_mib.unwrap_or(self.defaults.memory_mib)
+    }
+
+    /// Interpolate `{{self_ip}}`, `{{subnet_prefix}}`, `{{node_name}}`, `{{peers}}`
+    /// inside env values or command/arg strings.
+    pub fn render_template(&self, raw: &str, node: &NodeSpec, subnet_prefix: &str) -> String {
+        let self_ip = format!("{subnet_prefix}.{}", node.host_octet);
+        let peers: Vec<String> = self
+            .nodes
+            .iter()
+            .map(|p| format!("{}={subnet_prefix}.{}", p.name, p.host_octet))
+            .collect();
+        let peer_ips: Vec<String> = self
+            .nodes
+            .iter()
+            .filter(|p| p.name != node.name)
+            .map(|p| format!("{subnet_prefix}.{}", p.host_octet))
+            .collect();
+
+        raw.replace("{{self_ip}}", &self_ip)
+            .replace("{{subnet_prefix}}", subnet_prefix)
+            .replace("{{node_name}}", &node.name)
+            .replace("{{host_octet}}", &node.host_octet.to_string())
+            .replace("{{peers}}", &peers.join(","))
+            .replace("{{peer_ips}}", &peer_ips.join(","))
+    }
+}

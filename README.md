@@ -14,6 +14,8 @@ When you fork a cluster into a new isolated Virtax network, Virtax assigns new I
 
 ## How Multiverse works
 
+![Multiverse architecture on Virtax](docs/diagrams/architecture.png)
+
 Multiverse keeps existing connections alive inside the guest kernel without changing your application or installing tools inside your container images. It combines four parts:
 
 1. Separate branch subnets. Multiverse creates a separate `/24` subnet inside `10.64.0.0/10` for each branch (`10.64.1.0/24`, `10.64.2.0/24`, up to 16,000 branches). A subnet is a private address range for one network. Each node keeps the same final IP number (`10.64.<branch>.<host_octet>`) and internal `--known-as` DNS names on every branch.
@@ -22,6 +24,8 @@ Multiverse keeps existing connections alive inside the guest kernel without chan
 4. Kernel fault injection and time travel. The same eBPF program drops packets by peer, direction, or port to create partitions and packet loss. The agent also adds packet delay and jitter through `netem`, the Linux module for network emulation. Jitter is random variation in packet delay. You can keep a rolling buffer of snapshots with `multiverse watch --fork-on-fail`. You can also roll a branch back with `multiverse rewind`.
 
 ### How `multiverse-guestd` preserves TCP sockets
+
+![How multiverse-guestd preserves open TCP sockets](docs/diagrams/tcp-preservation.png)
 
 Before Virtax captures a Point, `multiverse-guestd` pins the current IP address of `eth0` onto the loopback interface `lo`. The loopback interface is a local virtual device that Virtax `init` never modifies. The agent then reads `/proc/net/tcp` and `/proc/net/udp` to find all open sockets and IP-bound listeners. It writes those entries into the `FLOW_MAP` and `LISTEN_MAP` eBPF maps and sets `cfg->quiesce = 1`.
 
@@ -86,6 +90,8 @@ Run Demo 1 on the Virtax host:
 
 ### Demo 2: Unmodified Postgres 16, Valkey 8, and `mv-webapp`
 
+![Postgres and Valkey live fork and rewind](docs/diagrams/postgres-valkey-fork.png)
+
 This script boots official unmodified `postgres:16-alpine` (`10.64.1.10`), `valkey/valkey:8-alpine` (`10.64.1.11`), and `mv-webapp` (`10.64.1.12`). The `mv-webapp` binary holds one persistent TCP connection to Postgres and one to Valkey. The script captures `t0-warm` and forks the full stack into `migration-test` (`753 ms`) and `cache-chaos` (`769 ms`). All three branches keep the same Postgres backend PID (`pid=55`), the same Valkey client ID (`cid=2`), and `0` reconnects. The script runs `DROP TABLE orders;` on `migration-test`, partitions `webapp` from `cache` on `cache-chaos`, and inserts a new order on `main`. It then rewinds `migration-test` back to `t0-warm` in `741 ms`.
 
 Run Demo 2 on the Virtax host:
@@ -104,6 +110,8 @@ The repository contains six Rust crates:
 - `crates/multiverse-core`: Implements the branch graph store, the `/24` subnet allocator, the global-cut engine, and the Rust SDK client for Virtax `0.1.16`.
 - `crates/multiverse-cli`: Builds the `multiverse` CLI, the `multiverse top` live dashboard, and the `multiverse bench` suite.
 - `crates/multiverse-demo`: Builds the `mv-kv` cluster workload and the `mv-webapp` Postgres and Valkey client as static musl binaries.
+
+The `docs/diagrams/` directory stores the editable `.excalidraw` source files and rendered PNG images for all diagrams in this document.
 
 ## Published container images
 

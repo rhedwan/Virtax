@@ -8,8 +8,7 @@ Multiverse creates isolated copies of a running [Virtax](https://virtax.dev) clu
 
 On your Linux x86-64 Virtax host, export `VIRTAX_API` and `VIRTAX_API_KEY`.
 
-<details>
-<summary>First-time setup and build requirements</summary>
+### First-time setup and build requirements
 
 Make sure that the Virtax cluster is running.
 
@@ -40,7 +39,7 @@ scripts/test-all.sh
 cp target/release/multiverse /usr/local/bin/
 ```
 
-</details>
+### Start the cluster
 
 From the repository root, start the [three-node key-value cluster](examples/kv-cluster.toml). Keep this shell open for cleanup.
 
@@ -52,8 +51,7 @@ multiverse --state "$state" top --probe "/bin/mv-kv probe"
 
 In the dashboard, press `f` to fork `main`. Use `Up` or `Down` to select the new branch. Press `i` to isolate a node, `h` to clear the fault, and `q` to exit.
 
-<details>
-<summary>All dashboard keys</summary>
+### All dashboard keys
 
 | Key | Action |
 | --- | --- |
@@ -70,10 +68,7 @@ In the dashboard, press `f` to fork `main`. Use `Up` or `Down` to select the new
 | `p` | Toggle the application probe. |
 | `q` | Restore the terminal and exit. |
 
-</details>
-
-<details>
-<summary>If an operation stops</summary>
+### If an operation stops
 
 Keep the original state file. Stop other operations on this cluster. Run these commands, then make sure that the application responds.
 
@@ -82,7 +77,7 @@ multiverse --state "$state" recover
 multiverse --state "$state" status main
 ```
 
-</details>
+### Clean up
 
 When you finish, delete all test branches, snapshots, and networks for this state file.
 
@@ -110,14 +105,11 @@ export MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.2.0
 
 ![Postgres and Valkey branches during a failed migration and a cache outage](docs/diagrams/postgres-valkey-fork.png)
 
-<details>
-<summary>What the demos measure</summary>
+### What the demos measure
 
 The three `mv-kv` nodes exchange messages over six TCP links. The script compares socket inodes and writes different keys to each branch. After it restores network access, it tests packet loss, rewinds the branch, and writes another key.
 
 The `mv-webapp` client keeps one connection each to `postgres:16-alpine` and `valkey:8-alpine`. Across five runs, every branch kept Postgres backend PID `55`, Valkey client ID `2`, and its session markers. Only the branch without `orders` returned SQLSTATE `42P01`.
-
-</details>
 
 ## Test results
 
@@ -133,8 +125,7 @@ The key-value cluster gives its leader a time limit called a lease. On a worker 
 
 All 25 runs with the longer lease and both demos kept their original TCP connections.
 
-<details>
-<summary>Timings, test conditions, and recovery cases</summary>
+### Timings, test conditions, and recovery cases
 
 The Linux KVM worker had 2 vCPUs and 7,936 MiB of memory. It ran Virtax control and worker `0.1.17` with SDK and `vx` `0.1.16`. Each pass required fresh application responses on the same sessions and complete cleanup.
 
@@ -153,8 +144,6 @@ Median ICMP round trips took 0.704 ms without address translation (25 windows) a
 
 Recovery tests covered `SIGKILL` during a snapshot, `SIGTERM` during a fork, `SIGINT` during a rewind, and five repeated rewinds. The build passed 68 Rust tests, 11 Python tests, Linux TCX tests in network namespaces, Clippy with warnings as errors, and ShellCheck.
 
-</details>
-
 ## How it works
 
 Virtax gives each branch new IP addresses and blocks packets that use the old ones. Multiverse runs small eBPF programs inside the Linux kernel to translate between the two. Open connections keep their old addresses while the network sees the new ones.
@@ -165,8 +154,7 @@ Multiverse pauses all virtual machines (VMs) before it saves their memory and di
 
 ![Multiverse architecture and branch networks on Virtax](docs/diagrams/architecture.png)
 
-<details>
-<summary>Network and checkpoint details</summary>
+### Network and checkpoint details
 
 Each branch gets a `/24` network within `10.64.0.0/10`. Nodes keep their `--known-as` DNS names and the last number in their IP address. Multiverse skips reserved networks and stops before index 16,000.
 
@@ -174,22 +162,14 @@ For each new snapshot, the coordinator assigns a unique ID, blocks peer traffic 
 
 The `multiverse recover` command uses a journal with advisory locks to clean up interrupted runs. The `multiverse rewind` command tests the replacement branch before it removes the old machines.
 
-</details>
+### How the guest service preserves TCP connections
 
 ![How the guest service translates incoming and outgoing TCP packets](docs/diagrams/tcp-preservation.png)
 
-<details>
-<summary>How the guest service preserves TCP connections</summary>
-
 The static `multiverse-guestd` binary loads `mv_tc_egress` and `mv_tc_ingress` through `aya` and Linux netlink. The service keeps old IPs on `lo` and stores up to 256 previous IPv4 prefixes per guest. The eBPF programs rewrite addresses and update checksums with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`.
 
-</details>
-
-<details>
-<summary>Container images and publishing</summary>
+### Container images and publishing
 
 The three public `v0.2.0` images above need no registry credentials. To publish changes, set `GHCR_OWNER` and `GHCR_TOKEN` before running `scripts/publish-ghcr.sh`. The script updates the example files and can redeploy Virtax.
-
-</details>
 
 Multiverse is a Rust project for the Virtax Holiday Hackathon.

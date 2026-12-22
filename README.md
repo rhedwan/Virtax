@@ -108,14 +108,14 @@ export MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.2.0
 ./scripts/e2e-postgres-valkey.sh
 ```
 
+![Postgres and Valkey branches during a failed migration and a cache outage](docs/diagrams/postgres-valkey-fork.png)
+
 <details>
 <summary>What the demos measure</summary>
 
 The three `mv-kv` nodes exchange messages over six TCP links. The script compares socket inodes and writes different keys to each branch. After it restores network access, it tests packet loss, rewinds the branch, and writes another key.
 
 The `mv-webapp` client keeps one connection each to `postgres:16-alpine` and `valkey:8-alpine`. Across five runs, every branch kept Postgres backend PID `55`, Valkey client ID `2`, and its session markers. Only the branch without `orders` returned SQLSTATE `42P01`.
-
-![Postgres and Valkey branches during a failed migration and a cache outage](docs/diagrams/postgres-valkey-fork.png)
 
 </details>
 
@@ -159,12 +159,14 @@ Recovery tests covered `SIGKILL` during a snapshot, `SIGTERM` during a fork, `SI
 
 Virtax gives each branch new IP addresses and blocks packets that use the old ones. Multiverse runs small eBPF programs inside the Linux kernel to translate between the two. Open connections keep their old addresses while the network sees the new ones.
 
+![Why Virtax blocks packets from a fork that uses its old IP address](docs/diagrams/the-problem.png)
+
 Multiverse pauses all virtual machines (VMs) before it saves their memory and disks. Because queued packets and timing affect the snapshot, a transaction can be complete on one VM and pending on another.
 
-<details>
-<summary>Network and checkpoint diagrams</summary>
+![Multiverse architecture and branch networks on Virtax](docs/diagrams/architecture.png)
 
-![Why Virtax blocks packets from a fork that uses its old IP address](docs/diagrams/the-problem.png)
+<details>
+<summary>Network and checkpoint details</summary>
 
 Each branch gets a `/24` network within `10.64.0.0/10`. Nodes keep their `--known-as` DNS names and the last number in their IP address. Multiverse skips reserved networks and stops before index 16,000.
 
@@ -172,16 +174,14 @@ For each new snapshot, the coordinator assigns a unique ID, blocks peer traffic 
 
 The `multiverse recover` command uses a journal with advisory locks to clean up interrupted runs. The `multiverse rewind` command tests the replacement branch before it removes the old machines.
 
-![Multiverse architecture and branch networks on Virtax](docs/diagrams/architecture.png)
-
 </details>
+
+![How the guest service translates incoming and outgoing TCP packets](docs/diagrams/tcp-preservation.png)
 
 <details>
 <summary>How the guest service preserves TCP connections</summary>
 
 The static `multiverse-guestd` binary loads `mv_tc_egress` and `mv_tc_ingress` through `aya` and Linux netlink. The service keeps old IPs on `lo` and stores up to 256 previous IPv4 prefixes per guest. The eBPF programs rewrite addresses and update checksums with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`.
-
-![How the guest service translates incoming and outgoing TCP packets](docs/diagrams/tcp-preservation.png)
 
 </details>
 

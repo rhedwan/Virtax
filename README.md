@@ -1,8 +1,8 @@
 # Multiverse
 
-Multiverse creates live branches of running clusters on [Virtax](https://virtax.dev). It keeps open TCP sockets, database connection pools, and peer links active across every branch. It also injects network faults inside the kernel so you can test failures in parallel. You do not change your application code.
+Multiverse creates live branches of running clusters on [Virtax](https://virtax.dev). It keeps compatible open TCP sockets, database connection pools, and peer links active across branches. It also injects network faults inside the kernel so you can test failures in parallel. You do not change your application code.
 
-The project uses Rust and Linux eBPF programs for the Virtax Holiday Hackathon. An eBPF program is a small program that runs inside the Linux kernel.
+The project uses Rust and Linux eBPF programs for the Virtax Holiday Hackathon. An eBPF program is a small program that runs inside the Linux kernel. Read the full [verification report](docs/verification-report.md) for measured runs, failed attempts, recovery tests, and known limits.
 
 ## The problem on Virtax
 
@@ -17,68 +17,52 @@ Virtax can fork a VM from a Point, which saves VM memory and disk state. A fork 
 Multiverse keeps existing connections alive inside the guest kernel without changing your application or installing tools inside your container images. It combines four parts:
 
 1. Separate branch subnets. Multiverse creates a separate `/24` subnet inside `10.64.0.0/10` for each branch (`10.64.1.0/24`, `10.64.2.0/24`, up to 16,000 branches). A subnet is a private address range for one network. Each node keeps the same final IP number (`10.64.<branch>.<host_octet>`) and internal `--known-as` DNS names on every branch.
-2. Coordinated global cut. The `multiverse snapshot` and `multiverse fork` commands capture a global cut across all nodes at one instant. Multiverse sends a quiesce call to every guest agent and pauses all VMs in parallel. It then captures all Points in parallel, resumes the parent VMs, and clears the quiesce barrier. Quiesce blocks peer packets during the cut so no stray packet crosses the snapshot boundary.
+2. Coordinated epoch checkpoints. The `multiverse snapshot` and `multiverse fork` commands reserve a unique epoch and gate `eth0` on every guest agent. An epoch is a unique ID for one checkpoint attempt. The coordinator pauses all VMs, captures all Points, resumes the parents, releases the gates, and probes parent health. Because this is a cooperative VM checkpoint rather than a distributed transaction barrier, queued packets and scheduling still affect application state.
 3. In-guest eBPF socket virtualization. The `multiverse-guestd` service is a single static binary compiled for `x86_64-unknown-linux-musl`. It embeds a compiled eBPF object for traffic control (`mv_tc_egress` and `mv_tc_ingress`). It loads that object through the `aya` crate and raw Linux netlink calls. Netlink is the Linux interface for kernel network control.
-4. Kernel fault injection and time travel. The same eBPF program drops packets by peer, direction, or port to create partitions and packet loss. The agent also adds packet delay and jitter through `netem`, the Linux module for network emulation. Jitter is random variation in packet delay. You can keep a rolling buffer of snapshots with `multiverse watch --fork-on-fail`. You can also roll a branch back with `multiverse rewind`.
+4. Kernel fault injection, recovery, and rewind. The eBPF program drops packets by peer, direction, or port to create partitions and packet loss. The agent also adds packet delay and jitter through `netem`, the Linux module for network emulation. Jitter is random variation in packet delay. Multiverse stores an advisory-locked operation journal so `multiverse recover` cleans up interrupted runs, and `multiverse rewind` builds and probes a replacement branch before retiring old machines.
 
 ### How `multiverse-guestd` preserves TCP sockets
 
 ![How multiverse-guestd preserves open TCP sockets](docs/diagrams/tcp-preservation.png)
 
-Before Virtax captures a Point, `multiverse-guestd` pins the current IP address of `eth0` onto the loopback interface `lo`. The loopback interface is a local virtual device that Virtax `init` never modifies. The agent then reads `/proc/net/tcp` and `/proc/net/udp` to find all open sockets and IP-bound listeners. It writes those entries into the `FLOW_MAP` and `LISTEN_MAP` eBPF maps and sets `cfg->quiesce = 1`.
+Before Virtax captures a Point, `multiverse-guestd` pins the current IP address of `eth0` onto the loopback interface `lo`. The loopback interface is a local virtual device that Virtax `init` never modifies. The agent scans `/proc/net/tcp` and `/proc/net/udp` to find open sockets and IP-bound listeners. It writes those entries into `FLOW_MAP` and `LISTEN_MAP`, then starts a bounded quiesce lease for the epoch. Quiesce blocks peer packets during capture so stray packets do not trigger resets.
 
-When a forked machine starts on a new branch network, Virtax `init` assigns the new IP to `eth0` and calls `HOOK_AFTER_START_FROM_POINT`. While `cfg->quiesce` is `1`, the ingress eBPF program drops early peer packets. That drop prevents spurious TCP resets before the hook finishes. Inside the hook, `multiverse-guestd` reads the new IP of `eth0` and adds the previous `/24` prefix to `ANCESTRAL_PREFIXES`. It sets `arp_announce=2` and warms the ARP cache for gateway `10.64.0.1`. It then updates `CONFIG_MAP.current_prefix`, clears `quiesce = 0`, and rotates `/etc/machine-id`.
+When a forked machine starts on a new branch network, Virtax `init` assigns the new IP to `eth0` and calls `HOOK_AFTER_START_FROM_POINT`. While the gate stays closed, the ingress eBPF program drops early peer packets so the Linux TCP stack does not send spurious TCP resets. Inside the hook, `multiverse-guestd` reads the new IP of `eth0` and records the previous `/24` prefix in `ANCESTRAL_PREFIXES`. It sets `arp_announce=2` and warms the ARP cache for gateway `10.64.0.1`. It then updates `CONFIG_MAP.current_prefix`, opens the gate, and rotates `/etc/machine-id`.
 
-After the hook completes, the eBPF programs translate packet headers in both directions with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`. The egress program rewrites outbound packets from ancestral IP addresses to the current branch addresses before they reach the Virtax tap. The ingress program rewrites inbound peer packets back to the addresses that each local socket expects. Each fork keeps its ancestral prefixes in the map and its previous self addresses on `lo`. Forks of forks therefore work to any depth with zero TCP reconnects.
+After the hook completes, the eBPF programs translate packet headers in both directions with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`. The egress program rewrites outbound packets from ancestral IP addresses to the current branch addresses before they reach the Virtax tap. The ingress program rewrites inbound peer packets back to the addresses that each local socket expects. Each fork keeps its ancestral prefixes in the map (up to 256 IPv4 prefixes per guest) and its previous self addresses on `lo`. Supported IPv4 forks of forks therefore work across multiple generations with zero added TCP reconnects.
 
-## Benchmark results
+## Verification and benchmark results
 
-All measurements below ran through `multiverse bench --cuts 3 --fanout 3 --depth 3` on a single DigitalOcean server. That host has 2 Intel vCPUs, 8 GiB RAM, nested KVM, and Virtax `0.1.16`. The test workload is the 3-node `mv-kv` cluster, which holds 6 persistent TCP connections between peers on every branch.
+All measurements below ran on a dedicated 2-vCPU, 7,936 MiB Linux KVM worker running Virtax control and worker `0.1.17` with SDK and `vx` `0.1.16`. Every passing run required typed application probes, unchanged session identity, fresh post-fork traffic, and complete resource teardown. See the full [verification report](docs/verification-report.md) for all individual run logs and failure cases.
 
-The summary measurements are:
+The main verification outcomes are:
 
-- Cold boot for 3 VMs: `3736 ms`.
-- Median coordinated global cut across 3 runs: `378 ms` (samples: `452 ms`, `378 ms`, `337 ms`).
-- Total TCP reconnects across all fan-out runs and all recursive generations: `0`.
+- Strict KV benchmark suite (`6,000 ms` KV leadership lease): `25/25` passing runs across single fork, 3-way parallel fork, depth 3, depth 5, and repeated checkpoints (`0` added reconnects).
+- Default `2,200 ms` KV leadership lease on 3-way parallel restore: `2/5` passing runs (3 failed a leader proposal during restore scheduling skew on 2 vCPUs while TCP sockets stayed open).
+- Automated demos on the release build: `5/5` passing KV cluster demos and `5/5` passing Postgres 16 and Valkey 8 demos (`0` added reconnects).
+- Live fault-injection recovery suite: `32/32` passing cases, including `SIGKILL` during snapshot, `SIGTERM` during fork, `SIGINT` during rewind, and 5 repeated rewind cycles.
+- Automated build and test suites: `68` passing Rust tests, `11` passing Python tests, Linux network-namespace TCX tests, Clippy with warnings denied, and ShellCheck.
 
-### Parallel fan-out and copy-on-write memory scaling
+### Measured timings on the 2-vCPU test worker
 
-Virtax shares unchanged guest memory pages across forks through the `virtax_host.ko` kernel module. Copy-on-write lets multiple VMs read the same physical pages until one VM writes to a page. The table compares total allocated VM memory against host physical memory as branch count grows.
+The table summarizes the `25/25` passing `6,000 ms` KV benchmark matrix (`5` runs per scenario, `65` pooled checkpoint calls, `80` ICMP latency windows). Across `25` native ICMP windows, median RTT was `0.704 ms`. Across `55` eBPF-translated ICMP windows, median RTT was `0.720 ms` with `0` packet loss.
 
-| Step | Branches | Live VMs | Wall time | Allocated RAM | Host RAM in use | CoW ratio | TCP reconnects |
-| - | -: | -: | -: | -: | -: | -: | -: |
-| Baseline (1 cluster) | 1 | 3 | 3736 ms | 768 MiB | 1636 MiB | 0.47x | 0 |
-| 1x live cluster fork | 2 | 6 | 771 ms | 1536 MiB | 1636 MiB | 0.94x | 0 |
-| 3x parallel cluster fork | 5 | 15 | 2223 ms | 3840 MiB | 1636 MiB | 2.35x | 0 |
-| 6-branch E2E chaos suite | 6 | 18 | n/a | 4608 MiB | 1636 MiB | 2.82x | 0 |
-
-### Recursive multi-generation fork survival
-
-This test forks `main` into `fan-1` (Gen-1), forks `fan-1` into `depth-g2` (Gen-2), and forks `depth-g2` into `depth-g3` (Gen-3). Every generation keeps the original Gen-0 TCP sockets open. Each new generation adds one loopback IP pin on `lo` and continues to rewrite packets with zero reconnects.
-
-| Generation | Branch | Subnet | Fork wall time | Loopback pins | eBPF rewritten packets | TCP reconnects |
-| -: | - | - | -: | -: | -: | -: |
-| Gen-1 | `fan-1` | `10.64.2.0/24` | 771 ms | 2 | 1008 | 0 |
-| Gen-2 | `depth-g2` | `10.64.6.0/24` | 1272 ms | 3 | 1280 | 0 |
-| Gen-3 | `depth-g3` | `10.64.7.0/24` | 1385 ms | 4 | 1568 | 0 |
-
-### In-guest eBPF translation latency
-
-This test sends 10 ICMP ping packets from `node-2` to the Gen-0 IP address `10.64.1.10` in each branch. On Gen-1 and Gen-3, the eBPF programs translate each request and reply between `10.64.1.10` and the branch address of `node-1`. Every path averages under `1 ms`, and the eBPF rewrite stays within normal host timing variance.
-
-| Path | Generation | Target IP | eBPF translated | Average RTT |
-| - | -: | - | - | -: |
-| Gen-0 native | Gen-0 | `10.64.1.10` | no | 0.778 ms |
-| Gen-1 ancestral rewrite | Gen-1 | `10.64.1.10` | yes | 0.555 ms |
-| Gen-3 ancestral rewrite | Gen-3 | `10.64.1.10` | yes | 0.575 ms |
+| Operation | Samples | Min | Median | Mean | Max |
+| - | -: | -: | -: | -: | -: |
+| Cold boot through demo readiness | 5 | 7,463 ms | 8,119 ms | 8,284.4 ms | 9,585 ms |
+| Single child fork through demo readiness | 5 | 1,800 ms | 2,073 ms | 2,016.6 ms | 2,146 ms |
+| 3-way parallel fork through readiness | 5 | 3,624 ms | 4,592 ms | 4,388.4 ms | 4,700 ms |
+| Depth-5 recursive fork through readiness | 5 | 2,098 ms | 2,170 ms | 2,268.4 ms | 2,493 ms |
+| Pooled checkpoint call (all phases) | 65 | 1,317 ms | 1,883 ms | 1,921.5 ms | 2,944 ms |
+| Pooled quiesce-to-release window | 65 | 530 ms | 833 ms | 856.3 ms | 1,698 ms |
 
 ## Included live demos
 
-Multiverse includes two end-to-end demo scripts that run on a Virtax host with `VIRTAX_API` and `VIRTAX_API_KEY` set in the environment. When each script exits, it removes all test VMs, snapshots, and networks. Run either script from the repository root on the Virtax host.
+Multiverse includes two automated demo scripts that run on a Virtax host with `VIRTAX_API` and `VIRTAX_API_KEY` set in the environment. When each script exits, it removes all test VMs, snapshots, and networks. Run either script from the repository root on an idle Virtax test worker.
 
 ### Demo 1: 3-node replicated KV consensus cluster
 
-This script boots 3 `mv-kv` nodes (`10.64.1.10` through `10.64.1.12`) with persistent peer TCP links and captures `t0-clean`. It forks 3 parallel branches (`exp-1`, `exp-2`, `exp-3`) and runs a different fault on each branch. On `exp-1`, it isolates `node-1` so the remaining majority elects a new leader at Term 2. On `exp-2`, it injects 25% eBPF packet loss and `80ms` delay with `20ms` jitter on `node-2`. On `exp-3`, it creates a Gen-2 fork and corrupts the ledger balance. It catches that fault with `multiverse watch --fork-on-fail` and rewinds `exp-3` back to `t0-clean`.
+This script boots 3 `mv-kv` nodes (`10.64.1.10` through `10.64.1.12`) with 6 directed TCP links and captures a coordinated checkpoint. It forks parallel branches, tests fresh link exchanges with unchanged socket inodes, and writes distinct keys to each branch. It isolates `node-1` so the minority rejects writes with HTTP `503` while the majority elects a new leader. It then heals the partition, injects targeted packet loss, rewinds the branch, and writes a final key.
 
 Run Demo 1 on the Virtax host:
 
@@ -90,7 +74,7 @@ Run Demo 1 on the Virtax host:
 
 ![Postgres and Valkey live fork and rewind](docs/diagrams/postgres-valkey-fork.png)
 
-This script boots official unmodified `postgres:16-alpine` (`10.64.1.10`), `valkey/valkey:8-alpine` (`10.64.1.11`), and `mv-webapp` (`10.64.1.12`). The `mv-webapp` binary holds one persistent TCP connection to Postgres and one to Valkey. The script captures `t0-warm` and forks the full stack into `migration-test` (`753 ms`) and `cache-chaos` (`769 ms`). All three branches keep the same Postgres backend PID (`pid=55`), the same Valkey client ID (`cid=2`), and `0` reconnects. The script runs `DROP TABLE orders;` on `migration-test`, partitions `webapp` from `cache` on `cache-chaos`, and inserts a new order on `main`. It then rewinds `migration-test` back to `t0-warm` in `741 ms`.
+This script boots official unmodified `postgres:16-alpine` (`10.64.1.10`), `valkey/valkey:8-alpine` (`10.64.1.11`), and `mv-webapp` (`10.64.1.12`). The `mv-webapp` binary holds one persistent TCP connection to Postgres and one to Valkey. The script captures a checkpoint and forks the full stack into two child branches. Across all 5 release runs, every branch kept Postgres backend PID `55`, Valkey client ID `2`, session-local markers, and `0` added reconnects. The script drops `orders` on one child (SQLSTATE `42P01`) and partitions `webapp` from `cache` on the other child. It then heals the partition and rewinds the dropped branch back to a healthy state.
 
 Run Demo 2 on the Virtax host:
 
@@ -100,18 +84,18 @@ Run Demo 2 on the Virtax host:
 
 ## Published container images
 
-GitHub Container Registry (`ghcr.io`) hosts all three Multiverse OCI images (standard container packages) as public packages. Any Virtax cluster can pull them without registry credentials. The example manifests in `examples/` already reference these images:
+GitHub Container Registry (`ghcr.io`) hosts all three Multiverse `v0.2.0` OCI images (standard container packages) as public packages. Any Virtax cluster can pull them without registry credentials. The example manifests in `examples/` reference these images:
 
-- `ghcr.io/rhedwan/multiverse-guestd:v0.1.0`: The `multiverse` guest service for Virtax.
-- `ghcr.io/rhedwan/multiverse-kv:v0.1.0`: The `mv-kv` 3-node cluster workload.
-- `ghcr.io/rhedwan/multiverse-webapp:v0.1.0`: The `mv-webapp` client for Postgres and Valkey.
+- `ghcr.io/rhedwan/multiverse-guestd:v0.2.0`: The `multiverse` guest service for Virtax.
+- `ghcr.io/rhedwan/multiverse-kv:v0.2.0`: The `mv-kv` 3-node cluster workload.
+- `ghcr.io/rhedwan/multiverse-webapp:v0.2.0`: The `mv-webapp` client for Postgres and Valkey.
 
 ## Quickstart
 
-Run all steps below on the Linux host that runs Virtax `0.1.16`. Before you start, prepare these requirements on that host:
+Run all steps below on the Linux x86-64 host that runs Virtax. Before you start, prepare these requirements on that host:
 
-- Install Virtax `0.1.16` and make sure that the local cluster is running.
-- Install Rust so you can compile the `multiverse` CLI binary.
+- Install Virtax and make sure that the local cluster is running.
+- Install Rust with the `x86_64-unknown-linux-musl` target and the dependencies in [testing](docs/testing.md).
 - Export `VIRTAX_API` and `VIRTAX_API_KEY` in your shell.
 
 1. Add the `multiverse` guest service entry to your Virtax `cluster.toml` file:
@@ -119,7 +103,7 @@ Run all steps below on the Linux host that runs Virtax `0.1.16`. Before you star
 ```toml
 [[cluster.guest_services]]
 name = "multiverse"
-image = "ghcr.io/rhedwan/multiverse-guestd:v0.1.0"
+image = "ghcr.io/rhedwan/multiverse-guestd:v0.2.0"
 command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```
@@ -130,37 +114,38 @@ hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ./virtax-install up cluster.toml
 ```
 
-3. Build and install the `multiverse` CLI binary from the repository root:
+3. Run the unprivileged build and test script from the repository root:
 
 ```bash
-cargo build -p multiverse-cli --release && cp target/release/multiverse /usr/local/bin/
+scripts/test-all.sh
 ```
 
-4. Boot the 3-node cluster on the `main` branch:
+4. Install the release `multiverse` CLI binary to `/usr/local/bin/`:
 
 ```bash
-multiverse up examples/kv-cluster.toml --branch main
+cp target/release/multiverse /usr/local/bin/
 ```
 
-5. Open the live terminal dashboard to inspect the running cluster:
+5. Boot the 3-node cluster on the `main` branch with a dedicated state file:
 
 ```bash
-multiverse top --probe "/bin/mv-kv probe"
+state="$(mktemp -d)/state.json"
+multiverse --state "$state" up examples/kv-cluster.toml --branch main
 ```
 
-6. Run the benchmark suite and save the JSON results to `benchmarks.json`:
+6. Open the live terminal dashboard to inspect and control branches:
 
 ```bash
-multiverse bench --cuts 3 --fanout 3 --depth 3 --out benchmarks.json
+multiverse --state "$state" top --probe "/bin/mv-kv probe"
 ```
 
 7. When you finish, remove all test branches, snapshots, and networks:
 
 ```bash
-multiverse destroy --all --keep-base-disks
+multiverse --state "$state" destroy --all
 ```
 
-If you modify the guest daemon or demos, run `scripts/publish-ghcr.sh` with `GHCR_OWNER` and `GHCR_TOKEN`.
+If an operation stops mid-flight, run `multiverse --state "$state" recover`. If you modify the guest daemon or demos, run `scripts/publish-ghcr.sh` with `GHCR_OWNER` and `GHCR_TOKEN`.
 
 ### Keyboard controls in `multiverse top`
 
@@ -169,7 +154,7 @@ While `multiverse top` runs, press these keys to inspect and control live branch
 - `Up` or `Down`: Select a branch in the branch tree.
 - `[` or `]` (or `Left` or `Right`): Select the target node for fault commands.
 - `f`: Fork the selected branch in the background.
-- `s`: Take a global cut snapshot of the selected branch.
+- `s`: Take a checkpoint snapshot of the selected branch.
 - `i`: Isolate the selected node from all peers in its branch.
 - `l`: Inject 25% eBPF packet loss and `80ms` delay with `20ms` jitter on the selected node.
 - `k`: Force-stop the selected node.
@@ -178,3 +163,16 @@ While `multiverse top` runs, press these keys to inspect and control live branch
 - `d`: Destroy the selected non-root branch.
 - `p`: Turn the live application probe on or off.
 - `q`: Restore the terminal and exit.
+
+## Engineering documentation
+
+The `docs/` directory holds the design notes, test procedures, and audit evidence:
+
+- [Verification report](docs/verification-report.md): Full audit log, fault-injection results, acceptance matrix, and readiness review.
+- [Snapshot protocol](docs/snapshot-protocol.md): Epoch handshake, Virtax hook behavior, and consistency bounds.
+- [Networking design](docs/networking.md): TCX classification, loopback pinning, map limits, and kernel namespace tests.
+- [Failure recovery](docs/failure-recovery.md): Operation journal, advisory locks, and recovery commands.
+- [Workload assertions](docs/correctness.md): Typed probes, negative controls, and isolation rules.
+- [Benchmark methodology](docs/benchmark-methodology.md): Matrix scenarios, observation windows, and timing rules.
+- [Testing guide](docs/testing.md): Host prerequisites, CI layers, and disposable-worker test commands.
+- [Limitations](docs/limitations.md): Supported sockets, prefix limits, and out-of-scope failure modes.

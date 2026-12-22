@@ -3,12 +3,12 @@
 # and update Virtax cluster.toml + example manifests to reference the permanent images.
 #
 # Usage:
-#   GHCR_OWNER=rhedwan GHCR_TOKEN=$(gh auth token) ./scripts/publish-ghcr.sh [v0.1.0]
+#   GHCR_OWNER=rhedwan GHCR_TOKEN=$(gh auth token) ./scripts/publish-ghcr.sh [v0.2.0]
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:/usr/local/bin:$PATH"
 
 OWNER="${GHCR_OWNER:-rhedwan}"
-TAG="${1:-v0.1.0}"
+TAG="${1:-v0.2.0}"
 TOKEN="${GHCR_TOKEN:-}"
 
 if [ -z "$TOKEN" ]; then
@@ -79,9 +79,9 @@ KV_IMG="ghcr.io/${OWNER}/multiverse-kv:${TAG}"
 WEBAPP_IMG="ghcr.io/${OWNER}/multiverse-webapp:${TAG}"
 
 echo "=== 4. UPDATING EXAMPLE MANIFESTS ==="
-sed -i "s|image = \"ttl.sh/virtax-multiverse-kv-[^\"]*\"|image = \"${KV_IMG}\"|g; s|image = \"ghcr.io/[^/]*/multiverse-kv:[^\"]*\"|image = \"${KV_IMG}\"|g" \
+sed -i "s|image = \"local:mv-kv\"|image = \"${KV_IMG}\"|g; s|image = \"ttl.sh/virtax-multiverse-kv-[^\"]*\"|image = \"${KV_IMG}\"|g; s|image = \"ghcr.io/[^/]*/multiverse-kv:[^\"]*\"|image = \"${KV_IMG}\"|g" \
   "${REPO_ROOT}/examples/kv-cluster.toml"
-sed -i "s|image = \"ttl.sh/virtax-multiverse-webapp-[^\"]*\"|image = \"${WEBAPP_IMG}\"|g; s|image = \"ghcr.io/[^/]*/multiverse-webapp:[^\"]*\"|image = \"${WEBAPP_IMG}\"|g" \
+sed -i "s|image = \"local:mv-webapp\"|image = \"${WEBAPP_IMG}\"|g; s|image = \"ttl.sh/virtax-multiverse-webapp-[^\"]*\"|image = \"${WEBAPP_IMG}\"|g; s|image = \"ghcr.io/[^/]*/multiverse-webapp:[^\"]*\"|image = \"${WEBAPP_IMG}\"|g" \
   "${REPO_ROOT}/examples/postgres-valkey-app.toml"
 
 echo "=== 5. UPDATING ${CLUSTER_DIR}/cluster.toml & DEPLOYING ==="

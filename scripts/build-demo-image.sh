@@ -1,64 +1,59 @@
 #!/usr/bin/env bash
+# Produce a local OCI image layout. No registry, manifest mutation or deployment.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
+cd "$(dirname "$0")/.."
+binary=${1:-mv-kv}
+case "$binary" in
+    mv-kv|mv-webapp) package=multiverse-demo ;;
+    multiverse-guestd) package=multiverse-guestd ;;
+    *) printf 'Unsupported binary %s\n' "$binary" >&2; exit 2 ;;
+esac
+target=x86_64-unknown-linux-musl
+cargo build --locked -p "$package" --bin "$binary" --release --target "$target"
+out="${CARGO_TARGET_DIR:-target}/oci/$binary"
+python3 - "${CARGO_TARGET_DIR:-target}/$target/release/$binary" "$out" <<'PY'
+import hashlib
+import io
+import json
+import sys
+import tarfile
+from pathlib import Path
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$REPO_ROOT"
-cargo build -p multiverse-demo --release --target x86_64-unknown-linux-musl
+binary, root = map(Path, sys.argv[1:])
+blobs = root / "blobs/sha256"
+blobs.mkdir(parents=True, exist_ok=True)
 
-BIN="${REPO_ROOT}/target/x86_64-unknown-linux-musl/release/mv-kv"
-TMPDIR=$(mktemp -d)
-trap "rm -rf $TMPDIR" EXIT
 
-mkdir -p "$TMPDIR/root/bin"
-cp "$BIN" "$TMPDIR/root/bin/mv-kv"
-strip "$TMPDIR/root/bin/mv-kv" 2>/dev/null || true
-chmod 0755 "$TMPDIR/root/bin/mv-kv"
-HASH=$(sha256sum "$TMPDIR/root/bin/mv-kv" | cut -c1-12)
-TAG="ttl.sh/virtax-multiverse-kv-${HASH}:24h"
-tar -C "$TMPDIR/root" -cf "$TMPDIR/layer.tar" bin/mv-kv
+def encode(value):
+    return json.dumps(value, separators=(",", ":")).encode()
 
-crane append -b docker.io/library/busybox:1.37 -f "$TMPDIR/layer.tar" -t "$TAG" --platform linux/amd64 >/dev/null
-crane mutate "$TAG" --entrypoint /bin/mv-kv -t "$TAG" >/dev/null
-echo "DEMO_IMAGE=$TAG"
 
-mkdir -p "${REPO_ROOT}/examples"
-cat > "${REPO_ROOT}/examples/kv-cluster.toml" << EOF
-name = "kv-raft"
+def blob(kind, data):
+    digest = hashlib.sha256(data).hexdigest()
+    (blobs / digest).write_bytes(data)
+    return {"mediaType": "application/vnd.oci.image." + kind,
+            "digest": "sha256:" + digest, "size": len(data)}
 
-[defaults]
-cpus = 1
-memory_mib = 256
-guest_service = "multiverse"
 
-[[nodes]]
-name = "node-1"
-host_octet = 10
-image = "${TAG}"
-command = ["/bin/mv-kv", "server"]
-known_as = ["node-1", "kv"]
-[nodes.env]
-MV_PEERS = "{{peers}}"
-MV_AUTO_TX_MS = "500"
-
-[[nodes]]
-name = "node-2"
-host_octet = 11
-image = "${TAG}"
-command = ["/bin/mv-kv", "server"]
-known_as = ["node-2", "kv"]
-[nodes.env]
-MV_PEERS = "{{peers}}"
-MV_AUTO_TX_MS = "500"
-
-[[nodes]]
-name = "node-3"
-host_octet = 12
-image = "${TAG}"
-command = ["/bin/mv-kv", "server"]
-known_as = ["node-3", "kv"]
-[nodes.env]
-MV_PEERS = "{{peers}}"
-MV_AUTO_TX_MS = "500"
-EOF
-echo "Wrote ${REPO_ROOT}/examples/kv-cluster.toml"
+# Fixed uid, gid and mtime. The static executable is the entire filesystem.
+buf = io.BytesIO()
+with tarfile.open(fileobj=buf, mode="w") as output, binary.open("rb") as source:
+    info = tarfile.TarInfo(f"bin/{binary.name}")
+    info.mode = 0o755
+    info.size = binary.stat().st_size
+    output.addfile(info, source)
+layer = blob("layer.v1.tar", buf.getvalue())
+config = blob("config.v1+json", encode({
+    "architecture": "amd64", "os": "linux", "config": {"Entrypoint": ["/" + info.name]},
+    "rootfs": {"type": "layers", "diff_ids": [layer["digest"]]},
+}))
+manifest = blob("manifest.v1+json", encode({
+    "schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
+    "config": config, "layers": [layer],
+}))
+manifest["annotations"] = {"org.opencontainers.image.ref.name": binary.name}
+(root / "oci-layout").write_bytes(encode({"imageLayoutVersion": "1.0.0"}))
+(root / "index.json").write_bytes(encode({"schemaVersion": 2, "manifests": [manifest]}))
+print(f"OCI layout {root} {manifest['digest']}")
+PY

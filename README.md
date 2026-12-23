@@ -168,8 +168,4 @@ The `multiverse recover` command uses a journal with advisory locks to clean up 
 
 The static `multiverse-guestd` binary loads `mv_tc_egress` and `mv_tc_ingress` through `aya` and Linux netlink. The service keeps old IPs on `lo` and stores up to 256 previous IPv4 prefixes per guest. The eBPF programs rewrite addresses and update checksums with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`.
 
-### Container images and publishing
-
-The three public `v0.2.0` images above need no registry credentials. To publish changes, set `GHCR_OWNER` and `GHCR_TOKEN` before running `scripts/publish-ghcr.sh`. The script updates the example files and can redeploy Virtax.
-
 Multiverse is a Rust project for the Virtax Holiday Hackathon.

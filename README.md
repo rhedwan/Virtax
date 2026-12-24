@@ -1,8 +1,8 @@
 # Multiverse
 
-Multiverse creates isolated copies of a running [Virtax](https://virtax.dev) cluster. Each copy, or branch, can keep its TCP connections open. You can test network failures in a branch without changing your application.
+Multiverse creates isolated copies of a running [Virtax](https://virtax.dev) cluster. Each copy, or branch, can keep its TCP connections open. You can mirror live HTTP traffic, inject kernel-level network faults, and bisect failures without changing your application.
 
-[Quickstart](#quickstart) · [Demos](#demos) · [Test results](#test-results) · [How it works](#how-it-works)
+[Quickstart](#quickstart) · [Shadow](#traffic-shadowing) · [Bisect](#automated-bisection) · [Demos](#demos) · [Results](#test-results) · [How it works](#how-it-works)
 
 ## Quickstart
 
@@ -21,7 +21,7 @@ Add the Multiverse guest service to your Virtax `cluster.toml` file.
 ```toml
 [[cluster.guest_services]]
 name = "multiverse"
-image = "ghcr.io/rhedwan/multiverse-guestd:v0.2.0"
+image = "ghcr.io/rhedwan/multiverse-guestd:v0.3.0"
 command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```
@@ -85,21 +85,93 @@ When you finish, delete all test branches, snapshots, and networks for this stat
 multiverse --state "$state" destroy --all
 ```
 
-## Demos
+## Traffic shadowing
 
-Run either demo from the repository root on an idle Virtax test worker. Each script removes its test resources and saves results in `benchmarks/results/`.
+The `multiverse shadow` command mirrors HTTP traffic from a primary branch to one or more forked shadow branches. Multiverse sends each request directly into each private branch over Virtax tunnels.
 
-The key-value demo isolates the leader. The isolated node rejects writes with HTTP `503` while the other two elect a new leader.
+The primary branch keeps serving callers without delay. Multiverse compares HTTP status codes, JSON response fields, latencies, and post-run database probes between `main` and each shadow branch. If a shadow branch diverges, `--auto-snapshot-on-diff` freezes that branch as a Virtax Point for later inspection.
+
+Run a live mirroring proxy or replay a JSON request list against a newly forked shadow branch.
 
 ```bash
-export MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.2.0
+multiverse --state "$state" shadow \
+  --primary main \
+  --fork-shadow migration-shadow \
+  --setup-cmd "db:psql -U app -d shop -c \"UPDATE public.orders SET amount = amount * 10 WHERE item = 'gpu-node';\"" \
+  --node webapp \
+  --port 8080 \
+  --listen 127.0.0.1:18080 \
+  --auto-snapshot-on-diff
+```
+
+Use `--ignore-json-fields` to skip fields such as timestamps or request IDs during comparison. If you want continuous integration to fail on divergence, pass `--fail-on-diff`.
+
+## Automated bisection
+
+The `multiverse bisect` command automates root-cause isolation across live Virtax forks. Each trial forks a clean cluster from a snapshot, runs an invariant command, and removes the temporary branch.
+
+### Timeline bisection
+
+Use `multiverse bisect timeline` to binary-search an ordered chain of snapshots. Multiverse finds the last passing snapshot and the first failing snapshot in logarithmic trials.
+
+```bash
+multiverse --state "$state" bisect timeline \
+  --snapshots s0-clean,s1-healthy,s2-corrupted \
+  --invariant "db:psql -U app -d shop -tAc 'SELECT sum(amount) < 500 FROM public.orders' | grep -qx t"
+```
+
+### Fault delta-debugging
+
+Use `multiverse bisect faults` to minimize a list of candidate network faults with the `ddmin` algorithm. Multiverse tests subsets and complements across fresh cluster forks until it isolates the minimal failing fault set.
+
+```bash
+multiverse --state "$state" bisect faults \
+  --from-snapshot snap-quorum \
+  --faults faults.json \
+  --invariant "etcd-1:/usr/local/bin/etcdctl --endpoints=http://127.0.0.1:2379 --dial-timeout=2s --command-timeout=2s put /bisect/probe ok"
+```
+
+### Surgical grey-failure faults
+
+Multiverse supports fine-grained eBPF faults that target specific ports, packet counts, or time windows.
+
+- Port-scoped and delayed partitions: `multiverse chaos partition <branch> <node-a> <node-b> --asymmetric --port 2380 --after-pkts 5`
+- Periodic kernel link flapping: `multiverse chaos flap <branch> <node-a> --peer <node-b> --port 2380 --period-ms 2000 --down-ms 800`
+- In-kernel TCP reset injection: `multiverse chaos reset <branch> <node> --peer <peer> --port 5432 --after-pkts 1`
+
+## Demos
+
+Run any demo from the repository root on an idle Virtax test worker. After each script finishes, it removes its test resources.
+
+The [PostgreSQL 16 streaming replication demo](examples/postgres-replication.toml) runs unmodified `postgres:16-alpine` as a primary and hot standby. It forks the live physical WAL stream across three branches. One branch tests an asymmetric port-5432 split-brain, and another rewinds a `DROP TABLE` error.
+
+```bash
+./scripts/e2e-postgres-replication.sh
+```
+
+The [three-node etcd Raft demo](examples/etcd-cluster.toml) runs unmodified `quay.io/coreos/etcd:v3.5.17`. It forks a live cluster onto new subnets while keeping Gen-0 peer URLs. It then injects port-2380 partitions and TCP resets, rewinds the branch, and runs `multiverse bisect faults`.
+
+```bash
+./scripts/e2e-etcd-cluster.sh
+```
+
+The traffic shadowing and timeline bisection demo mirrors live HTTP requests across `postgres:16-alpine`, `valkey:8-alpine`, and `mv-webapp`. It detects a silent data migration change, captures an automatic snapshot, and bisects a three-snapshot timeline.
+
+```bash
+./scripts/e2e-shadow.sh
+```
+
+The key-value demo isolates the leader in [the three-node key-value cluster](examples/kv-cluster.toml). The isolated node rejects writes with HTTP `503` while the other two elect a new leader.
+
+```bash
+export MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.3.0
 ./scripts/e2e-demo.sh
 ```
 
 The [Postgres 16 and Valkey 8 demo](examples/postgres-valkey-app.toml) drops the `orders` table in one branch and blocks cache access in another. It then restores cache access and rewinds the first branch.
 
 ```bash
-export MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.2.0
+export MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.3.0
 ./scripts/e2e-postgres-valkey.sh
 ```
 
@@ -107,13 +179,29 @@ export MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.2.0
 
 ### What the demos measure
 
-The three `mv-kv` nodes exchange messages over six TCP links. The script compares socket inodes and writes different keys to each branch. After it restores network access, it tests packet loss, rewinds the branch, and writes another key.
+The PostgreSQL replication demo records `walsender` PID `80` in `state=streaming` before the checkpoint. All three branches and the rewound branch keep PID `80` with zero WAL reconnects while streaming isolated transactions.
 
-The `mv-webapp` client keeps one connection each to `postgres:16-alpine` and `valkey:8-alpine`. Across five runs, every branch kept Postgres backend PID `55`, Valkey client ID `2`, and its session markers. Only the branch without `orders` returned SQLSTATE `42P01`.
+The three-node `etcd` demo keeps linearizable quorum reads and writes across forked subnets without changing `etcd` peer URLs. In the delta-debugging step, `multiverse bisect faults` removes two noise faults and isolates the exact two port-2380 partitions that break leader quorum.
+
+The `mv-webapp` client keeps one connection each to `postgres:16-alpine` and `valkey:8-alpine`. Both `e2e-postgres-valkey.sh` and `e2e-shadow.sh` complete with zero TCP reconnects on `main` and every forked branch.
 
 ## Test results
 
-The key-value cluster gives its leader a time limit called a lease. On a worker with two virtual CPUs, the default lease was too short in three parallel tests. A write failed in each run even though the TCP connections stayed open.
+The Linux KVM test worker had 2 vCPUs and 7,936 MiB of memory. The `v0.3.0` end-to-end suites ran on Virtax `0.1.19` with `multiverse-guestd:v0.3.0`.
+
+| Suite | Target workload | Key measured result |
+| --- | --- | --- |
+| `e2e-postgres-replication.sh` | Unmodified `postgres:16-alpine` primary + hot standby | Cut 1,546 ms, fork 857 ms, rewind 1,048 ms, same `walsender` PID across 3 branches |
+| `e2e-etcd-cluster.sh` | Unmodified 3-node `quay.io/coreos/etcd:v3.5.17` | Cut 1,541 to 2,704 ms, fork 1,309 to 2,501 ms, rewind 2,170 ms, `ddmin` isolated 2-fault quorum culprit |
+| `e2e-shadow.sh` | `postgres:16-alpine` + `valkey:8-alpine` + `mv-webapp` | Tunnel HTTP 7.9 to 13.4 ms, 0 TCP reconnects, auto-snapshot on diff, timeline bisect 8,394 ms (3 trials) |
+| `e2e-demo.sh` | 3-node `mv-kv` quorum cluster | 0 TCP reconnects across 3 branches, leader isolation, targeted loss, rewind 2,015 ms |
+| `e2e-postgres-valkey.sh` | `postgres:16-alpine` + `valkey:8-alpine` + `mv-webapp` | 0 TCP reconnects, cache partition + heal, `DROP TABLE` SQLSTATE `42P01`, rewind 2,416 ms |
+
+Across all three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `2,654 MiB` because Virtax shares unmodified memory pages through copy-on-write.
+
+### Baseline benchmark and hardening suites
+
+The earlier baseline benchmark ran on the same worker under Virtax `0.1.17`. The key-value cluster gives its leader a time limit called a lease. On a two-vCPU worker, the default 2,200 ms lease was too short in three parallel tests, so the 25-run suite used a 6,000 ms lease.
 
 | Test | Passed |
 | --- | ---: |
@@ -123,13 +211,7 @@ The key-value cluster gives its leader a time limit called a lease. On a worker 
 | Postgres and Valkey demo | 5/5 |
 | Recovery after injected failures | 32/32 |
 
-All 25 runs with the longer lease and both demos kept their original TCP connections.
-
-### Timings, test conditions, and recovery cases
-
-The Linux KVM worker had 2 vCPUs and 7,936 MiB of memory. It ran Virtax control and worker `0.1.17` with SDK and `vx` `0.1.16`. Each pass required fresh application responses on the same sessions and complete cleanup.
-
-The 6,000 ms tests covered single forks, three parallel forks, depths 3 and 5, and repeated snapshots. Each ran five times. Times are in milliseconds.
+The 6,000 ms tests covered single forks, three parallel forks, depths 3 and 5, and repeated snapshots. Times are in milliseconds.
 
 | Operation | Samples | Min | Median | Mean | Max |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -142,7 +224,7 @@ The 6,000 ms tests covered single forks, three parallel forks, depths 3 and 5, a
 
 Median ICMP round trips took 0.704 ms without address translation (25 windows) and 0.720 ms with translation (55 windows, zero packet loss).
 
-Recovery tests covered `SIGKILL` during a snapshot, `SIGTERM` during a fork, `SIGINT` during a rewind, and five repeated rewinds. The build passed 68 Rust tests, 11 Python tests, Linux TCX tests in network namespaces, Clippy with warnings as errors, and ShellCheck.
+Recovery tests covered `SIGKILL` during a snapshot, `SIGTERM` during a fork, `SIGINT` during a rewind, and five repeated rewinds. The `v0.3.0` build passed 75 Rust tests, 11 Python tests, Clippy with warnings as errors, and ShellCheck. Linux TCX tests in network namespaces also passed port-scoped drops, trigger-after-N, periodic flapping, and in-kernel TCP RST on translated sockets.
 
 ## How it works
 
@@ -167,5 +249,7 @@ The `multiverse recover` command uses a journal with advisory locks to clean up 
 ![How the guest service translates incoming and outgoing TCP packets](docs/diagrams/tcp-preservation.png)
 
 The static `multiverse-guestd` binary loads `mv_tc_egress` and `mv_tc_ingress` through `aya` and Linux netlink. The service keeps old IPs on `lo` and stores up to 256 previous IPv4 prefixes per guest. The eBPF programs rewrite addresses and update checksums with `bpf_l3_csum_replace` and `bpf_l4_csum_replace`.
+
+When a chaos rule matches a packet, the eBPF hook can drop it or apply periodic flapping through `bpf_ktime_get_ns`. The hook can also trigger after `N` packets or rewrite TCP flags to `RST|ACK` with `bpf_l4_csum_replace`.
 
 Multiverse is a Rust project for the Virtax Holiday Hackathon.

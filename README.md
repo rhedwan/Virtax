@@ -148,7 +148,7 @@ Recovery tests covered `SIGKILL` during a snapshot, `SIGTERM` during a fork, `SI
 
 Virtax gives each branch new IP addresses and blocks packets that use the old ones. Multiverse runs small eBPF programs inside the Linux kernel to translate between the two. Open connections keep their old addresses while the network sees the new ones.
 
-![Why Virtax blocks packets from a fork that uses its old IP address](docs/diagrams/the-problem.png)
+![Why Virtax blocks packets with old IP addresses](docs/diagrams/the-problem.png)
 
 Multiverse pauses all virtual machines (VMs) before it saves their memory and disks. Because queued packets and timing affect the snapshot, a transaction can be complete on one VM and pending on another.
 

@@ -231,14 +231,27 @@ def manifest(workload, run, image):
     return data
 
 
+def resolve_cli():
+    configured = os.environ.get("MULTIVERSE_BIN")
+    if configured:
+        return shutil.which(configured)
+    found = shutil.which("multiverse")
+    if found:
+        return found
+    for candidate in (ROOT / "target/release/multiverse", ROOT / "target/debug/multiverse"):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
 class Live:
-    def __init__(self, workload, image):
+    def __init__(self, workload, image, cli=None):
         self.run = "mv" + secrets.token_hex(6)
         self.parent, self.a, self.b = [f"{self.run}-{i}" for i in range(3)]
         self.branches = [self.parent, self.a, self.b]
         self.snapshot = self.run + "-cut"
         self.workload = workload
-        self.cli = os.environ.get("MULTIVERSE_BIN", "multiverse")
+        self.cli = cli or resolve_cli() or "multiverse"
         self.env = os.environ.copy()
         self.env.setdefault("MULTIVERSE_SUBNET_START", str(256 + secrets.randbelow(15000)))
         self.output = Path(os.environ.get("MULTIVERSE_RESULTS_DIR", ROOT / "benchmarks/results")) / self.run
@@ -589,8 +602,9 @@ if __name__ == "__main__":
     parser.add_argument("workload", choices=("kv", "webapp"))
     task = parser.parse_args().workload
     image_env = f"MV_{task.upper()}_IMAGE"
-    if not os.environ.get(image_env) or not shutil.which(os.environ.get("MULTIVERSE_BIN", "multiverse")):
+    cli = resolve_cli()
+    if not os.environ.get(image_env) or not cli:
         print(f"SKIPPED requires multiverse CLI and {image_env} built from this revision", file=sys.stderr)
         sys.exit(77)
     signal.signal(signal.SIGTERM, interrupted)
-    Live(task, os.environ[image_env]).execute()
+    Live(task, os.environ[image_env], cli=cli).execute()

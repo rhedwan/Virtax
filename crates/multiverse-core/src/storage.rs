@@ -47,7 +47,6 @@ pub fn read(path: &Path) -> io::Result<String> {
 }
 
 fn lock_file(path: &Path, name: &str) -> io::Result<File> {
-    exists(path)?;
     fs::create_dir_all(parent(path))?;
     let lock = suffix(path, name);
     exists(&lock)?;
@@ -75,12 +74,14 @@ fn lock_file(path: &Path, name: &str) -> io::Result<File> {
 pub fn metadata_lock(path: &Path) -> io::Result<File> {
     let file = lock_file(path, "metadata.lock")?;
     file.lock()?;
+    exists(path)?;
     Ok(file)
 }
 
 // Conflicts fail immediately, including recursive attempts in the same CLI.
 // Lock files deliberately stay in place so all processes use the same inode.
 pub fn scope(path: &Path, exclusive: bool, names: &[&str]) -> io::Result<Vec<File>> {
+    exists(path)?;
     let gate = lock_file(path, "cluster.lock")?;
     if exclusive {
         gate.try_lock()?;

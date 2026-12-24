@@ -121,17 +121,11 @@ Median ICMP round trips took 0.704 ms without translation (25 windows). With tra
 
 ## Quickstart
 
-On your Linux x86-64 Virtax host, export `VIRTAX_API` and `VIRTAX_API_KEY`. Make sure that Virtax is running.
+Export `VIRTAX_API` and `VIRTAX_API_KEY` on a Linux or macOS machine that can reach your Virtax API. Make sure that Virtax is running.
 
-### Requirements and guest service
+### Guest service and CLI build
 
-Install these dependencies on the Linux host:
-
-- Stable Rust with rustfmt, Clippy, and the `x86_64-unknown-linux-musl` target.
-- Clang with BPF support, Linux UAPI and libbpf headers, `protoc`, and `musl-gcc`.
-- Python 3.11 or later, Bash, and ShellCheck for shell linting.
-
-Add the guest service to your Virtax `cluster.toml` file. Then run `./virtax-install up cluster.toml` from your Virtax installation directory.
+Add the public guest service to your Virtax `cluster.toml` file. Then run `./virtax-install up cluster.toml` from your Virtax installation directory.
 
 ```toml
 [[cluster.guest_services]]
@@ -141,12 +135,18 @@ command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```
 
-From the repository root, build, test, and install the command-line tool.
+To build only the CLI with stable Rust and `protoc`, run these commands from the repository root.
 
 ```bash
-scripts/test-all.sh
+cargo build --locked -p multiverse-cli --release
 cp target/release/multiverse /usr/local/bin/
 ```
+
+To rebuild `multiverse-guestd` and run `scripts/test-all.sh` on Linux x86-64, install these extra tools:
+
+- Rustfmt, Clippy, and the `x86_64-unknown-linux-musl` target.
+- Clang with BPF support, Linux UAPI and libbpf headers, and `musl-gcc`.
+- Python 3.11 or later, Bash, and ShellCheck.
 
 ### Start a cluster and open the dashboard
 

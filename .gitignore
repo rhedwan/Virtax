@@ -4,6 +4,7 @@
 
 # Generated benchmark, demo and recovery runs
 /benchmarks/results/
+/demo/
 
 # Local cluster state and private configuration
 /.multiverse/

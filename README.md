@@ -4,7 +4,11 @@ Fork a running distributed system on [Virtax](https://virtax.dev) without breaki
 
 Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
 
-[Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart)
+[Demo](https://youtu.be/IkucMJwON88) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart)
+
+Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube.
+
+[![Multiverse live demo](https://img.youtube.com/vi/IkucMJwON88/maxresdefault.jpg)](https://youtu.be/IkucMJwON88)
 
 ## Why live cluster forking breaks TCP
 

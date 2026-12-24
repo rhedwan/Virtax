@@ -590,6 +590,11 @@ impl MultiverseEngine {
                     network_ready_ms,
                     fork_duration_ms: Some(start.elapsed().as_millis() as u64),
                     active_chaos: snapshot.map(|s| s.active_chaos.clone()).unwrap_or_default(),
+                    hibernated: false,
+                    hibernated_epoch: None,
+                    hibernated_at: None,
+                    last_active_at: Some(Utc::now()),
+                    capture_depth: snapshot.map_or(0, |s| s.capture_depth),
                     nodes: nodes.into_iter().map(|n| (n.name.clone(), n)).collect(),
                 };
                 #[cfg(feature = "fault-injection")]

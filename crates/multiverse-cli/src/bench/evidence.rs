@@ -817,6 +817,11 @@ mod tests {
             network_ready_ms: Some(1),
             fork_duration_ms: Some(2),
             active_chaos: vec![],
+            hibernated: false,
+            hibernated_epoch: None,
+            hibernated_at: None,
+            last_active_at: None,
+            capture_depth: 0,
             nodes: spec
                 .nodes
                 .iter()
@@ -842,6 +847,7 @@ mod tests {
             ip: "10.64.1.10".into(),
             host_octet: 10,
             killed: false,
+            hibernated: false,
             status: Some(Default::default()),
             flow_stats: Some(Default::default()),
             probe_exit: Some(0),

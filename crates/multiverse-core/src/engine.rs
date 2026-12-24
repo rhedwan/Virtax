@@ -1,13 +1,17 @@
 use crate::agent;
 use crate::checkpoint::verify_machine;
-use crate::resources::settle;
+use crate::protocol;
+use crate::resources::{check_node, settle};
 use crate::state::{ClusterBranch, ClusterSnapshot, StateStore};
-use anyhow::{Context, Result, anyhow, bail};
+use crate::storage;
+use anyhow::{Context, Result, anyhow, bail, ensure};
+use chrono::Utc;
 use multiverse_proto::multiverse::agent::v1::{
     ChaosRuleSpec, FlowStatsResponse, NetemSpec, SetChaosRequest, StatusResponse,
 };
-use std::time::Duration;
-use virtax::{Arrival, Client, MachineId, Member};
+use std::time::{Duration, Instant};
+use tokio::time::timeout;
+use virtax::{Arrival, Client, MachineId, Member, Phase};
 
 pub const CHAOS_FLAG_ENABLED: u32 = 1 << 0;
 pub const CHAOS_FLAG_TCP_RST: u32 = 1 << 1;
@@ -30,11 +34,33 @@ pub struct NodeLiveReport {
     pub ip: String,
     pub host_octet: u8,
     pub killed: bool,
+    pub hibernated: bool,
     pub status: Option<StatusResponse>,
     pub flow_stats: Option<FlowStatsResponse>,
     pub probe_exit: Option<i32>,
     pub probe_stdout: Option<String>,
     pub error: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct HibernateReport {
+    pub branch: String,
+    pub epoch: String,
+    pub nodes: usize,
+    pub quiesce_ms: u64,
+    pub fs_sync_max_ms: u64,
+    pub hibernate_ms: u64,
+    pub total_ms: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct WakeReport {
+    pub branch: String,
+    pub nodes: usize,
+    pub wake_ms: u64,
+    pub unquiesce_ms: u64,
+    pub health_ms: u64,
+    pub total_ms: u64,
 }
 
 #[derive(Debug, Clone)]
@@ -63,6 +89,215 @@ impl MultiverseEngine {
         Ok(Self { client, store })
     }
 
+    /// Coordinated multi-VM cluster hibernation: gates eth0 via eBPF TCX, flushes guest
+    /// filesystems (`sync()`), hibernates every VM in the branch to Virtax's shared pool
+    /// in parallel (freeing 100% of worker RAM & vCPU), and records the hibernate barrier
+    /// epoch for coordinated TCP-preserving wake.
+    pub async fn hibernate(&self, branch_name: &str) -> Result<HibernateReport> {
+        let started = Instant::now();
+        let _guards = self.store.begin(&[branch_name])?;
+        let state = self.store.load()?;
+        let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is already hibernated"
+        );
+        ensure!(
+            !branch.nodes.is_empty() && branch.nodes.values().all(|n| !n.killed),
+            "hibernate requires all nodes in branch '{branch_name}' to be running (found killed node)"
+        );
+
+        let epoch = storage::operation_id()?;
+
+        // Preflight ownership & running state on every node in parallel.
+        settle(branch.nodes.values().map(|n| async {
+            let mid: MachineId = n.machine_id.parse()?;
+            verify_machine(&self.client, &mid, &branch.owner, &n.name).await?;
+            let vm = self.client.machine(&mid).get().await?;
+            ensure!(
+                vm.phase == Phase::Running && vm.wanted == Phase::Running,
+                "node '{}' is in phase {}, expected running",
+                n.name,
+                vm.phase
+            );
+            Ok(())
+        }))
+        .await?;
+
+        // Step 1: Coordinated eBPF traffic gate + guest sync() across all nodes.
+        let q_start = Instant::now();
+        let q_res = settle(branch.nodes.values().map(|n| {
+            let epoch = epoch.clone();
+            async move {
+                let mid: MachineId = n.machine_id.parse()?;
+                let ack = agent::quiesce(&self.client, &mid, protocol::LEASE_MS, &epoch).await?;
+                ensure!(
+                    protocol::valid_ack(&epoch, &ack.epoch, ack.quiesced, ack.lease_remaining_ms),
+                    "invalid quiesce lease on {}",
+                    n.name
+                );
+                Ok(ack.fs_sync_ms)
+            }
+        }))
+        .await;
+        let sync_times = match q_res {
+            Ok(times) => times,
+            Err(err) => {
+                // Best-effort unquiesce on any node that acknowledged before bailing.
+                for n in branch.nodes.values() {
+                    let mid = MachineId::from(n.machine_id.as_str());
+                    let _ = agent::unquiesce(&self.client, &mid, &epoch).await;
+                }
+                return Err(err).context("coordinated quiesce failed before hibernate");
+            }
+        };
+        let quiesce_ms = q_start.elapsed().as_millis() as u64;
+        let fs_sync_max_ms = sync_times.into_iter().map(u64::from).max().unwrap_or(0);
+
+        // Step 2: Hibernate every VM in parallel (Virtax invokes Hook::BeforeCapture).
+        let h_start = Instant::now();
+        let h_res = timeout(
+            Duration::from_secs(90),
+            settle(branch.nodes.values().map(|n| async {
+                let mid: MachineId = n.machine_id.parse()?;
+                let arr = self.client.machine(&mid).hibernate().wait().await?;
+                let vm = unwrap_arrival(arr, &n.name)?;
+                ensure!(
+                    vm.phase == Phase::Hibernated,
+                    "node '{}' ended in phase {} instead of hibernated",
+                    n.name,
+                    vm.phase
+                );
+                Ok(())
+            })),
+        )
+        .await
+        .context("coordinated hibernate timed out")
+        .and_then(|r| r);
+
+        if let Err(err) = h_res {
+            // Compensate: wake any already-hibernated nodes and release the eBPF barrier.
+            for n in branch.nodes.values() {
+                let mid = MachineId::from(n.machine_id.as_str());
+                if let Ok(vm) = self.client.machine(&mid).get().await
+                    && vm.phase == Phase::Hibernated
+                {
+                    let _ = self.client.machine(&mid).wake().wait().await;
+                }
+                let _ = agent::unquiesce(&self.client, &mid, &epoch).await;
+            }
+            return Err(err).context("hibernating branch VMs failed (compensated)");
+        }
+        let hibernate_ms = h_start.elapsed().as_millis() as u64;
+
+        self.store.update(|s| {
+            let b = s.branch_mut(branch_name)?;
+            b.hibernated = true;
+            b.hibernated_epoch = Some(epoch.clone());
+            b.hibernated_at = Some(Utc::now());
+            Ok(())
+        })?;
+
+        Ok(HibernateReport {
+            branch: branch_name.to_string(),
+            epoch,
+            nodes: branch.nodes.len(),
+            quiesce_ms,
+            fs_sync_max_ms,
+            hibernate_ms,
+            total_ms: started.elapsed().as_millis() as u64,
+        })
+    }
+
+    /// Coordinated multi-VM cluster wake: wakes every hibernated VM in parallel while the
+    /// eBPF gate holds eth0 silent until all peers are online, then opens the gate
+    /// simultaneously across the cluster and verifies live application health.
+    pub async fn wake(&self, branch_name: &str) -> Result<WakeReport> {
+        let started = Instant::now();
+        let _guards = self.store.begin(&[branch_name])?;
+        let state = self.store.load()?;
+        let branch = state.branch(branch_name)?.clone();
+        let spec = state.topology.clone();
+        ensure!(
+            branch.hibernated,
+            "branch '{branch_name}' is not hibernated"
+        );
+
+        // Step 1: Wake all VMs in parallel (Hook::AfterWake verifies gate + restores ARP).
+        let w_start = Instant::now();
+        timeout(
+            Duration::from_secs(90),
+            settle(branch.nodes.values().map(|n| async {
+                let mid: MachineId = n.machine_id.parse()?;
+                verify_machine(&self.client, &mid, &branch.owner, &n.name).await?;
+                let vm = self.client.machine(&mid).get().await?;
+                if vm.phase != Phase::Running {
+                    let arr = self.client.machine(&mid).wake().wait().await?;
+                    let woke = unwrap_arrival(arr, &n.name)?;
+                    ensure!(
+                        woke.phase == Phase::Running,
+                        "node '{}' ended in phase {} after wake",
+                        n.name,
+                        woke.phase
+                    );
+                }
+                Ok(())
+            })),
+        )
+        .await
+        .context("coordinated wake timed out")??;
+        let wake_ms = w_start.elapsed().as_millis() as u64;
+
+        // Step 2: Release the eBPF traffic gate across every node simultaneously.
+        let u_start = Instant::now();
+        if let Some(epoch) = &branch.hibernated_epoch {
+            settle(branch.nodes.values().map(|n| {
+                let epoch = epoch.clone();
+                async move {
+                    let mid: MachineId = n.machine_id.parse()?;
+                    let ack = agent::unquiesce(&self.client, &mid, &epoch).await?;
+                    ensure!(
+                        !ack.quiesced && ack.epoch == epoch,
+                        "unquiesce failed on {} after wake",
+                        n.name
+                    );
+                    Ok(())
+                }
+            }))
+            .await?;
+        }
+        let unquiesce_ms = u_start.elapsed().as_millis() as u64;
+
+        // Step 3: Verify live eBPF attachment and application readiness on all nodes.
+        let h_start = Instant::now();
+        settle(
+            branch
+                .nodes
+                .values()
+                .map(|n| check_node(&self.client, n, branch.generation, &spec, true, None)),
+        )
+        .await?;
+        let health_ms = h_start.elapsed().as_millis() as u64;
+
+        self.store.update(|s| {
+            let b = s.branch_mut(branch_name)?;
+            b.hibernated = false;
+            b.hibernated_epoch = None;
+            b.hibernated_at = None;
+            b.last_active_at = Some(Utc::now());
+            Ok(())
+        })?;
+
+        Ok(WakeReport {
+            branch: branch_name.to_string(),
+            nodes: branch.nodes.len(),
+            wake_ms,
+            unquiesce_ms,
+            health_ms,
+            total_ms: started.elapsed().as_millis() as u64,
+        })
+    }
+
     pub async fn chaos_partition(
         &self,
         branch_name: &str,
@@ -75,6 +310,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let na = branch
             .nodes
             .get(node_a)
@@ -187,6 +426,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let na = branch
             .nodes
             .get(node_a)
@@ -284,6 +527,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let node = branch
             .nodes
             .get(node_name)
@@ -363,6 +610,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let target = branch
             .nodes
             .get(node_name)
@@ -452,6 +703,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let node = branch
             .nodes
             .get(node_name)
@@ -521,6 +776,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let node = branch
             .nodes
             .get(node_name)
@@ -567,6 +826,10 @@ impl MultiverseEngine {
     pub async fn chaos_kill(&self, branch_name: &str, node_name: &str) -> Result<()> {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
+        ensure!(
+            !state.branch(branch_name)?.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         let node = state
             .branch(branch_name)?
             .nodes
@@ -598,6 +861,10 @@ impl MultiverseEngine {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
         let branch = state.branch(branch_name)?.clone();
+        ensure!(
+            !branch.hibernated,
+            "branch '{branch_name}' is hibernated; wake it first"
+        );
         settle(
             branch
                 .nodes
@@ -649,6 +916,21 @@ impl MultiverseEngine {
                     let client = client.clone();
                     let probe = probe.clone();
                     async move {
+                        if branch.hibernated {
+                            return Ok::<NodeLiveReport, anyhow::Error>(NodeLiveReport {
+                                name: node.name,
+                                machine_id: node.machine_id,
+                                ip: node.ip,
+                                host_octet: node.host_octet,
+                                killed: node.killed,
+                                hibernated: true,
+                                status: None,
+                                flow_stats: None,
+                                probe_exit: None,
+                                probe_stdout: None,
+                                error: None,
+                            });
+                        }
                         if node.killed {
                             return Ok::<NodeLiveReport, anyhow::Error>(NodeLiveReport {
                                 name: node.name,
@@ -656,6 +938,7 @@ impl MultiverseEngine {
                                 ip: node.ip,
                                 host_octet: node.host_octet,
                                 killed: true,
+                                hibernated: false,
                                 status: None,
                                 flow_stats: None,
                                 probe_exit: None,
@@ -704,6 +987,7 @@ impl MultiverseEngine {
                             ip: node.ip,
                             host_octet: node.host_octet,
                             killed: false,
+                            hibernated: false,
                             status: status.ok(),
                             flow_stats: flow_stats.ok(),
                             probe_exit,

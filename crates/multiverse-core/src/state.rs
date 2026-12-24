@@ -11,6 +11,13 @@ use crate::storage;
 use crate::topology::TopologySpec;
 use std::fs::File;
 
+/// Virtax currently caps sequential captures on a machine lineage at 63 (boxd-sh/virtax#1935).
+pub const VIRTAX_MAX_CAPTURE_DEPTH: u32 = 63;
+/// Warn operators before hitting Virtax's 63-capture lineage ceiling.
+pub const VIRTAX_WARN_CAPTURE_DEPTH: u32 = 50;
+/// Virtax retains at least 64 MiB per disk capture layer in the pool (boxd-sh/virtax#1936).
+pub const VIRTAX_LAYER_OVERHEAD_MIB: u64 = 64;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Work {
     Checkpoint {
@@ -120,6 +127,16 @@ pub struct ClusterBranch {
     pub fork_duration_ms: Option<u64>,
     #[serde(default)]
     pub active_chaos: Vec<String>,
+    #[serde(default)]
+    pub hibernated: bool,
+    #[serde(default)]
+    pub hibernated_epoch: Option<String>,
+    #[serde(default)]
+    pub hibernated_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub last_active_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub capture_depth: u32,
     pub nodes: BTreeMap<String, BranchNode>,
 }
 
@@ -149,6 +166,10 @@ pub struct ClusterSnapshot {
     pub phase_ms: BTreeMap<String, u64>,
     #[serde(default)]
     pub prefix_capacity: u32,
+    #[serde(default)]
+    pub capture_depth: u32,
+    #[serde(default)]
+    pub fs_sync_max_ms: u64,
     pub points: BTreeMap<String, SnapshotPoint>,
     #[serde(default)]
     pub sessions: BTreeMap<String, crate::session::Session>,
@@ -231,6 +252,31 @@ impl ClusterState {
         self.snapshots
             .get(name)
             .ok_or_else(|| anyhow!("no such snapshot '{name}'"))
+    }
+
+    /// Estimate minimum Virtax storage pool overhead retained across all snapshot
+    /// and branch CoW disk layers (64 MiB minimum per layer, boxd-sh/virtax#1936).
+    pub fn estimated_pool_layer_overhead_mib(&self) -> u64 {
+        let snapshot_layers: u64 = self.snapshots.values().map(|s| s.points.len() as u64).sum();
+        let branch_layers: u64 = self.branches.values().map(|b| b.nodes.len() as u64).sum();
+        (snapshot_layers + branch_layers) * VIRTAX_LAYER_OVERHEAD_MIB
+    }
+
+    /// Guard against Virtax's 63-capture lineage ceiling (boxd-sh/virtax#1935).
+    /// Returns `Err` if another capture would exceed the ceiling, or `Ok(Some(msg))`
+    /// when approaching the limit.
+    pub fn check_capture_budget(capture_depth: u32) -> Result<Option<String>> {
+        if capture_depth >= VIRTAX_MAX_CAPTURE_DEPTH {
+            bail!(
+                "branch capture depth {capture_depth}/{VIRTAX_MAX_CAPTURE_DEPTH} reached Virtax's 63-capture limit (boxd-sh/virtax#1935); prune snapshots or rebase onto a fresh boot"
+            );
+        }
+        if capture_depth >= VIRTAX_WARN_CAPTURE_DEPTH {
+            return Ok(Some(format!(
+                "capture depth {capture_depth}/{VIRTAX_MAX_CAPTURE_DEPTH} approaching Virtax's 63-capture limit (boxd-sh/virtax#1935)"
+            )));
+        }
+        Ok(None)
     }
 }
 
@@ -432,5 +478,48 @@ mod tests {
         assert!(failed.is_err());
         assert_eq!(store.load().unwrap().pending.len(), 1);
         fs::remove_dir_all(store.path().parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn capture_budget_warns_at_50_and_blocks_at_63() {
+        assert!(ClusterState::check_capture_budget(0).unwrap().is_none());
+        assert!(ClusterState::check_capture_budget(49).unwrap().is_none());
+        assert!(ClusterState::check_capture_budget(50).unwrap().is_some());
+        assert!(ClusterState::check_capture_budget(62).unwrap().is_some());
+        let err = ClusterState::check_capture_budget(63).unwrap_err();
+        assert!(err.to_string().contains("63-capture limit"));
+    }
+
+    #[test]
+    fn pool_layer_overhead_counts_branch_and_snapshot_layers() {
+        let topology =
+            TopologySpec::from_file(Path::new("../../examples/kv-cluster.toml")).unwrap();
+        let mut state = ClusterState::new(topology);
+        assert_eq!(state.estimated_pool_layer_overhead_mib(), 0);
+        let branch: ClusterBranch = serde_json::from_value(serde_json::json!({
+            "name": "main", "generation": 0, "network_id": "net",
+            "subnet_cidr": "10.64.1.0/24", "subnet_prefix": "10.64.1",
+            "created_at": "2026-12-24T00:00:00Z",
+            "nodes": {
+                "a": {"name": "a", "machine_id": "m1", "host_octet": 10, "ip": "10.64.1.10", "known_as": []},
+                "b": {"name": "b", "machine_id": "m2", "host_octet": 11, "ip": "10.64.1.11", "known_as": []}
+            }
+        }))
+        .unwrap();
+        state.branches.insert("main".into(), branch);
+        let snap: ClusterSnapshot = serde_json::from_value(serde_json::json!({
+            "name": "s1", "source_branch": "main", "generation": 0, "cut_duration_ms": 10,
+            "created_at": "2026-12-24T00:00:00Z",
+            "points": {
+                "a": {"node_name": "a", "point_id": "p1", "host_octet": 10, "known_as": []},
+                "b": {"node_name": "b", "point_id": "p2", "host_octet": 11, "known_as": []}
+            }
+        }))
+        .unwrap();
+        state.snapshots.insert("s1".into(), snap);
+        assert_eq!(
+            state.estimated_pool_layer_overhead_mib(),
+            4 * VIRTAX_LAYER_OVERHEAD_MIB
+        );
     }
 }

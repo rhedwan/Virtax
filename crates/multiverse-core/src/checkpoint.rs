@@ -24,11 +24,12 @@ struct Cut<'a> {
     points: BTreeMap<String, SnapshotPoint>,
     seeds: BTreeMap<String, (u32, u32)>,
     capacity: u32,
+    fs_sync_max_ms: u64,
 }
 
 enum Evidence {
     Done,
-    Maps(u32, u32),
+    Maps(u32, u32, u32),
     Capacity(u32, Option<Session>),
     Point(String),
 }
@@ -125,7 +126,11 @@ impl Cut<'_> {
                     protocol::valid_ack(epoch, &ack.epoch, ack.quiesced, ack.lease_remaining_ms),
                     "invalid or expiring lease"
                 );
-                return Ok(Evidence::Maps(ack.seeded_flows, ack.seeded_listeners));
+                return Ok(Evidence::Maps(
+                    ack.seeded_flows,
+                    ack.seeded_listeners,
+                    ack.fs_sync_ms,
+                ));
             }
             Step::Verify => {
                 let st = agent::get_status(client, &id).await?;
@@ -269,8 +274,9 @@ impl Cut<'_> {
                             },
                         );
                     }
-                    Evidence::Maps(flows, listeners) => {
+                    Evidence::Maps(flows, listeners, sync_ms) => {
                         self.seeds.insert(n.name.clone(), (flows, listeners));
+                        self.fs_sync_max_ms = self.fs_sync_max_ms.max(u64::from(sync_ms));
                     }
                     Evidence::Capacity(c, session) => {
                         self.capacity = self.capacity.min(c);
@@ -319,6 +325,8 @@ impl Cut<'_> {
             epoch: self.epoch.into(),
             phase_ms: timing,
             prefix_capacity: self.capacity,
+            capture_depth: self.branch.capture_depth + 1,
+            fs_sync_max_ms: self.fs_sync_max_ms,
         })
     }
 }
@@ -346,6 +354,13 @@ impl MultiverseEngine {
                 "empty or duplicate checkpoint {name}"
             );
             let b = state.branch(branch)?.clone();
+            ensure!(
+                !b.hibernated,
+                "branch '{branch}' is hibernated; wake it with `multiverse wake {branch}` before snapshotting"
+            );
+            if let Some(warning) = crate::ClusterState::check_capture_budget(b.capture_depth)? {
+                eprintln!("[multiverse] WARNING: branch '{branch}': {warning}");
+            }
             ensure!(
                 !b.nodes.is_empty()
                     && b.nodes.len() == state.topology.nodes.len()
@@ -385,6 +400,7 @@ impl MultiverseEngine {
             points: BTreeMap::new(),
             seeds: BTreeMap::new(),
             capacity: u32::MAX,
+            fs_sync_max_ms: 0,
         };
         let result = cut.run(self, &name).await.and_then(|snap| {
             self.store.update(|state| {
@@ -392,6 +408,10 @@ impl MultiverseEngine {
                     !state.snapshots.contains_key(&name) && state.pending.remove(&epoch).is_some(),
                     "lost snapshot reservation"
                 );
+                if let Ok(b) = state.branch_mut(branch) {
+                    b.capture_depth = snap.capture_depth;
+                    b.last_active_at = Some(Utc::now());
+                }
                 state.snapshots.insert(name, snap.clone());
                 Ok(snap)
             })

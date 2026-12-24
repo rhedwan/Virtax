@@ -1,0 +1,83 @@
+=== 1. BOOT POSTGRES 16 + VALKEY 8 + MV-WEBAPP ===
+Booting cluster 'shop-stack' (branch 'main', 3 nodes) on Virtax...
+Cluster ready in 16662 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - cache      ip=10.64.1.11    id=mch_c002238b0935ef87a0c2 dns=[cache,valkey,redis]
+  - db         ip=10.64.1.10    id=mch_df057a8314c796d7681c dns=[db,postgres]
+  - webapp     ip=10.64.1.12    id=mch_ccbc0976110651399e74 dns=[webapp,app]
+Captured coordinated checkpoint 's0-clean' from branch 'main' in 4212 ms (3 VMs | fs_sync=4 ms | capture_depth=1/63):
+  - cache      point=pnt_7bbad8c8bb7660cb631b
+  - db         point=pnt_5519bb5f61a83af17eb3
+  - webapp     point=pnt_2eb692c4b6d642f5678a
+=== 2. SHADOW REPLAY: AUTO-FORK + BUGGY MIGRATION + JSON STRUCTURAL DIFF + AUTO-SNAPSHOT ===
+Live-forking shadow branch 'migration-shadow' from 'main' (keeping warm sockets open)...
+Shadow branch 'migration-shadow' ready in 3289 ms (snapshot 'cut-main-232075dc23b22ece12bd0a96c6d639ed', cut 2275 ms)
+Running setup on 'migration-shadow/db': psql -U app -d shop -c "UPDATE public.orders SET amount = amount * 10 WHERE item = 'gpu-node';"
+
+Multiverse Shadow Active: primary=main -> shadows=[migration-shadow] | target=webapp:8080
+[#01] GET  /orders                              primary=200 (7.8ms)
+      -> migration-shadow   DIVERGE [body_diff] status=200 (delta -0.2ms)
+         diff $.orders: primary="gpu-node:100,nvme-pool:100,ebpf-tap:100" | shadow="gpu-node:1000,nvme-pool:100,ebpf-tap:100"
+         diff $.sum: primary=300 | shadow=1200
+      -> AUTO-SNAPSHOT captured forensic Point set 'shadow-diverge-migration-shadow-req1-1798137509'
+[#02] POST /order?item=switch&amount=50         primary=200 (19.0ms)
+      -> migration-shadow   MATCH   status=200 (delta -0.1ms)
+[#03] GET  /orders                              primary=200 (4.5ms)
+      -> migration-shadow   DIVERGE [body_diff] status=200 (delta +0.5ms)
+         diff $.orders: primary="gpu-node:100,nvme-pool:100,ebpf-tap:100,switch:50" | shadow="gpu-node:1000,nvme-pool:100,ebpf-tap:100,switch:50"
+         diff $.sum: primary=350 | shadow=1250
+
+========================================================================================
+Shadow Summary: primary=main shadows=[migration-shadow] | requests=3 matched=1 diverged=2
+Forensic snapshots captured on divergence: shadow-diverge-migration-shadow-req1-1798137509
+
+Post-shadow state probe (diverged=true):
+  main               main/db exit=Some(0) | 350
+  migration-shadow   migration-shadow/db exit=Some(0) | 1250
+Wrote shadow diff report to /tmp/mv-shadow-GKbq8U/shadow-replay.json
+Verified replay shadow diff: {'$.orders': ('"gpu-node:100,nvme-pool:100,ebpf-tap:100"', '"gpu-node:1000,nvme-pool:100,ebpf-tap:100"'), '$.sum': ('300', '1200')} | auto_snapshot: shadow-diverge-migration-shadow-req1-1798137509
+=== 3. SHADOW LIVE HTTP PROXY MODE (--listen) ===
+
+Multiverse Shadow Active: primary=main -> shadows=[migration-shadow] | target=webapp:8080
+Shadow HTTP/1.1 proxy listening on http://127.0.0.1:18099 (forwarding primary response live, mirroring shadows concurrently, max_requests=2)
+[#01] GET  /orders                              primary=200 (5.3ms)
+      -> migration-shadow   DIVERGE [body_diff] status=200 (delta -0.1ms)
+         diff $.orders: primary="gpu-node:100,nvme-pool:100,ebpf-tap:100,switch:50" | shadow="gpu-node:1000,nvme-pool:100,ebpf-tap:100,switch:50"
+         diff $.sum: primary=350 | shadow=1250
+[#02] POST /order?item=rack&amount=25           primary=200 (5.3ms)
+      -> migration-shadow   MATCH   status=200 (delta -1.3ms)
+
+========================================================================================
+Shadow Summary: primary=main shadows=[migration-shadow] | requests=2 matched=1 diverged=1
+Wrote shadow diff report to /tmp/mv-shadow-GKbq8U/shadow-proxy.json
+Verified live shadow proxy returned primary response while catching shadow divergence!
+=== 4. VERIFY ZERO TCP RECONNECTS ON BOTH main AND migration-shadow ===
+  main/webapp: ready=True tcp_reconnects=0 pg_rows=4 pg_sum=350
+  migration-shadow/webapp: ready=True tcp_reconnects=0 pg_rows=3 pg_sum=1200
+=== 5. AUTOMATED TIMELINE BISECTION (multiverse bisect timeline) ===
+Destroyed branch 'migration-shadow'.
+Captured coordinated checkpoint 's1-healthy' from branch 'main' in 2118 ms (3 VMs | fs_sync=4 ms | capture_depth=3/63):
+  - cache      point=pnt_fbe44f45c2963abb8bd5
+  - db         point=pnt_84d4d66f22114af55475
+  - webapp     point=pnt_6d4ea32d5341dbbb4c9a
+UPDATE 1
+Captured coordinated checkpoint 's2-corrupted' from branch 'main' in 2192 ms (3 VMs | fs_sync=8 ms | capture_depth=4/63):
+  - cache      point=pnt_8649b835b2119b99fd00
+  - db         point=pnt_c9f9cab08b530f7a84b1
+  - webapp     point=pnt_320cbdee15c50e0ce3fc
+Multiverse Timeline Bisect across 3 snapshots: [s0-clean -> s1-healthy -> s2-corrupted]
+Invariant: db: psql -U app -d shop -tAc 'SELECT sum(amount) < 500 FROM public.orders' | grep -qx t
+  [step 01] snapshot=s0-clean                 -> PASS (exit=Some(0), 1750 ms)
+  [step 02] snapshot=s2-corrupted             -> FAIL (exit=Some(1), 2380 ms)
+  [step 03] snapshot=s1-healthy               -> PASS (exit=Some(0), 1695 ms)
+
+====================================================================================
+Timeline Bisect Result (3 trials in 5826 ms):
+  Last GOOD snapshot : s1-healthy
+  First BAD snapshot : s2-corrupted
+Wrote bisect report to /tmp/mv-shadow-GKbq8U/timeline-bisect.json
+Verified timeline bisect: s1-healthy -> s2-corrupted
+
+PASS: Live multiverse shadow (replay + HTTP proxy + auto-snapshot) and timeline bisect verified!
+
+=== CLEANUP (shadow + timeline bisect) ===
+Destroyed all Multiverse branches, snapshots, and networks.

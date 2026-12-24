@@ -1,0 +1,79 @@
+=== 1. BOOT UNMODIFIED POSTGRES 16 PRIMARY + HOT STANDBY ===
+Booting cluster 'pg-streaming' (branch 'main', 2 nodes) on Virtax...
+Cluster ready in 16120 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - primary    ip=10.64.1.10    id=mch_e92637e4e0759ddde69f dns=[primary,pg-primary]
+  - standby    ip=10.64.1.11    id=mch_469ef042d50c3e1c4e96 dns=[standby,pg-standby]
+CREATE TABLE
+INSERT 0 1
+  Gen-0 walsender PID: 73 (state=streaming, sum=1000)
+=== 2. SNAPSHOT WITH GUEST SYNC + FORK parked-branch ===
+Captured coordinated checkpoint 'snap-sync-1' from branch 'main' in 2920 ms (2 VMs | fs_sync=7 ms | capture_depth=1/63):
+  - primary    point=pnt_b3903835885031428911
+  - standby    point=pnt_14cf683ceb00d8f0d539
+Forking 'main' -> [parked-branch] (1 parallel cluster)...
+Fork complete in 382 ms (checkpoint: 2920 ms | snapshot: snap-sync-1)
+  * parked-branch gen=1 subnet=10.64.2.0/24   wake=380 ms | primary=10.64.2.10 standby=10.64.2.11
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=1536 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+=== 3. COORDINATED MULTI-VM HIBERNATE ON parked-branch ===
+Hibernating branch 'parked-branch' (quiesce + sync + pool suspend)...
+Hibernated 'parked-branch' (2 VMs) in 414 ms (quiesce=12 ms | fs_sync=7 ms | suspend=397 ms) -> 0 worker RAM/vCPU
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=768 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+
+Multiverse Cluster 'pg-streaming' (2 branches, 1 snapshots, est_pool_layers=384 MiB)
+================================================================================================
+* main [gen=0 10.64.1.0/24 | 2 VMs | flows=2 rw=0/0 drop=0 | captures=1/63 | chaos: none recorded]
+   └─ parked-branch [gen=1 10.64.2.0/24 | 2 VMs | HIBERNATED (0 worker RAM/vCPU) | captures=1/63 | chaos: none recorded] via snap-sync-1
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=768 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+
+Branch 'main' (gen=0 subnet=10.64.1.0/24 parent=root state=running captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  primary capacity: prefixes 0/256 flows 1/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+primary    10.64.1.10     0      1      0/0              724/381/0          none           
+  standby capacity: prefixes 0/256 flows 1/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+standby    10.64.1.11     0      1      0/0              380/724/0          none           
+
+Branch 'parked-branch' (gen=1 subnet=10.64.2.0/24 parent=main state=hibernated captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+primary    10.64.2.10     HIBERNATED (suspended to Virtax pool)
+standby    10.64.2.11     HIBERNATED (suspended to Virtax pool)
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=768 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+Verified state.json: parked-branch hibernated=True, capture_depth=1/63
+INSERT 0 1
+  main kept replicating cleanly while parked-branch was hibernated (sum=1200).
+=== 4. COORDINATED MULTI-VM WAKE WITH 0 WAL RECONNECTS ===
+Waking hibernated branch 'parked-branch' from Virtax pool...
+Woke 'parked-branch' (2 VMs) in 334 ms (wake=198 ms | unquiesce=11 ms | health=122 ms)
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=1536 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+  parked-branch post-wake walsender PID: 73 (expected 73)
+INSERT 0 1
+  parked-branch streamed live SQL write immediately after wake (sum=1500, 0 WAL reconnects)!
+=== 5. AUTO-PARK AGED NON-ROOT BRANCHES (multiverse park --once) ===
+Multiverse Park active (idle=off, max_age=1s, exclude=[main], mode=once)
+Auto-parking branch 'parked-branch' (age 2s >= 1s)...
+  -> Hibernated 'parked-branch' in 415 ms (fs_sync=7 ms) -> freed 2 VMs from worker
+Verified multiverse park auto-hibernated parked-branch while keeping main live!
+
+Multiverse Cluster 'pg-streaming' (2 branches, 1 snapshots, est_pool_layers=384 MiB)
+================================================================================================
+* main [gen=0 10.64.1.0/24 | 2 VMs | flows=2 rw=0/0 drop=0 | captures=1/63 | chaos: none recorded]
+   └─ parked-branch [gen=1 10.64.2.0/24 | 2 VMs | HIBERNATED (0 worker RAM/vCPU) | captures=1/63 | chaos: none recorded] via snap-sync-1
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=768 MiB | host_in_use=2866 MiB | put_away=0 MiB | total=15982 MiB
+
+PASS: Coordinated multi-VM hibernate, TCP-preserving wake, guest sync(), capture guard, and auto-park verified!
+
+=== CLEANUP (hibernate + wake + park) ===
+Destroyed all Multiverse branches, snapshots, and networks.

@@ -4,9 +4,9 @@ Fork a running distributed system on [Virtax](https://virtax.dev) without breaki
 
 Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
 
-[Demo](https://youtu.be/IkucMJwON88) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart)
+[Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51644568276) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart).
 
-Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube.
+Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube. You can also read [public GitHub Actions run 51644568276](https://github.com/rhedwan/multiverse/actions/runs/51644568276) running all six suites on stock Virtax `0.1.19`.
 
 [![Multiverse live demo](https://img.youtube.com/vi/IkucMJwON88/maxresdefault.jpg)](https://youtu.be/IkucMJwON88)
 
@@ -91,22 +91,22 @@ Use `multiverse park` to hibernate idle or aged non-root branches automatically.
 
 ## Test results
 
-All tests ran on a Linux KVM worker with 2 vCPUs and 7,936 MiB of RAM. End-to-end suites ran on Virtax `0.1.19`.
+Public [GitHub Actions run 51644568276](https://github.com/rhedwan/multiverse/actions/runs/51644568276) passed all six end-to-end suites and the Linux kernel TCX test. The runner used `ubuntu-26.04` (4 vCPUs, 15 GiB RAM, `/dev/kvm`) and stock Virtax `0.1.19`. Raw logs and JSON reports live in [results/](results/README.md).
 
-| Suite | Target workload | Key measured result |
+| Suite | Target workload | Public GitHub Actions `ubuntu-26.04` result |
 | --- | --- | --- |
-| `e2e-postgres-replication.sh` | Unmodified `postgres:16-alpine` primary and standby | Cut 1,546 ms, fork 857 ms, rewind 1,048 ms, same `walsender` PID across 3 branches |
-| `e2e-etcd-cluster.sh` | Unmodified 3-node `quay.io/coreos/etcd:v3.5.17` | Cut 1,541 to 2,704 ms, fork 1,309 to 2,501 ms, rewind 2,170 ms, `ddmin` isolated 2 faults |
-| `e2e-shadow.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | Tunnel HTTP 7.9 to 13.4 ms, 0 reconnects, `fs_sync` 8 to 24 ms, bisect 8,805 ms |
-| `e2e-hibernate.sh` | Unmodified `postgres:16-alpine` primary and standby | Hibernate 526 to 658 ms (0 worker RAM), wake 742 to 1,040 ms, same `walsender` PID |
-| `e2e-postgres-valkey.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | 0 reconnects, cache partition and heal, `DROP TABLE` SQLSTATE `42P01`, rewind 2,416 ms |
-| `e2e-demo.sh` | 3-node `mv-kv` quorum cluster | 0 reconnects across 3 branches, leader isolation, targeted loss, rewind 2,015 ms |
+| `e2e-postgres-replication.sh` | Unmodified `postgres:16-alpine` primary and standby | Fork 376 to 400 ms, rewind 377 ms, same `walsender` PID 75 across 3 branches |
+| `e2e-hibernate.sh` | Unmodified `postgres:16-alpine` primary and standby | Hibernate 414 ms (0 worker RAM), wake 334 ms, same `walsender` PID 73, auto-park 415 ms |
+| `e2e-shadow.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | Replay and live proxy caught diff, 0 reconnects, `fs_sync` 4 to 8 ms, bisect 5,826 ms |
+| `e2e-etcd-cluster.sh` | Unmodified 3-node `quay.io/coreos/etcd:v3.5.17` | 3-VM Raft fork 541 to 570 ms, rewind 612 ms, `ddmin` isolated 2 faults in 11 trials |
+| `e2e-postgres-valkey.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | 0 reconnects, cache partition and heal, `DROP TABLE` SQLSTATE `42P01`, rewind 1,807 ms |
+| `e2e-demo.sh` | 3-node `mv-kv` quorum cluster | 0 reconnects across 3 branches, fork 1,636 ms, leader isolation, rewind 1,402 ms |
 
-Across three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `2,654 MiB`. Hibernating a two-VM branch dropped worker `allocated` memory from `1,536 MiB` to `768 MiB`.
+Across three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `1,796` to `2,866 MiB`. Hibernating a two-VM branch dropped worker `allocated` memory from `1,536 MiB` to `768 MiB`. On Linux kernel TCX namespace tests, native median round trips took 29.7 us and translated round trips took 30.2 us with zero TCP retransmissions.
 
 ### Baseline latency and reliability
 
-An earlier benchmark ran on the same worker under Virtax `0.1.17`. The key-value leader uses a lease (a time limit on leadership). On two vCPUs, three parallel restores passed 2/5 runs at the default 2,200 ms lease. With a 6,000 ms lease, all 25 matrix runs passed. All 5/5 key-value demos, 5/5 Postgres and Valkey demos, and 32/32 crash-recovery runs passed too. Times are in milliseconds.
+An earlier benchmark ran on a 2-vCPU, 7,936 MiB Linux KVM worker under Virtax `0.1.17`. The key-value leader uses a lease (a time limit on leadership). On two vCPUs, three parallel restores passed 2/5 runs at the default 2,200 ms lease. With a 6,000 ms lease, all 25 matrix runs passed. All 5/5 key-value demos, 5/5 Postgres and Valkey demos, and 32/32 crash-recovery runs passed too. Times are in milliseconds.
 
 | Operation | Samples | Min | Median | Mean | Max |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -135,7 +135,14 @@ command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```
 
-To build only the CLI with stable Rust and `protoc`, run these commands from the repository root.
+On Linux x86-64, install the prebuilt static CLI from the [v0.4.0 release](https://github.com/rhedwan/multiverse/releases/tag/v0.4.0), or build from source with stable Rust and `protoc`.
+
+```bash
+curl -fsSL https://github.com/rhedwan/multiverse/releases/download/v0.4.0/multiverse-v0.4.0-linux-x86_64.tar.gz \
+  | sudo tar -xz -C /usr/local/bin multiverse
+```
+
+To build only the CLI from source on Linux or macOS, run these commands from the repository root.
 
 ```bash
 cargo build --locked -p multiverse-cli --release

@@ -236,7 +236,8 @@ static __always_inline int check_chaos_one(__u8 peer_host, __u8 dir, __u16 port)
         }
     }
     if (rule->flags & CHAOS_FLAG_AFTER_N) {
-        __u32 prev = __sync_fetch_and_add(&rule->seen_pkts, 1);
+        __u32 prev = rule->seen_pkts;
+        __sync_fetch_and_add(&rule->seen_pkts, 1);
         if (prev < rule->trigger_after_pkts) {
             return CHAOS_ACT_PASS;
         }

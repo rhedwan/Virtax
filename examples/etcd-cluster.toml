@@ -1,0 +1,90 @@
+name = "etcd-raft"
+
+[defaults]
+cpus = 1
+memory_mib = 256
+guest_service = "multiverse"
+
+[[nodes]]
+name = "etcd-1"
+host_octet = 10
+image = "quay.io/coreos/etcd:v3.5.17"
+command = ["/usr/local/bin/etcd"]
+args = ["--data-dir=/var/lib/etcd/data"]
+readiness_command = [
+  "/usr/local/bin/etcdctl",
+  "--endpoints=http://127.0.0.1:2379",
+  "--dial-timeout=2s",
+  "--command-timeout=2s",
+  "endpoint",
+  "health"
+]
+known_as = ["etcd-1", "etcd"]
+[nodes.env]
+ETCD_NAME = "etcd-1"
+ETCD_LISTEN_PEER_URLS = "http://0.0.0.0:2380"
+ETCD_LISTEN_CLIENT_URLS = "http://0.0.0.0:2379"
+ETCD_INITIAL_ADVERTISE_PEER_URLS = "http://{{self_ip}}:2380"
+ETCD_ADVERTISE_CLIENT_URLS = "http://{{self_ip}}:2379"
+ETCD_INITIAL_CLUSTER = "etcd-1=http://{{subnet_prefix}}.10:2380,etcd-2=http://{{subnet_prefix}}.11:2380,etcd-3=http://{{subnet_prefix}}.12:2380"
+ETCD_INITIAL_CLUSTER_TOKEN = "multiverse-etcd"
+ETCD_INITIAL_CLUSTER_STATE = "new"
+ETCD_ELECTION_TIMEOUT = "3000"
+ETCD_HEARTBEAT_INTERVAL = "300"
+ETCDCTL_API = "3"
+
+[[nodes]]
+name = "etcd-2"
+host_octet = 11
+image = "quay.io/coreos/etcd:v3.5.17"
+command = ["/usr/local/bin/etcd"]
+args = ["--data-dir=/var/lib/etcd/data"]
+readiness_command = [
+  "/usr/local/bin/etcdctl",
+  "--endpoints=http://127.0.0.1:2379",
+  "--dial-timeout=2s",
+  "--command-timeout=2s",
+  "endpoint",
+  "health"
+]
+known_as = ["etcd-2", "etcd"]
+[nodes.env]
+ETCD_NAME = "etcd-2"
+ETCD_LISTEN_PEER_URLS = "http://0.0.0.0:2380"
+ETCD_LISTEN_CLIENT_URLS = "http://0.0.0.0:2379"
+ETCD_INITIAL_ADVERTISE_PEER_URLS = "http://{{self_ip}}:2380"
+ETCD_ADVERTISE_CLIENT_URLS = "http://{{self_ip}}:2379"
+ETCD_INITIAL_CLUSTER = "etcd-1=http://{{subnet_prefix}}.10:2380,etcd-2=http://{{subnet_prefix}}.11:2380,etcd-3=http://{{subnet_prefix}}.12:2380"
+ETCD_INITIAL_CLUSTER_TOKEN = "multiverse-etcd"
+ETCD_INITIAL_CLUSTER_STATE = "new"
+ETCD_ELECTION_TIMEOUT = "3000"
+ETCD_HEARTBEAT_INTERVAL = "300"
+ETCDCTL_API = "3"
+
+[[nodes]]
+name = "etcd-3"
+host_octet = 12
+image = "quay.io/coreos/etcd:v3.5.17"
+command = ["/usr/local/bin/etcd"]
+args = ["--data-dir=/var/lib/etcd/data"]
+readiness_command = [
+  "/usr/local/bin/etcdctl",
+  "--endpoints=http://127.0.0.1:2379",
+  "--dial-timeout=2s",
+  "--command-timeout=2s",
+  "endpoint",
+  "health"
+]
+known_as = ["etcd-3", "etcd"]
+[nodes.env]
+ETCD_NAME = "etcd-3"
+ETCD_LISTEN_PEER_URLS = "http://0.0.0.0:2380"
+ETCD_LISTEN_CLIENT_URLS = "http://0.0.0.0:2379"
+ETCD_INITIAL_ADVERTISE_PEER_URLS = "http://{{self_ip}}:2380"
+ETCD_ADVERTISE_CLIENT_URLS = "http://{{self_ip}}:2379"
+ETCD_INITIAL_CLUSTER = "etcd-1=http://{{subnet_prefix}}.10:2380,etcd-2=http://{{subnet_prefix}}.11:2380,etcd-3=http://{{subnet_prefix}}.12:2380"
+ETCD_INITIAL_CLUSTER_TOKEN = "multiverse-etcd"
+ETCD_INITIAL_CLUSTER_STATE = "new"
+ETCD_ELECTION_TIMEOUT = "3000"
+ETCD_HEARTBEAT_INTERVAL = "300"
+ETCDCTL_API = "3"

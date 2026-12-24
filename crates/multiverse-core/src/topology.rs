@@ -151,14 +151,22 @@ impl TopologySpec {
 mod tests {
     use super::*;
     #[test]
-    fn parse_both_shipped_topologies() {
-        for source in [
-            include_str!("../../../examples/kv-cluster.toml"),
-            include_str!("../../../examples/postgres-valkey-app.toml"),
+    fn parse_all_shipped_topologies() {
+        for (source, expected_nodes) in [
+            (include_str!("../../../examples/kv-cluster.toml"), 3usize),
+            (
+                include_str!("../../../examples/postgres-valkey-app.toml"),
+                3,
+            ),
+            (
+                include_str!("../../../examples/postgres-replication.toml"),
+                2,
+            ),
+            (include_str!("../../../examples/etcd-cluster.toml"), 3),
         ] {
             let spec: TopologySpec = toml::from_str(source).unwrap();
             spec.validate().unwrap();
-            assert_eq!(spec.nodes.len(), 3);
+            assert_eq!(spec.nodes.len(), expected_nodes);
             assert!(spec.nodes.iter().any(|n| !n.readiness_command.is_empty()));
             assert_eq!(
                 spec.render_template("{{self_ip}}", &spec.nodes[0], "10.64.7"),

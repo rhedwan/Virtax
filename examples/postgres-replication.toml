@@ -1,0 +1,40 @@
+name = "pg-streaming"
+
+[defaults]
+cpus = 1
+memory_mib = 384
+guest_service = "multiverse"
+
+[[nodes]]
+name = "primary"
+host_octet = 10
+memory_mib = 384
+image = "docker.io/library/postgres:16-alpine"
+command = [
+  "/bin/sh", "-ec",
+  "mkdir -p /docker-entrypoint-initdb.d && printf '#!/bin/sh\\necho \"host replication all 0.0.0.0/0 trust\" >> /var/lib/postgresql/data/pg_hba.conf\\n' > /docker-entrypoint-initdb.d/01-repl.sh && chmod +x /docker-entrypoint-initdb.d/01-repl.sh && exec docker-entrypoint.sh postgres -c wal_level=replica -c max_wal_senders=10 -c max_replication_slots=10 -c hot_standby=on -c listen_addresses=* -c wal_keep_size=64MB"
+]
+args = ["primary-init"]
+readiness_command = ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", "postgres", "-d", "app"]
+known_as = ["primary", "pg-primary"]
+[nodes.env]
+POSTGRES_USER = "postgres"
+POSTGRES_PASSWORD = "multiverse"
+POSTGRES_DB = "app"
+POSTGRES_HOST_AUTH_METHOD = "trust"
+
+[[nodes]]
+name = "standby"
+host_octet = 11
+memory_mib = 384
+image = "docker.io/library/postgres:16-alpine"
+command = [
+  "/bin/sh", "-ec",
+  "mkdir -p /var/lib/postgresql/data /run/postgresql && chown -R postgres:postgres /var/lib/postgresql/data /run/postgresql && chmod 0700 /var/lib/postgresql/data; until pg_isready -h \"$PRIMARY_HOST\" -p 5432 -U postgres -d app >/dev/null 2>&1 && rm -rf /var/lib/postgresql/data/* /var/lib/postgresql/data/.[!.]* && gosu postgres pg_basebackup -h \"$PRIMARY_HOST\" -p 5432 -U postgres -D /var/lib/postgresql/data -Fp -Xs -R; do sleep 0.5; done; exec gosu postgres postgres -D /var/lib/postgresql/data -c hot_standby=on -c listen_addresses=*"
+]
+args = ["standby-init"]
+readiness_command = ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", "postgres", "-d", "app"]
+known_as = ["standby", "pg-standby"]
+[nodes.env]
+PRIMARY_HOST = "{{subnet_prefix}}.10"
+PGPASSWORD = "multiverse"

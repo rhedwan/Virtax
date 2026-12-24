@@ -47,6 +47,7 @@ message QuiesceResponse {
   uint32 seeded_listeners = 3;
   string epoch = 4;
   uint32 lease_remaining_ms = 5;
+  uint32 fs_sync_ms = 6;
 }
 
 message UnquiesceRequest {

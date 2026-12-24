@@ -127,14 +127,18 @@ impl DaemonState {
         bpf.verify_prefixes(&self.ancestral_prefixes_be)
     }
 
-    fn prepare_for_capture(&mut self) -> Result<(u32, u32)> {
+    fn prepare_for_capture(&mut self) -> Result<((u32, u32), u32)> {
         ensure!(
             self.barrier.epoch().is_some(),
             "prepare requires a snapshot epoch"
         );
         let ip = self.verified_ip()?;
-        // Close both directions BEFORE socket discovery. Management uses vsock/UDS.
+        // Close both directions BEFORE flushing disks and discovering sockets.
+        // Management RPCs travel out-of-band over vsock/UDS.
         self.dataplane()?.set_config(Self::config(ip, true))?;
+        let sync_start = Instant::now();
+        sync_guest_filesystems();
+        let fs_sync_ms = sync_start.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
         netlink::ensure_loopback_ipv4(ip)?;
         let prefixes = self.all_prefixes_set();
         let snapshot = scan_proc_sockets(&prefixes, ip.octets()[3])?;
@@ -147,13 +151,20 @@ impl DaemonState {
         self.barrier
             .acknowledge(counts, Instant::now())
             .map_err(anyhow::Error::msg)?;
-        Ok(counts)
+        Ok((counts, fs_sync_ms))
+    }
+
+    fn handle_after_wake(&mut self) -> Result<()> {
+        self.verify_gate()?;
+        configure_arp_sysctls()?;
+        Ok(())
     }
 
     fn release(&mut self, invalid: bool) -> Result<()> {
         let ip = self.verified_ip()?;
         self.dataplane()?.set_config(Self::config(ip, false))?;
         self.barrier.close(invalid);
+        warmup_gateway_arp(ip);
         Ok(())
     }
 
@@ -226,6 +237,16 @@ fn configure_arp_sysctls() -> Result<()> {
     fs::write("/proc/sys/net/ipv4/conf/eth0/arp_ignore", "1\n")
         .context("configure eth0/arp_ignore")?;
     Ok(())
+}
+
+/// Flush dirty guest filesystem buffers to Virtax block storage while the eBPF
+/// eth0 gate is closed, tightening disk-to-memory consistency before pause/capture
+/// or hibernation (mitigates boxd-sh/virtax#1987).
+fn sync_guest_filesystems() {
+    #[cfg(not(test))]
+    unsafe {
+        libc::sync();
+    }
 }
 
 /// Immediately resolve ARP for Virtax gateway (10.64.0.1) using eth0's new branch IP
@@ -306,7 +327,7 @@ impl Guest for MultiverseService {
                 }
                 result
             }
-            Hook::AfterWake => st.verify_gate(),
+            Hook::AfterWake => st.handle_after_wake(),
         };
 
         if let Err(err) = res {
@@ -457,10 +478,10 @@ impl Agent for MultiverseService {
             .barrier
             .begin(&req.epoch, req.timeout_ms, Instant::now())
             .map_err(Status::failed_precondition)?;
-        let (seeded_flows, seeded_listeners) = match retry {
-            Some(counts) => counts,
+        let ((seeded_flows, seeded_listeners), fs_sync_ms) = match retry {
+            Some(counts) => (counts, 0),
             None => match st.prepare_for_capture() {
-                Ok(counts) => counts,
+                Ok(res) => res,
                 Err(error) => {
                     let cleanup = st.release(true);
                     return Err(Status::internal(format!(
@@ -475,6 +496,7 @@ impl Agent for MultiverseService {
             seeded_listeners,
             epoch: req.epoch,
             lease_remaining_ms: st.barrier.remaining_ms(Instant::now()),
+            fs_sync_ms,
         }))
     }
 
@@ -667,7 +689,11 @@ mod tests {
         let service = MultiverseService {
             state: Arc::new(Mutex::new(DaemonState::new())),
         };
-        for moment in [Hook::BeforeCapture, Hook::AfterStartFromPoint] {
+        for moment in [
+            Hook::BeforeCapture,
+            Hook::AfterStartFromPoint,
+            Hook::AfterWake,
+        ] {
             let result = service
                 .hook(Request::new(HookRequest {
                     moment: moment.into(),

@@ -298,7 +298,7 @@ fn translated_tcp() -> Result<()> {
             .barrier
             .begin(&format!("cut-{generation}"), 30_000, Instant::now())
             .map_err(anyhow::Error::msg)?;
-        let (flows, bound) = agent.prepare_for_capture()?;
+        let ((flows, bound), _) = agent.prepare_for_capture()?;
         ensure!(
             flows as usize == streams.len() + 1,
             "expected TCP streams and connected UDP, got {flows}"

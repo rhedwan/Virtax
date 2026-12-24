@@ -14,11 +14,11 @@ on:
       pool_size:
         description: "Virtax storage pool size"
         required: true
-        default: "8GiB"
+        default: "32GiB"
       put_away_size:
         description: "Virtax put-away file size for hibernation"
         required: true
-        default: "2GiB"
+        default: "4GiB"
 
 permissions:
   contents: read
@@ -35,8 +35,8 @@ jobs:
     env:
       VIRTAX_VERSION: ${{ inputs.virtax_version || '0.1.19' }}
       GUESTD_IMAGE: ${{ inputs.guestd_image || 'ghcr.io/rhedwan/multiverse-guestd:v0.4.0' }}
-      POOL_SIZE: ${{ inputs.pool_size || '8GiB' }}
-      PUT_AWAY_SIZE: ${{ inputs.put_away_size || '2GiB' }}
+      POOL_SIZE: ${{ inputs.pool_size || '32GiB' }}
+      PUT_AWAY_SIZE: ${{ inputs.put_away_size || '4GiB' }}
       GATE_DIR: ${{ github.workspace }}/.virtax-live
     steps:
       - name: Checkout Multiverse
@@ -63,7 +63,7 @@ jobs:
           sudo -n true
 
           FREE_GIB=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
-          if [ "$FREE_GIB" -lt 16 ]; then
+          if [ "$FREE_GIB" -lt 42 ]; then
             sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
               /usr/local/share/boost /usr/local/lib/heroku /opt/hostedtoolcache/CodeQL || true
             sudo apt-get clean || true

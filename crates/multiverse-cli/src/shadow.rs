@@ -832,6 +832,10 @@ fn resolve_target(
     node_name: &str,
 ) -> Result<ResolvedTarget> {
     let b = state.branch(branch_name)?;
+    ensure!(
+        !b.hibernated,
+        "branch '{branch_name}' is hibernated; run `multiverse wake {branch_name}` first"
+    );
     let n = b
         .nodes
         .get(node_name)

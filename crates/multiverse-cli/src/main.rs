@@ -3,15 +3,16 @@ mod bisect;
 mod shadow;
 mod top;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
 use multiverse_core::{
-    ClusterState, MultiverseEngine, StateStore, TopologySpec, agent, engine::BranchLiveReport,
+    ClusterState, MultiverseEngine, StateStore, TopologySpec, VIRTAX_MAX_CAPTURE_DEPTH, agent,
+    engine::BranchLiveReport,
 };
 use virtax::MachineId;
 
@@ -164,6 +165,34 @@ enum Commands {
         branch: String,
         /// Target snapshot name
         snapshot: String,
+    },
+    /// Coordinated multi-VM hibernation: gate traffic, flush disks, and park a branch to the pool (0 worker RAM/CPU)
+    Hibernate {
+        /// Branch to hibernate
+        branch: String,
+    },
+    /// Coordinated multi-VM wake: restore a hibernated branch from the pool with live TCP connections preserved
+    Wake {
+        /// Branch to wake
+        branch: String,
+    },
+    /// Auto-hibernate idle or aged branches to reclaim worker RAM/vCPU
+    Park {
+        /// Park branches with zero new eBPF peer packets for at least this many seconds
+        #[arg(long)]
+        idle_secs: Option<u64>,
+        /// Park branches whose age since creation/last wake is at least this many seconds
+        #[arg(long)]
+        max_age_secs: Option<u64>,
+        /// Comma-separated branch names to never auto-park
+        #[arg(long, value_delimiter = ',', default_value = "main")]
+        exclude: Vec<String>,
+        /// Polling interval in seconds when running continuously
+        #[arg(long, default_value_t = 10)]
+        interval_secs: u64,
+        /// Perform a single sweep and exit (ideal for cron or CI)
+        #[arg(long)]
+        once: bool,
     },
     /// Rolling checkpoint ring buffer & optional "Fork on Error" trigger
     Watch {
@@ -427,11 +456,13 @@ async fn main() -> Result<()> {
         Commands::Snapshot { branch, name } => {
             let snap = engine.snapshot(&branch, name).await?;
             println!(
-                "Captured coordinated checkpoint '{}' from branch '{}' in {} ms ({} VMs):",
+                "Captured coordinated checkpoint '{}' from branch '{}' in {} ms ({} VMs | fs_sync={} ms | capture_depth={}/{VIRTAX_MAX_CAPTURE_DEPTH}):",
                 snap.name,
                 snap.source_branch,
                 snap.cut_duration_ms,
-                snap.points.len()
+                snap.points.len(),
+                snap.fs_sync_max_ms,
+                snap.capture_depth
             );
             for p in snap.points.values() {
                 println!("  - {:<10} point={}", p.node_name, p.point_id);
@@ -750,6 +781,41 @@ async fn main() -> Result<()> {
                 rewound.generation
             );
         }
+        Commands::Hibernate { branch } => {
+            println!("Hibernating branch '{branch}' (quiesce + sync + pool suspend)...");
+            let rep = engine.hibernate(&branch).await?;
+            println!(
+                "Hibernated '{branch}' ({} VMs) in {} ms (quiesce={} ms | fs_sync={} ms | suspend={} ms) -> 0 worker RAM/vCPU",
+                rep.nodes, rep.total_ms, rep.quiesce_ms, rep.fs_sync_max_ms, rep.hibernate_ms
+            );
+            print_worker_memory(&engine).await;
+        }
+        Commands::Wake { branch } => {
+            println!("Waking hibernated branch '{branch}' from Virtax pool...");
+            let rep = engine.wake(&branch).await?;
+            println!(
+                "Woke '{branch}' ({} VMs) in {} ms (wake={} ms | unquiesce={} ms | health={} ms)",
+                rep.nodes, rep.total_ms, rep.wake_ms, rep.unquiesce_ms, rep.health_ms
+            );
+            print_worker_memory(&engine).await;
+        }
+        Commands::Park {
+            idle_secs,
+            max_age_secs,
+            exclude,
+            interval_secs,
+            once,
+        } => {
+            run_park(
+                &engine,
+                idle_secs,
+                max_age_secs,
+                &exclude,
+                interval_secs,
+                once,
+            )
+            .await?;
+        }
         Commands::Watch {
             branch,
             every,
@@ -771,8 +837,12 @@ async fn main() -> Result<()> {
         }
         Commands::Exec { branch, node, cmd } => {
             let state = engine.store.load()?;
-            let bn = state
-                .branch(&branch)?
+            let br = state.branch(&branch)?;
+            ensure!(
+                !br.hibernated,
+                "branch '{branch}' is hibernated; run `multiverse wake {branch}` first"
+            );
+            let bn = br
                 .nodes
                 .get(&node)
                 .ok_or_else(|| anyhow::anyhow!("no node '{node}' in branch '{branch}'"))?;
@@ -891,8 +961,8 @@ async fn run_watch(
         );
         let snap = engine.snapshot(branch, Some(snap_name.clone())).await?;
         println!(
-            "[tick {tick}] checkpoint '{}' captured in {} ms",
-            snap.name, snap.cut_duration_ms
+            "[tick {tick}] checkpoint '{}' captured in {} ms (fs_sync={} ms | depth={}/{VIRTAX_MAX_CAPTURE_DEPTH})",
+            snap.name, snap.cut_duration_ms, snap.fs_sync_max_ms, snap.capture_depth
         );
         ring.push(snap_name);
 
@@ -912,6 +982,152 @@ async fn run_watch(
     Ok(())
 }
 
+async fn run_park(
+    engine: &MultiverseEngine,
+    idle_secs: Option<u64>,
+    max_age_secs: Option<u64>,
+    exclude: &[String],
+    interval_secs: u64,
+    once: bool,
+) -> Result<()> {
+    ensure!(
+        idle_secs.is_some() || max_age_secs.is_some(),
+        "specify at least one of --idle-secs or --max-age-secs"
+    );
+    ensure!(interval_secs > 0, "--interval-secs must be positive");
+    let excluded: BTreeSet<&str> = exclude.iter().map(String::as_str).collect();
+    let mut last_traffic: BTreeMap<String, (u128, Instant)> = BTreeMap::new();
+
+    let idle_label = idle_secs.map_or_else(|| "off".to_string(), |s| format!("{s}s"));
+    let age_label = max_age_secs.map_or_else(|| "off".to_string(), |s| format!("{s}s"));
+    println!(
+        "Multiverse Park active (idle={idle_label}, max_age={age_label}, exclude=[{}]{})",
+        exclude.join(","),
+        if once {
+            ", mode=once"
+        } else {
+            ", Ctrl-C to stop"
+        }
+    );
+
+    let ctrl_c = tokio::signal::ctrl_c();
+    tokio::pin!(ctrl_c);
+    loop {
+        let state = engine.store.load()?;
+        let reports = engine.inspect_branches(vec![], None).await?;
+        let now_mono = Instant::now();
+        let now_utc = chrono::Utc::now();
+
+        let to_park = select_branches_to_park(
+            &state,
+            &reports,
+            &excluded,
+            idle_secs,
+            max_age_secs,
+            now_mono,
+            now_utc,
+            &mut last_traffic,
+        );
+
+        for (bname, reason) in to_park {
+            println!("Auto-parking branch '{bname}' ({reason})...");
+            match engine.hibernate(&bname).await {
+                Ok(rep) => {
+                    println!(
+                        "  -> Hibernated '{bname}' in {} ms (fs_sync={} ms) -> freed {} VMs from worker",
+                        rep.total_ms, rep.fs_sync_max_ms, rep.nodes
+                    );
+                    last_traffic.remove(&bname);
+                }
+                Err(e) => eprintln!("  -> Failed to park '{bname}': {e:#}"),
+            }
+        }
+
+        if once {
+            break;
+        }
+        tokio::select! {
+            _ = &mut ctrl_c => {
+                println!("Stopping multiverse park.");
+                break;
+            }
+            _ = tokio::time::sleep(Duration::from_secs(interval_secs)) => {}
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn select_branches_to_park(
+    state: &ClusterState,
+    reports: &[BranchLiveReport],
+    excluded: &BTreeSet<&str>,
+    idle_secs: Option<u64>,
+    max_age_secs: Option<u64>,
+    now_mono: Instant,
+    now_utc: chrono::DateTime<chrono::Utc>,
+    last_traffic: &mut BTreeMap<String, (u128, Instant)>,
+) -> Vec<(String, String)> {
+    let report_map: BTreeMap<&str, &BranchLiveReport> = reports
+        .iter()
+        .map(|r| (r.branch.name.as_str(), r))
+        .collect();
+    let mut selected = Vec::new();
+    for (name, branch) in &state.branches {
+        if branch.hibernated
+            || excluded.contains(name.as_str())
+            || branch.nodes.values().any(|n| n.killed)
+        {
+            last_traffic.remove(name);
+            continue;
+        }
+        if let Some(max_age) = max_age_secs {
+            let ref_ts = branch.last_active_at.unwrap_or(branch.created_at);
+            let age = now_utc.signed_duration_since(ref_ts).num_seconds().max(0) as u64;
+            if age >= max_age {
+                selected.push((name.clone(), format!("age {age}s >= {max_age}s")));
+                continue;
+            }
+        }
+        if let Some(idle_limit) = idle_secs
+            && let Some(rep) = report_map.get(name.as_str())
+            && let Some(total_pkts) = branch_total_packets(rep)
+        {
+            match last_traffic.get_mut(name) {
+                Some((prev_pkts, since)) => {
+                    if *prev_pkts != total_pkts {
+                        *prev_pkts = total_pkts;
+                        *since = now_mono;
+                    } else if now_mono.duration_since(*since).as_secs() >= idle_limit {
+                        selected
+                            .push((name.clone(), format!("0 peer packets for >= {idle_limit}s")));
+                    }
+                }
+                None => {
+                    last_traffic.insert(name.clone(), (total_pkts, now_mono));
+                    if idle_limit == 0 {
+                        selected.push((name.clone(), "idle threshold 0s".into()));
+                    }
+                }
+            }
+        }
+    }
+    selected
+}
+
+fn branch_total_packets(rep: &BranchLiveReport) -> Option<u128> {
+    let mut total = 0u128;
+    for n in &rep.nodes {
+        let fs = n.flow_stats.as_ref()?;
+        for p in &fs.peers {
+            total = total
+                .checked_add(u128::from(p.tx_pkts))?
+                .checked_add(u128::from(p.rx_pkts))?;
+        }
+    }
+    Some(total)
+}
+
 fn render_tree(state: &ClusterState, reports: &[BranchLiveReport]) {
     let report_map: BTreeMap<&str, &BranchLiveReport> = reports
         .iter()
@@ -919,19 +1135,32 @@ fn render_tree(state: &ClusterState, reports: &[BranchLiveReport]) {
         .collect();
 
     println!(
-        "\nMultiverse Cluster '{}' ({} branches, {} snapshots)",
+        "\nMultiverse Cluster '{}' ({} branches, {} snapshots, est_pool_layers={} MiB)",
         state.name,
         state.branches.len(),
-        state.snapshots.len()
+        state.snapshots.len(),
+        state.estimated_pool_layer_overhead_mib()
     );
-    println!("{}", "=".repeat(88));
+    println!("{}", "=".repeat(96));
 
     for (branch, prefix) in top::branch_order(state) {
-        let stats = format_ebpf(report_map.get(branch.name.as_str()).copied());
+        let stats = if branch.hibernated {
+            "HIBERNATED (0 worker RAM/vCPU)".to_string()
+        } else {
+            format_ebpf(report_map.get(branch.name.as_str()).copied())
+        };
         let chaos = if branch.active_chaos.is_empty() {
             "none recorded".into()
         } else {
             branch.active_chaos.join(", ")
+        };
+        let depth = if branch.capture_depth > 0 {
+            format!(
+                " | captures={}/{VIRTAX_MAX_CAPTURE_DEPTH}",
+                branch.capture_depth
+            )
+        } else {
+            String::new()
         };
         let via = branch
             .parent_snapshot
@@ -939,7 +1168,7 @@ fn render_tree(state: &ClusterState, reports: &[BranchLiveReport]) {
             .map(|name| format!(" via {name}"))
             .unwrap_or_default();
         println!(
-            "{prefix}{} [gen={} {} | {} VMs | {stats} | chaos: {chaos}]{via}",
+            "{prefix}{} [gen={} {} | {} VMs | {stats}{depth} | chaos: {chaos}]{via}",
             branch.name,
             branch.generation,
             branch.subnet_cidr,
@@ -957,11 +1186,17 @@ fn format_ebpf(report: Option<&BranchLiveReport>) -> String {
 
 fn print_branch_status(r: &BranchLiveReport) {
     println!(
-        "\nBranch '{}' (gen={} subnet={} parent={} chaos=[{}])",
+        "\nBranch '{}' (gen={} subnet={} parent={} state={} captures={}/{VIRTAX_MAX_CAPTURE_DEPTH} chaos=[{}])",
         r.branch.name,
         r.branch.generation,
         r.branch.subnet_cidr,
         r.branch.parent_branch.as_deref().unwrap_or("root"),
+        if r.branch.hibernated {
+            "hibernated"
+        } else {
+            "running"
+        },
+        r.branch.capture_depth,
         r.branch.active_chaos.join(", ")
     );
     println!("{}", "-".repeat(102));
@@ -970,6 +1205,13 @@ fn print_branch_status(r: &BranchLiveReport) {
         "NODE", "IP", "GEN", "FLOWS", "EBPF RW(tx/rx)", "PKTS(tx/rx/drop)", "NETEM"
     );
     for n in &r.nodes {
+        if n.hibernated {
+            println!(
+                "{:<10} {:<14} HIBERNATED (suspended to Virtax pool)",
+                n.name, n.ip
+            );
+            continue;
+        }
         if n.killed {
             println!("{:<10} {:<14} KILLED", n.name, n.ip);
             continue;
@@ -1050,6 +1292,10 @@ fn print_diff_table(reports: &[BranchLiveReport]) {
             r.branch.name, r.branch.generation, r.branch.subnet_cidr, chaos
         );
         for n in &r.nodes {
+            if n.hibernated {
+                println!("  {:<10} {:<14} [HIBERNATED]", n.name, n.ip);
+                continue;
+            }
             if n.killed {
                 println!("  {:<10} {:<14} [KILLED]", n.name, n.ip);
                 continue;
@@ -1117,5 +1363,85 @@ mod command_tests {
         }
         assert!(Cli::try_parse_from(["multiverse", "destroy", "--all"]).is_ok());
         assert!(Cli::try_parse_from(["multiverse", "destroy", "--branch", "x"]).is_ok());
+    }
+
+    #[test]
+    fn park_selector_respects_exclusions_hibernated_age_and_idle_packets() {
+        let mut state = ClusterState::new(
+            TopologySpec::from_file(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../examples/kv-cluster.toml")
+                    .as_path(),
+            )
+            .unwrap(),
+        );
+        let old_ts = chrono::Utc::now() - chrono::Duration::seconds(120);
+        let fresh_ts = chrono::Utc::now() - chrono::Duration::seconds(5);
+        for (name, ts, hib) in [
+            ("main", old_ts, false),
+            ("aged-fork", old_ts, false),
+            ("fresh-idle", fresh_ts, false),
+            ("already-hib", old_ts, true),
+        ] {
+            state.branches.insert(
+                name.into(),
+                serde_json::from_value(serde_json::json!({
+                    "name": name, "generation": 0, "network_id": name,
+                    "subnet_cidr": "10.64.1.0/24", "subnet_prefix": "10.64.1",
+                    "created_at": ts, "hibernated": hib,
+                    "nodes": {"a": {"name": "a", "machine_id": "m", "host_octet": 10, "ip": "10.64.1.10", "known_as": []}}
+                }))
+                .unwrap(),
+            );
+        }
+        let reports: Vec<BranchLiveReport> = state
+            .branches
+            .values()
+            .map(|b| BranchLiveReport {
+                branch: b.clone(),
+                nodes: vec![multiverse_core::engine::NodeLiveReport {
+                    name: "a".into(),
+                    machine_id: "m".into(),
+                    ip: "10.64.1.10".into(),
+                    host_octet: 10,
+                    killed: false,
+                    hibernated: b.hibernated,
+                    status: None,
+                    flow_stats: Some(Default::default()),
+                    probe_exit: None,
+                    probe_stdout: None,
+                    error: None,
+                }],
+            })
+            .collect();
+        let excluded = BTreeSet::from(["main"]);
+        let mut tracker = BTreeMap::new();
+        let t0 = Instant::now();
+        let first = select_branches_to_park(
+            &state,
+            &reports,
+            &excluded,
+            Some(30),
+            Some(60),
+            t0,
+            chrono::Utc::now(),
+            &mut tracker,
+        );
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].0, "aged-fork");
+
+        let second = select_branches_to_park(
+            &state,
+            &reports,
+            &excluded,
+            Some(30),
+            Some(60),
+            t0 + Duration::from_secs(35),
+            chrono::Utc::now(),
+            &mut tracker,
+        );
+        let names: BTreeSet<_> = second.into_iter().map(|(n, _)| n).collect();
+        assert!(names.contains("aged-fork") && names.contains("fresh-idle"));
+        assert!(!names.contains("main") && !names.contains("already-hib"));
     }
 }

@@ -68,6 +68,7 @@ struct TreeEntry {
     generation: u32,
     subnet_cidr: String,
     vm_count: usize,
+    hibernated: bool,
     stats: Option<(u32, u64, u64)>,
     chaos: Vec<String>,
 }
@@ -175,7 +176,7 @@ impl AppState {
         };
         s.push_log(
             LogLevel::Info,
-            "Connected to Virtax Control API. Press [f] fork, [i] isolate, [l] loss+delay, [h] heal, [r] rewind.",
+            "Connected to Virtax Control API. Press [f] fork, [z] hibernate/wake, [i] isolate, [l] loss+delay, [h] heal, [r] rewind.",
         );
         s
     }
@@ -300,7 +301,7 @@ impl AppState {
         self.reports_by_branch
             .values()
             .flat_map(|r| r.nodes.iter())
-            .filter(|n| !n.killed)
+            .filter(|n| !n.killed && !n.hibernated)
             .count()
     }
 }
@@ -404,7 +405,10 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                     continue;
                 }
                 if app.in_flight_action.is_some()
-                    && matches!(key.code, KeyCode::Char('q' | 'c' | 'i' | 'l' | 'k' | 'h'))
+                    && matches!(
+                        key.code,
+                        KeyCode::Char('q' | 'c' | 'i' | 'l' | 'k' | 'h' | 'z')
+                    )
                 {
                     app.push_log(
                         LogLevel::Error,
@@ -605,6 +609,39 @@ pub async fn run(engine: MultiverseEngine, opts: TopOptions) -> Result<()> {
                             }
                         }
                     }
+                    KeyCode::Char('z') => {
+                        if let Some(rep) = app.selected_report() {
+                            let branch = rep.branch.name.clone();
+                            let was_hib = rep.branch.hibernated;
+                            let label = if was_hib {
+                                format!("Waking hibernated branch {branch}...")
+                            } else {
+                                format!("Hibernating branch {branch} to pool...")
+                            };
+                            app.in_flight_action = Some(label.clone());
+                            app.push_log(LogLevel::Info, label);
+                            spawn_action(
+                                Arc::clone(&engine),
+                                Arc::clone(&action_lock),
+                                tx.clone(),
+                                move |eng| async move {
+                                    if was_hib {
+                                        let r = eng.wake(&branch).await?;
+                                        Ok(format!(
+                                            "Woke {branch} ({} VMs) in {} ms",
+                                            r.nodes, r.total_ms
+                                        ))
+                                    } else {
+                                        let r = eng.hibernate(&branch).await?;
+                                        Ok(format!(
+                                            "Hibernated {branch} ({} VMs) in {} ms (fs_sync={} ms)",
+                                            r.nodes, r.total_ms, r.fs_sync_max_ms
+                                        ))
+                                    }
+                                },
+                            );
+                        }
+                    }
                     KeyCode::Char('d') => {
                         if app.in_flight_action.is_some() {
                             app.push_log(LogLevel::Info, "Another action is already in flight...");
@@ -789,6 +826,7 @@ fn build_tree_entries(
             generation: branch.generation,
             subnet_cidr: branch.subnet_cidr.clone(),
             vm_count: branch.nodes.len(),
+            hibernated: branch.hibernated,
             stats: reports
                 .get(&branch.name)
                 .and_then(summarize_ebpf)
@@ -982,13 +1020,24 @@ fn draw_branch_tree(frame: &mut Frame, area: Rect, app: &AppState) {
             let pad = " ".repeat(e.prefix_art.chars().count().min(12));
             let line2 = Line::from(vec![
                 Span::raw(pad),
-                Span::styled(
-                    match e.stats {
-                        Some((flows, rw, drop)) => format!("flows={flows} rw={rw} drop={drop} "),
-                        None => "eBPF unavailable ".to_string(),
-                    },
-                    Style::default().fg(Color::DarkGray),
-                ),
+                if e.hibernated {
+                    Span::styled(
+                        "[HIBERNATED 0 RAM] ".to_string(),
+                        Style::default()
+                            .fg(Color::Blue)
+                            .add_modifier(Modifier::BOLD),
+                    )
+                } else {
+                    Span::styled(
+                        match e.stats {
+                            Some((flows, rw, drop)) => {
+                                format!("flows={flows} rw={rw} drop={drop} ")
+                            }
+                            None => "eBPF unavailable ".to_string(),
+                        },
+                        Style::default().fg(Color::DarkGray),
+                    )
+                },
                 Span::styled(
                     chaos_text,
                     Style::default()
@@ -1107,6 +1156,22 @@ fn node_to_row(n: &NodeLiveReport, is_target: bool, probe_enabled: bool) -> Row<
     } else {
         format!(" {}", n.name)
     };
+
+    if n.hibernated {
+        return Row::new(vec![
+            Cell::from(node_label).style(Style::default().fg(Color::Blue)),
+            Cell::from(n.ip.clone()),
+            Cell::from("-"),
+            Cell::from("-"),
+            Cell::from("-"),
+            Cell::from("-"),
+            Cell::from("HIBERNATED (0 worker RAM/CPU)").style(
+                Style::default()
+                    .fg(Color::Blue)
+                    .add_modifier(Modifier::BOLD),
+            ),
+        ]);
+    }
 
     if n.killed {
         return Row::new(vec![
@@ -1411,6 +1476,13 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &AppState) {
             ),
             Span::raw(" Rewind "),
             Span::styled(
+                "[z]",
+                Style::default()
+                    .fg(Color::Blue)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw(" Hib/Wake "),
+            Span::styled(
                 "[d]",
                 Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
             ),
@@ -1597,6 +1669,7 @@ mod tests {
                     ip: "10.64.1.10".into(),
                     host_octet: 10,
                     killed: false,
+                    hibernated: false,
                     status: Some(Default::default()),
                     flow_stats: None,
                     probe_exit: None,
@@ -1668,5 +1741,64 @@ mod tests {
             (total.total, total.assigned, total.in_use),
             (2048, 1024, 512)
         );
+    }
+
+    #[test]
+    fn hibernated_branch_renders_distinct_badge_and_excludes_live_vm_count() {
+        let mut state = state_with(&[("main", None), ("parked", Some("main"))]);
+        state.branches.get_mut("parked").unwrap().hibernated = true;
+        let opts = TopOptions {
+            probe_cmd: None,
+            interval_ms: 1000,
+            render_once: true,
+            width: 140,
+            height: 30,
+        };
+        let mut app = AppState::new(&opts);
+        let reports = vec![
+            BranchLiveReport {
+                branch: state.branches["main"].clone(),
+                nodes: vec![NodeLiveReport {
+                    name: "a".into(),
+                    machine_id: "m".into(),
+                    ip: "10.64.1.10".into(),
+                    host_octet: 10,
+                    killed: false,
+                    hibernated: false,
+                    status: None,
+                    flow_stats: None,
+                    probe_exit: None,
+                    probe_stdout: None,
+                    error: None,
+                }],
+            },
+            BranchLiveReport {
+                branch: state.branches["parked"].clone(),
+                nodes: vec![NodeLiveReport {
+                    name: "a".into(),
+                    machine_id: "m".into(),
+                    ip: "10.64.1.10".into(),
+                    host_octet: 10,
+                    killed: false,
+                    hibernated: true,
+                    status: None,
+                    flow_stats: None,
+                    probe_exit: None,
+                    probe_stdout: None,
+                    error: None,
+                }],
+            },
+        ];
+        app.apply_poll(PollSnapshot {
+            state,
+            reports,
+            worker_memory: None,
+            captured_at: Instant::now(),
+        });
+        assert_eq!(app.total_live_vms(), 1);
+        app.selected_branch_idx = 1;
+        let frame = render_headless_string(&app, 140, 30).unwrap();
+        assert!(frame.contains("[HIBERNATED 0 RAM]"));
+        assert!(frame.contains("HIBERNATED (0 worker RAM/CPU)"));
     }
 }

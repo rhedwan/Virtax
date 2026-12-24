@@ -36,10 +36,10 @@ Run any demo from the repository root on an idle Virtax test worker. Each script
 
 - [PostgreSQL 16 streaming replication](examples/postgres-replication.toml): Forks a live primary and standby across three branches with zero WAL reconnects (`./scripts/e2e-postgres-replication.sh`).
 - [Three-node etcd Raft cluster](examples/etcd-cluster.toml): Forks `quay.io/coreos/etcd:v3.5.17`, injects port-2380 faults, rewinds, and bisects quorum culprits (`./scripts/e2e-etcd-cluster.sh`).
-- [Postgres 16 and Valkey 8 app](examples/postgres-valkey-app.toml): Drops `orders` in one branch, partitions cache in another, then heals and rewinds (`MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.3.0 ./scripts/e2e-postgres-valkey.sh`).
+- [Postgres 16 and Valkey 8 app](examples/postgres-valkey-app.toml): Drops `orders` in one branch, partitions cache in another, then heals and rewinds (`MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.4.0 ./scripts/e2e-postgres-valkey.sh`).
 - Traffic shadowing and timeline bisect: Mirrors HTTP requests across Postgres, Valkey, and `mv-webapp`, freezes divergence, and bisects three snapshots (`./scripts/e2e-shadow.sh`).
 - Coordinated hibernate and wake: Suspends a live PostgreSQL 16 branch to zero RAM, wakes it cleanly, and runs `multiverse park` (`./scripts/e2e-hibernate.sh`).
-- [Three-node key-value cluster](examples/kv-cluster.toml): Isolates the leader so it returns HTTP `503` while the other two nodes elect a new leader (`MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.3.0 ./scripts/e2e-demo.sh`).
+- [Three-node key-value cluster](examples/kv-cluster.toml): Isolates the leader so it returns HTTP `503` while the other two nodes elect a new leader (`MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.4.0 ./scripts/e2e-demo.sh`).
 
 ![Postgres and Valkey branches during faults and rewind](docs/diagrams/postgres-valkey-fork.png)
 
@@ -136,7 +136,7 @@ Add the guest service to your Virtax `cluster.toml` file. Then run `./virtax-ins
 ```toml
 [[cluster.guest_services]]
 name = "multiverse"
-image = "ghcr.io/rhedwan/multiverse-guestd:v0.3.0"
+image = "ghcr.io/rhedwan/multiverse-guestd:v0.4.0"
 command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```

@@ -8,7 +8,7 @@ guest_service = "multiverse"
 [[nodes]]
 name = "node-1"
 host_octet = 10
-image = "ghcr.io/rhedwan/multiverse-kv:v0.3.0"
+image = "ghcr.io/rhedwan/multiverse-kv:v0.4.0"
 readiness_command = ["/bin/mv-kv", "probe", "--json"]
 command = ["/bin/mv-kv", "server"]
 known_as = ["node-1", "kv"]
@@ -19,7 +19,7 @@ MV_AUTO_TX_MS = "500"
 [[nodes]]
 name = "node-2"
 host_octet = 11
-image = "ghcr.io/rhedwan/multiverse-kv:v0.3.0"
+image = "ghcr.io/rhedwan/multiverse-kv:v0.4.0"
 readiness_command = ["/bin/mv-kv", "probe", "--json"]
 command = ["/bin/mv-kv", "server"]
 known_as = ["node-2", "kv"]
@@ -30,7 +30,7 @@ MV_AUTO_TX_MS = "500"
 [[nodes]]
 name = "node-3"
 host_octet = 12
-image = "ghcr.io/rhedwan/multiverse-kv:v0.3.0"
+image = "ghcr.io/rhedwan/multiverse-kv:v0.4.0"
 readiness_command = ["/bin/mv-kv", "probe", "--json"]
 command = ["/bin/mv-kv", "server"]
 known_as = ["node-3", "kv"]

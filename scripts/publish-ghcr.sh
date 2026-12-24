@@ -3,12 +3,12 @@
 # and update Virtax cluster.toml + example manifests to reference the permanent images.
 #
 # Usage:
-#   GHCR_OWNER=rhedwan GHCR_TOKEN=$(gh auth token) ./scripts/publish-ghcr.sh [v0.3.0]
+#   GHCR_OWNER=rhedwan GHCR_TOKEN=$(gh auth token) ./scripts/publish-ghcr.sh [v0.4.0]
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:/usr/local/bin:$PATH"
 
 OWNER="${GHCR_OWNER:-rhedwan}"
-TAG="${1:-v0.3.0}"
+TAG="${1:-v0.4.0}"
 TOKEN="${GHCR_TOKEN:-}"
 
 if [ -z "$TOKEN" ]; then

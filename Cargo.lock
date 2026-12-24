@@ -1368,7 +1368,7 @@ checksum = "1d87ecb2933e8aeadb3e3a02b828fed80a7528047e68b4f424523a0981a3a084"
 
 [[package]]
 name = "multiverse-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1385,7 +1385,7 @@ dependencies = [
 
 [[package]]
 name = "multiverse-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1402,7 +1402,7 @@ dependencies = [
 
 [[package]]
 name = "multiverse-demo"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1413,14 +1413,14 @@ dependencies = [
 
 [[package]]
 name = "multiverse-ebpf"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aya",
 ]
 
 [[package]]
 name = "multiverse-guestd"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "aya",
@@ -1435,7 +1435,7 @@ dependencies = [
 
 [[package]]
 name = "multiverse-proto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "prost",
  "prost-types",

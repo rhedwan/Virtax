@@ -23,7 +23,7 @@ client="mv-c-${work##*.}"
 server="mv-s-${work##*.}"
 owned=()
 # Called indirectly by the EXIT trap, including after INT and TERM.
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 cleanup() {
   local rc=$1
   trap - EXIT

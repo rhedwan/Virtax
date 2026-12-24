@@ -283,33 +283,6 @@
       font-weight: 600;
     }
 
-    .speed-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .speed-btn {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1.5px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .speed-btn.active {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: #ffffff;
-    }
-
     .term-shell {
       background: var(--term-bg);
       border: 2px solid var(--term-border);
@@ -626,12 +599,6 @@
     <div class="deck-card">
       <div class="deck-meta">
         <div class="deck-desc" id="deck-desc"></div>
-        <div class="speed-group" aria-label="Playback speed">
-          <span>Speed:</span>
-          <button class="speed-btn active" data-speed="1">1x</button>
-          <button class="speed-btn" data-speed="1.5">1.5x</button>
-          <button class="speed-btn" data-speed="2">2x</button>
-        </div>
       </div>
 
       <div class="term-shell">
@@ -858,7 +825,6 @@ hooks = ["before-capture", "after-start-from-point", "after-wake"]</code></pre>
     };
 
     let activeCastKey = "fork";
-    let playbackSpeed = 1;
     let player = null;
 
     function fmtTime(sec) {
@@ -902,7 +868,7 @@ hooks = ["before-capture", "after-start-from-point", "after-wake"]</code></pre>
         cols: 116,
         rows: 28,
         autoPlay,
-        speed: playbackSpeed,
+        speed: 1,
         startAt,
         theme: "nord",
         fit: "width",
@@ -917,19 +883,6 @@ hooks = ["before-capture", "after-start-from-point", "after-wake"]</code></pre>
         document.querySelectorAll("#cast-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         mountCast(btn.dataset.cast, 0, true);
-      });
-    });
-
-    document.querySelectorAll(".speed-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        playbackSpeed = parseFloat(btn.dataset.speed);
-        document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        let cur = 0;
-        if (player && typeof player.getCurrentTime === "function") {
-          try { cur = await player.getCurrentTime(); } catch (_) {}
-        }
-        mountCast(activeCastKey, cur || 0, true);
       });
     });
 

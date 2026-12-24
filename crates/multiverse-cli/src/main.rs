@@ -1,5 +1,6 @@
 mod bench;
 mod bisect;
+mod breakpoint;
 mod shadow;
 mod top;
 
@@ -33,6 +34,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Capture a coordinated checkpoint when an observed condition first matches
+    Breakpoint(breakpoint::Args),
     /// Boot the root Gen-0 cluster from a TOML topology manifest
     Up {
         /// Path to topology TOML file
@@ -426,6 +429,7 @@ async fn main() -> Result<()> {
     let engine = MultiverseEngine::connect(store).await?;
 
     match cli.command {
+        Commands::Breakpoint(args) => breakpoint::run(&engine, args).await?,
         Commands::Up { manifest, branch } => {
             let spec = TopologySpec::from_file(&manifest)?;
             println!(

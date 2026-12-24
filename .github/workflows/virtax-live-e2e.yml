@@ -6,7 +6,7 @@ on:
       virtax_version:
         description: "Pinned upstream Virtax release"
         required: true
-        default: "0.1.19"
+        default: "0.1.20"
       guestd_image:
         description: "Public multiverse-guestd OCI image"
         required: true
@@ -29,11 +29,11 @@ concurrency:
 
 jobs:
   live-e2e:
-    name: Multiverse live E2E on stock Virtax (${{ inputs.virtax_version || '0.1.19' }})
+    name: Multiverse live E2E on stock Virtax (${{ inputs.virtax_version || '0.1.20' }})
     runs-on: ubuntu-26.04
     timeout-minutes: 55
     env:
-      VIRTAX_VERSION: ${{ inputs.virtax_version || '0.1.19' }}
+      VIRTAX_VERSION: ${{ inputs.virtax_version || '0.1.20' }}
       GUESTD_IMAGE: ${{ inputs.guestd_image || 'ghcr.io/rhedwan/multiverse-guestd:v0.4.0' }}
       POOL_SIZE: ${{ inputs.pool_size || '32GiB' }}
       PUT_AWAY_SIZE: ${{ inputs.put_away_size || '4GiB' }}
@@ -191,9 +191,9 @@ jobs:
           NETNS_BIN="$(scripts/test-networking.sh --build)"
           sudo scripts/test-networking.sh "$NETNS_BIN" 2>&1 | tee "$GATE_DIR/logs/netns-tcx.log"
 
-      - name: Run all 6 live Virtax E2E suites
+      - name: Run all 7 live Virtax E2E suites
         shell: bash
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           export VIRTAX_API="$CARD_IP"
@@ -208,23 +208,28 @@ jobs:
           vx node list 2>&1 | tee "$GATE_DIR/logs/vx-nodes.log"
           vx guest-service list 2>&1 | tee -a "$GATE_DIR/logs/vx-nodes.log"
 
-          echo "=== [1/6] e2e-postgres-replication.sh ==="
+          echo "=== [1/7] e2e-postgres-replication.sh ==="
           bash scripts/e2e-postgres-replication.sh 2>&1 | tee "$GATE_DIR/logs/e2e-postgres-replication.log"
 
-          echo "=== [2/6] e2e-hibernate.sh ==="
+          echo "=== [2/7] e2e-hibernate.sh ==="
           bash scripts/e2e-hibernate.sh 2>&1 | tee "$GATE_DIR/logs/e2e-hibernate.log"
 
-          echo "=== [3/6] e2e-shadow.sh ==="
+          echo "=== [3/7] e2e-shadow.sh ==="
           bash scripts/e2e-shadow.sh 2>&1 | tee "$GATE_DIR/logs/e2e-shadow.log"
 
-          echo "=== [4/6] e2e-etcd-cluster.sh ==="
+          echo "=== [4/7] e2e-etcd-cluster.sh ==="
           bash scripts/e2e-etcd-cluster.sh 2>&1 | tee "$GATE_DIR/logs/e2e-etcd-cluster.log"
 
-          echo "=== [5/6] e2e-postgres-valkey.sh ==="
+          echo "=== [5/7] e2e-postgres-valkey.sh ==="
           bash scripts/e2e-postgres-valkey.sh 2>&1 | tee "$GATE_DIR/logs/e2e-postgres-valkey.log"
 
-          echo "=== [6/6] e2e-demo.sh ==="
+          echo "=== [6/7] e2e-demo.sh ==="
           bash scripts/e2e-demo.sh 2>&1 | tee "$GATE_DIR/logs/e2e-demo.log"
+
+          echo "=== [7/7] e2e-breakpoints.py ==="
+          MV_DISPOSABLE_HOST=1 python3 -u scripts/e2e-breakpoints.py \
+            --out "$GATE_DIR/logs/workloads/e2e-breakpoints.json" \
+            2>&1 | tee "$GATE_DIR/logs/e2e-breakpoints.log"
 
           echo "=== Verify zero leaked Virtax resources ==="
           vx machine list 2>&1 | tee "$GATE_DIR/logs/post-cleanup.log"

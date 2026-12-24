@@ -341,6 +341,31 @@ impl MultiverseEngine {
         branch: &str,
         name: Option<String>,
     ) -> Result<ClusterSnapshot> {
+        self.checkpoint_checked(branch, name, None, std::future::ready(Ok(())))
+            .await
+    }
+
+    /// Poll outside the lock so other operations can trigger the breakpoint.
+    /// Under the lock, pin the observed machines and run a bounded read-only
+    /// check after release, before any fork can see the new snapshot.
+    pub async fn snapshot_guarded(
+        &self,
+        observed: &ClusterBranch,
+        name: String,
+        verify: impl Future<Output = Result<()>>,
+    ) -> Result<ClusterSnapshot> {
+        let _locks = self.store.begin(&[&observed.name])?;
+        self.checkpoint_checked(&observed.name, Some(name), Some(observed), verify)
+            .await
+    }
+
+    async fn checkpoint_checked(
+        &self,
+        branch: &str,
+        name: Option<String>,
+        observed: Option<&ClusterBranch>,
+        verify: impl Future<Output = Result<()>>,
+    ) -> Result<ClusterSnapshot> {
         let epoch = storage::operation_id()?;
         let name = name.unwrap_or_else(|| format!("cut-{branch}-{epoch}"));
         let (parent, spec) = self.store.update(|state| {
@@ -354,6 +379,19 @@ impl MultiverseEngine {
                 "empty or duplicate checkpoint {name}"
             );
             let b = state.branch(branch)?.clone();
+            if let Some(old) = observed {
+                ensure!(
+                    b.owner == old.owner
+                        && b.generation == old.generation
+                        && b.network_id == old.network_id
+                        && b.nodes.len() == old.nodes.len()
+                        && old.nodes.iter().all(|(key, n)| b
+                            .nodes
+                            .get(key)
+                            .is_some_and(|v| v.machine_id == n.machine_id)),
+                    "branch changed while waiting for breakpoint"
+                );
+            }
             ensure!(
                 !b.hibernated,
                 "branch '{branch}' is hibernated; wake it with `multiverse wake {branch}` before snapshotting"
@@ -402,7 +440,16 @@ impl MultiverseEngine {
             capacity: u32::MAX,
             fs_sync_max_ms: 0,
         };
-        let result = cut.run(self, &name).await.and_then(|snap| {
+        let result = async {
+            let snap = cut.run(self, &name).await?;
+            if let Err(err) = verify.await {
+                // Discarding a point does not undo its capture on the parent.
+                self.store.update(|state| {
+                    state.branch_mut(branch)?.capture_depth = snap.capture_depth;
+                    Ok(())
+                })?;
+                return Err(err);
+            }
             self.store.update(|state| {
                 ensure!(
                     !state.snapshots.contains_key(&name) && state.pending.remove(&epoch).is_some(),
@@ -415,7 +462,8 @@ impl MultiverseEngine {
                 state.snapshots.insert(name, snap.clone());
                 Ok(snap)
             })
-        });
+        }
+        .await;
         self.finish(&epoch, result)
             .await
             .with_context(|| format!("cluster {} branch {branch} checkpoint {epoch}", spec.name))

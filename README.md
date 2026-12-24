@@ -2,7 +2,7 @@
 
 Fork a running distributed system on [Virtax](https://virtax.dev) without breaking its TCP connections.
 
-Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
+Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, set live breakpoints, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
 
 [Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51644568276) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart).
 
@@ -40,6 +40,7 @@ Run any demo from the repository root on an idle Virtax test worker. Each script
 - Traffic shadowing and timeline bisect: Mirrors HTTP requests across Postgres, Valkey, and `mv-webapp`, freezes divergence, and bisects three snapshots (`./scripts/e2e-shadow.sh`).
 - Coordinated hibernate and wake: Suspends a live PostgreSQL 16 branch to zero RAM, wakes it cleanly, and runs `multiverse park` (`./scripts/e2e-hibernate.sh`).
 - [Three-node key-value cluster](examples/kv-cluster.toml): Isolates the leader so it returns HTTP `503` while the other two nodes elect a new leader (`MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.4.0 ./scripts/e2e-demo.sh`).
+- Live cluster breakpoints: Captures Valkey pending streams, an HTTP `500` response, PostgreSQL WAL lag, and an `etcd` leader election (`MV_DISPOSABLE_HOST=1 MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.4.0 python3 scripts/e2e-breakpoints.py --out breakpoints.json`).
 
 ![Postgres and Valkey branches during faults and rewind](docs/diagrams/postgres-valkey-fork.png)
 
@@ -89,6 +90,20 @@ multiverse --state "$state" park --idle-secs 300 --exclude main
 
 Use `multiverse park` to hibernate idle or aged non-root branches automatically.
 
+### Live cluster breakpoints
+
+When a condition matches on a live branch, the `multiverse breakpoint` command captures a full cluster snapshot. You can watch a JSON field, a shell exit code, or an HTTP status code over a Virtax tunnel. Pass `--held` to freeze the cluster and make sure that the condition holds before Multiverse publishes the snapshot. Each run writes a JSON receipt with the matched value, snapshot name, and captured Virtax Point IDs.
+
+```bash
+multiverse --state "$state" breakpoint main \
+  --name replication-lag --node standby --held \
+  --field bytes --gt 1024 -- \
+  psql -U postgres -d app -qtAc \
+  "SELECT json_build_object('bytes', coalesce(pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn()), 0))"
+```
+
+If the condition does not match before `--timeout-ms`, Multiverse exits with a failure status and writes no snapshot.
+
 ## Test results
 
 Public [GitHub Actions run 51644568276](https://github.com/rhedwan/multiverse/actions/runs/51644568276) passed all six end-to-end suites and the Linux kernel TCX test. The runner used `ubuntu-26.04` (4 vCPUs, 15 GiB RAM, `/dev/kvm`) and stock Virtax `0.1.19`. Raw logs and JSON reports live in [results/](results/README.md).
@@ -117,7 +132,11 @@ An earlier benchmark ran on a 2-vCPU, 7,936 MiB Linux KVM worker under Virtax `0
 | Full checkpoint | 65 | 1,317 | 1,883 | 1,921.5 | 2,944 |
 | Gate closed to release | 65 | 530 | 833 | 856.3 | 1,698 |
 
-Median ICMP round trips took 0.704 ms without translation (25 windows). With translation, they took 0.720 ms with zero packet loss (55 windows). The workspace passes 79 Rust unit tests, 11 Python tests, and Clippy with warnings as errors. Linux kernel TCX namespace tests also pass with zero TCP retransmissions.
+Median ICMP round trips took 0.704 ms without translation (25 windows). With translation, they took 0.720 ms with zero packet loss (55 windows). The workspace passes 86 Rust unit tests, 11 Python tests, and Clippy with warnings as errors. Linux kernel TCX namespace tests also pass with zero TCP retransmissions.
+
+### Upstream Virtax bug report
+
+Live testing on Virtax `0.1.20` uncovered a memory resize bug, tracked in [boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027) upstream. If a running VM shrinks below its live heap size, `vx machine resize` returns zero before `virtio_mem` unplugs guest pages. Virtax also lowers `worker.memoryGiven` immediately. This mismatch leaves up to seven times the reported host memory in use. Forked machines from captured points then stop right after restore.
 
 ## Quickstart
 

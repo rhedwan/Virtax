@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/test-unit.sh
 cargo build --locked --workspace --release
-for subcommand in bench up snapshot fork rewind recover destroy status chaos top watch shadow bisect hibernate wake park; do
+for subcommand in bench breakpoint up snapshot fork rewind recover destroy status chaos top watch shadow bisect hibernate wake park; do
   target/release/multiverse "$subcommand" --help >/dev/null
 done
 for binary in multiverse-guestd mv-kv mv-webapp; do scripts/build-demo-image.sh "$binary"; done

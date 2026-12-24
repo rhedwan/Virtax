@@ -419,6 +419,181 @@ fn translated_tcp() -> Result<()> {
     rendezvous(&dir, &side, "unchecked-udp")?;
     datagram(&udp, 4, false)?;
     ensure!(agent.dataplane()?.error_counts()? == (0, 0));
+
+    // --- Grey-failure eBPF engine proofs on live native & translated sockets ---
+    // 1. Directional port-scoped partition: block port 18102 (UDP) while TCP 18100/18101 keep flowing!
+    rendezvous(&dir, &side, "chaos-port-start")?;
+    if client {
+        agent.dataplane()?.set_chaos_rules(
+            &[(
+                ChaosKey {
+                    peer_host: peer,
+                    direction: DIR_EGRESS,
+                    port: 18102u16.to_be(),
+                },
+                ChaosRule {
+                    drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts: 0,
+                    seen_pkts: 0,
+                },
+            )],
+            true,
+        )?;
+    }
+    rendezvous(&dir, &side, "chaos-port-active")?;
+    if client {
+        datagram(&udp, 77, true)?;
+    }
+    // Preserved Gen-0 TCP stream on port 18100 MUST remain completely unaffected!
+    exchange(&mut streams[0], client, 41001, false)?;
+    rendezvous(&dir, &side, "chaos-port-done")?;
+    if client {
+        agent.dataplane()?.clear_chaos()?;
+    }
+
+    // 2. Trigger-after-N packets: pass first 2 UDP packets, then block packet #3!
+    rendezvous(&dir, &side, "chaos-aftern-start")?;
+    if client {
+        agent.dataplane()?.set_chaos_rules(
+            &[(
+                ChaosKey {
+                    peer_host: peer,
+                    direction: DIR_EGRESS,
+                    port: 18102u16.to_be(),
+                },
+                ChaosRule {
+                    drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED | CHAOS_FLAG_AFTER_N,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts: 2,
+                    seen_pkts: 0,
+                },
+            )],
+            true,
+        )?;
+        datagram(&udp, 81, false)?;
+        datagram(&udp, 82, false)?;
+        datagram(&udp, 83, true)?;
+        agent.dataplane()?.clear_chaos()?;
+    } else {
+        // Echo the 2 permitted datagrams back to the client.
+        udp.set_read_timeout(Some(Duration::from_secs(3)))?;
+        for expected in [81u8, 82u8] {
+            let mut b = [0u8; 2];
+            ensure!(udp.recv(&mut b)? == 1 && b[0] == expected);
+            ensure!(udp.send(&[expected])? == 1);
+        }
+    }
+    rendezvous(&dir, &side, "chaos-aftern-done")?;
+
+    // 3. Periodic link flapping (CHAOS_FLAG_FLAP): cycle 600ms with 300ms down window.
+    // Over 1.6s we must observe BOTH blocked packets AND passed packets!
+    rendezvous(&dir, &side, "chaos-flap-start")?;
+    if client {
+        agent.dataplane()?.set_chaos_rules(
+            &[(
+                ChaosKey {
+                    peer_host: peer,
+                    direction: DIR_EGRESS,
+                    port: 18102u16.to_be(),
+                },
+                ChaosRule {
+                    drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED | CHAOS_FLAG_FLAP,
+                    flap_period_ms: 600,
+                    flap_down_ms: 300,
+                    trigger_after_pkts: 0,
+                    seen_pkts: 0,
+                },
+            )],
+            true,
+        )?;
+        udp.set_read_timeout(Some(Duration::from_millis(80)))?;
+        let mut saw_ok = false;
+        let mut saw_drop = false;
+        let deadline = Instant::now() + Duration::from_millis(1600);
+        let mut seq = 100u8;
+        while Instant::now() < deadline && !(saw_ok && saw_drop) {
+            seq = seq.wrapping_add(1);
+            let _ = udp.send(&[seq]);
+            let mut b = [0u8; 2];
+            match udp.recv(&mut b) {
+                Ok(1) => saw_ok = true,
+                Err(ref e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        || e.kind() == std::io::ErrorKind::TimedOut =>
+                {
+                    saw_drop = true;
+                }
+                Ok(_) => {}
+                Err(e) => return Err(e.into()),
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        agent.dataplane()?.clear_chaos()?;
+        ensure!(
+            saw_ok && saw_drop,
+            "flap must exhibit both pass and drop phases (ok={saw_ok}, drop={saw_drop})"
+        );
+    } else {
+        udp.set_read_timeout(Some(Duration::from_millis(100)))?;
+        let stop = dir.join("client.chaos-flap-done");
+        let until = Instant::now() + Duration::from_secs(6);
+        while !stop.exists() && Instant::now() < until {
+            let mut b = [0u8; 2];
+            if let Ok(1) = udp.recv(&mut b) {
+                let _ = udp.send(&[b[0]]);
+            }
+        }
+    }
+    rendezvous(&dir, &side, "chaos-flap-done")?;
+
+    // 4. Surgical in-kernel TCP RST injection on a LIVE translated Gen-0 socket!
+    // Remove streams[1] (Gen-0 translated TCP stream to port 18100), arm CHAOS_FLAG_TCP_RST
+    // on client egress to port 18100, and verify server sees immediate ECONNRESET!
+    let mut victim = streams.remove(1);
+    rendezvous(&dir, &side, "chaos-rst-start")?;
+    if client {
+        agent.dataplane()?.set_chaos_rules(
+            &[(
+                ChaosKey {
+                    peer_host: peer,
+                    direction: DIR_EGRESS,
+                    port: 18100u16.to_be(),
+                },
+                ChaosRule {
+                    drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED | CHAOS_FLAG_TCP_RST,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts: 0,
+                    seen_pkts: 0,
+                },
+            )],
+            true,
+        )?;
+        // Trigger one packet on the translated Gen-0 stream: eBPF rewrites IP + flags to RST|ACK + L4 csum!
+        victim.write_all(&0xDEAD_BEEFu64.to_be_bytes())?;
+    } else {
+        victim.set_read_timeout(Some(Duration::from_secs(4)))?;
+        let mut buf = [0u8; 8];
+        let res = victim.read(&mut buf);
+        ensure!(
+            matches!(res, Err(ref e) if e.kind() == std::io::ErrorKind::ConnectionReset),
+            "expected immediate ECONNRESET from eBPF TCP RST injection, got {res:?}"
+        );
+    }
+    rendezvous(&dir, &side, "chaos-rst-done")?;
+    if client {
+        agent.dataplane()?.clear_chaos()?;
+    }
+    drop(victim);
+
+    ensure!(agent.dataplane()?.error_counts()? == (0, 0));
     rendezvous(&dir, &side, "before-capacity")?;
     if client {
         fill_flow_map(&mut agent, addr(1, peer))?;

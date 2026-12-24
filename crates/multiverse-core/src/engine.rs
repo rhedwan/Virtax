@@ -9,6 +9,11 @@ use multiverse_proto::multiverse::agent::v1::{
 use std::time::Duration;
 use virtax::{Arrival, Client, MachineId, Member};
 
+pub const CHAOS_FLAG_ENABLED: u32 = 1 << 0;
+pub const CHAOS_FLAG_TCP_RST: u32 = 1 << 1;
+pub const CHAOS_FLAG_FLAP: u32 = 1 << 2;
+pub const CHAOS_FLAG_AFTER_N: u32 = 1 << 3;
+
 #[derive(Debug, Clone)]
 pub struct CowMemorySummary {
     pub worker_name: String,
@@ -64,6 +69,8 @@ impl MultiverseEngine {
         node_a: &str,
         node_b: &str,
         asymmetric: bool,
+        port: Option<u16>,
+        after_pkts: Option<u32>,
     ) -> Result<()> {
         let _guards = self.store.begin(&[branch_name])?;
         let mut state = self.store.load()?;
@@ -76,6 +83,15 @@ impl MultiverseEngine {
             .nodes
             .get(node_b)
             .ok_or_else(|| anyhow!("no node '{node_b}' in branch '{branch_name}'"))?;
+
+        let flags = CHAOS_FLAG_ENABLED
+            | if after_pkts.is_some_and(|n| n > 0) {
+                CHAOS_FLAG_AFTER_N
+            } else {
+                0
+            };
+        let trigger_after_pkts = after_pkts.unwrap_or(0);
+        let port_num = port.unwrap_or(0) as u32;
 
         let intent = format!(
             "unconfirmed chaos_partition {}",
@@ -95,8 +111,12 @@ impl MultiverseEngine {
                 rules: vec![ChaosRuleSpec {
                     peer_host: nb.host_octet as u32,
                     direction: if asymmetric { 1 } else { 3 }, // 1=egress only, 3=both
-                    port: 0,
+                    port: port_num,
                     drop_ppm: 1_000_000,
+                    flags,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts,
                 }],
                 replace_existing: false,
                 netem: None,
@@ -114,8 +134,12 @@ impl MultiverseEngine {
                     rules: vec![ChaosRuleSpec {
                         peer_host: na.host_octet as u32,
                         direction: 3,
-                        port: 0,
+                        port: port_num,
                         drop_ppm: 1_000_000,
+                        flags,
+                        flap_period_ms: 0,
+                        flap_down_ms: 0,
+                        trigger_after_pkts,
                     }],
                     replace_existing: false,
                     netem: None,
@@ -124,11 +148,207 @@ impl MultiverseEngine {
             .await?;
         }
 
-        let desc = if asymmetric {
-            format!("partition({node_a} -> {node_b} asymmetric)")
+        let port_suffix = port.map(|p| format!(":{p}")).unwrap_or_default();
+        let after_suffix = if trigger_after_pkts > 0 {
+            format!(" after={trigger_after_pkts}")
         } else {
-            format!("partition({node_a} <-> {node_b})")
+            String::new()
         };
+        let desc = if asymmetric {
+            format!("partition({node_a} -> {node_b}{port_suffix} asymmetric{after_suffix})")
+        } else {
+            format!("partition({node_a} <-> {node_b}{port_suffix}{after_suffix})")
+        };
+        state.branch_mut(branch_name)?.active_chaos.push(desc);
+        state
+            .branch_mut(branch_name)?
+            .active_chaos
+            .retain(|v| v != &intent);
+        self.store.save_branch(state.branch(branch_name)?)?;
+        Ok(())
+    }
+
+    /// Inject periodic kernel link flapping (alternating down/up windows) via eBPF TC.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn chaos_flap(
+        &self,
+        branch_name: &str,
+        node_a: &str,
+        node_b: Option<&str>,
+        port: Option<u16>,
+        period_ms: u32,
+        down_ms: u32,
+        asymmetric: bool,
+    ) -> Result<()> {
+        anyhow::ensure!(
+            period_ms > 0 && down_ms > 0 && down_ms <= period_ms,
+            "invalid flap window: require 0 < down_ms ({down_ms}) <= period_ms ({period_ms})"
+        );
+        let _guards = self.store.begin(&[branch_name])?;
+        let mut state = self.store.load()?;
+        let branch = state.branch(branch_name)?.clone();
+        let na = branch
+            .nodes
+            .get(node_a)
+            .ok_or_else(|| anyhow!("no node '{node_a}' in branch '{branch_name}'"))?;
+        let nb = match node_b {
+            Some(p) => Some(
+                branch
+                    .nodes
+                    .get(p)
+                    .ok_or_else(|| anyhow!("no peer '{p}' in branch '{branch_name}'"))?,
+            ),
+            None => None,
+        };
+        let peer_host = nb.map_or(0, |n| n.host_octet as u32);
+        let port_num = port.unwrap_or(0) as u32;
+
+        let intent = format!("unconfirmed chaos_flap {}", crate::storage::operation_id()?);
+        state
+            .branch_mut(branch_name)?
+            .active_chaos
+            .push(intent.clone());
+        self.store.save_branch(state.branch(branch_name)?)?;
+
+        let mid_a: MachineId = na.machine_id.parse()?;
+        verify_machine(&self.client, &mid_a, &branch.owner, node_a).await?;
+        agent::set_chaos(
+            &self.client,
+            &mid_a,
+            SetChaosRequest {
+                rules: vec![ChaosRuleSpec {
+                    peer_host,
+                    direction: if asymmetric { 1 } else { 3 },
+                    port: port_num,
+                    drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED | CHAOS_FLAG_FLAP,
+                    flap_period_ms: period_ms,
+                    flap_down_ms: down_ms,
+                    trigger_after_pkts: 0,
+                }],
+                replace_existing: false,
+                netem: None,
+            },
+        )
+        .await?;
+
+        if !asymmetric && let Some(peer_node) = nb {
+            let mid_b: MachineId = peer_node.machine_id.parse()?;
+            verify_machine(&self.client, &mid_b, &branch.owner, &peer_node.name).await?;
+            agent::set_chaos(
+                &self.client,
+                &mid_b,
+                SetChaosRequest {
+                    rules: vec![ChaosRuleSpec {
+                        peer_host: na.host_octet as u32,
+                        direction: 3,
+                        port: port_num,
+                        drop_ppm: 1_000_000,
+                        flags: CHAOS_FLAG_ENABLED | CHAOS_FLAG_FLAP,
+                        flap_period_ms: period_ms,
+                        flap_down_ms: down_ms,
+                        trigger_after_pkts: 0,
+                    }],
+                    replace_existing: false,
+                    netem: None,
+                },
+            )
+            .await?;
+        }
+
+        let port_suffix = port.map(|p| format!(":{p}")).unwrap_or_default();
+        let desc = format!(
+            "flap({node_a} {} {}{port_suffix} {down_ms}/{period_ms}ms)",
+            if asymmetric { "->" } else { "<->" },
+            node_b.unwrap_or("*")
+        );
+        state.branch_mut(branch_name)?.active_chaos.push(desc);
+        state
+            .branch_mut(branch_name)?
+            .active_chaos
+            .retain(|v| v != &intent);
+        self.store.save_branch(state.branch(branch_name)?)?;
+        Ok(())
+    }
+
+    /// Inject surgical in-kernel TCP RST packets on matching flows via eBPF TC.
+    pub async fn chaos_reset(
+        &self,
+        branch_name: &str,
+        node_name: &str,
+        peer_name: Option<&str>,
+        port: Option<u16>,
+        after_pkts: Option<u32>,
+        asymmetric: bool,
+    ) -> Result<()> {
+        let _guards = self.store.begin(&[branch_name])?;
+        let mut state = self.store.load()?;
+        let branch = state.branch(branch_name)?.clone();
+        let node = branch
+            .nodes
+            .get(node_name)
+            .ok_or_else(|| anyhow!("no node '{node_name}' in branch '{branch_name}'"))?;
+        let peer_host = match peer_name {
+            Some(p) => {
+                branch
+                    .nodes
+                    .get(p)
+                    .ok_or_else(|| anyhow!("no peer '{p}' in branch '{branch_name}'"))?
+                    .host_octet as u32
+            }
+            None => 0,
+        };
+        let trigger_after_pkts = after_pkts.unwrap_or(0);
+        let flags = CHAOS_FLAG_ENABLED
+            | CHAOS_FLAG_TCP_RST
+            | if trigger_after_pkts > 0 {
+                CHAOS_FLAG_AFTER_N
+            } else {
+                0
+            };
+
+        let intent = format!(
+            "unconfirmed chaos_reset {}",
+            crate::storage::operation_id()?
+        );
+        state
+            .branch_mut(branch_name)?
+            .active_chaos
+            .push(intent.clone());
+        self.store.save_branch(state.branch(branch_name)?)?;
+
+        let mid: MachineId = node.machine_id.parse()?;
+        verify_machine(&self.client, &mid, &branch.owner, node_name).await?;
+        agent::set_chaos(
+            &self.client,
+            &mid,
+            SetChaosRequest {
+                rules: vec![ChaosRuleSpec {
+                    peer_host,
+                    direction: if asymmetric { 1 } else { 3 },
+                    port: port.unwrap_or(0) as u32,
+                    drop_ppm: 1_000_000,
+                    flags,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts,
+                }],
+                replace_existing: false,
+                netem: None,
+            },
+        )
+        .await?;
+
+        let port_suffix = port.map(|p| format!(":{p}")).unwrap_or_default();
+        let after_suffix = if trigger_after_pkts > 0 {
+            format!(" after={trigger_after_pkts}")
+        } else {
+            String::new()
+        };
+        let desc = format!(
+            "tcp-rst({node_name} peer={}{port_suffix}{after_suffix})",
+            peer_name.unwrap_or("*")
+        );
         state.branch_mut(branch_name)?.active_chaos.push(desc);
         state
             .branch_mut(branch_name)?
@@ -169,6 +389,10 @@ impl MultiverseEngine {
                     direction: 3,
                     port: 0,
                     drop_ppm: 1_000_000,
+                    flags: CHAOS_FLAG_ENABLED,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts: 0,
                 }],
                 replace_existing: false,
                 netem: None,
@@ -192,6 +416,10 @@ impl MultiverseEngine {
                         direction: 3,
                         port: 0,
                         drop_ppm: 1_000_000,
+                        flags: CHAOS_FLAG_ENABLED,
+                        flap_period_ms: 0,
+                        flap_down_ms: 0,
+                        trigger_after_pkts: 0,
                     }],
                     replace_existing: false,
                     netem: None,
@@ -257,6 +485,10 @@ impl MultiverseEngine {
                     direction: 3,
                     port: port.unwrap_or(0) as u32,
                     drop_ppm,
+                    flags: CHAOS_FLAG_ENABLED,
+                    flap_period_ms: 0,
+                    flap_down_ms: 0,
+                    trigger_after_pkts: 0,
                 }],
                 replace_existing: false,
                 netem: None,

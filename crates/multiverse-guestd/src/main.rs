@@ -15,8 +15,9 @@ use std::time::Instant;
 use crate::lease::{Barrier, check_capacity};
 use anyhow::{Context, Result, ensure};
 use multiverse_ebpf::{
-    ChaosKey, ChaosRule, DIR_EGRESS, DIR_INGRESS, FLOW_CAPACITY, LISTENER_CAPACITY, MvConfig,
-    PREFIX_CAPACITY,
+    CHAOS_FLAG_AFTER_N, CHAOS_FLAG_ENABLED, CHAOS_FLAG_FLAP, CHAOS_FLAG_TCP_RST,
+    CHAOS_FLAGS_VALID_MASK, ChaosKey, ChaosRule, DIR_EGRESS, DIR_INGRESS, FLOW_CAPACITY,
+    LISTENER_CAPACITY, MvConfig, PREFIX_CAPACITY,
 };
 use multiverse_proto::multiverse::agent::v1::agent_server::{Agent, AgentServer};
 use multiverse_proto::multiverse::agent::v1::{
@@ -317,6 +318,72 @@ impl Guest for MultiverseService {
     }
 }
 
+fn expand_chaos_rules(
+    rules: &[multiverse_proto::multiverse::agent::v1::ChaosRuleSpec],
+) -> Result<Vec<(ChaosKey, ChaosRule)>, Status> {
+    let mut expanded = Vec::new();
+    for r in rules {
+        if !(1..=3).contains(&r.direction)
+            || r.peer_host > 254
+            || r.port > u32::from(u16::MAX)
+            || r.drop_ppm > 1_000_000
+            || (r.flags & !CHAOS_FLAGS_VALID_MASK) != 0
+        {
+            return Err(Status::invalid_argument("invalid chaos rule"));
+        }
+        let flags = r.flags | CHAOS_FLAG_ENABLED;
+        let is_flap = (flags & CHAOS_FLAG_FLAP) != 0;
+        let is_after_n = (flags & CHAOS_FLAG_AFTER_N) != 0;
+        let is_rst = (flags & CHAOS_FLAG_TCP_RST) != 0;
+        if is_flap {
+            if r.flap_period_ms == 0 || r.flap_down_ms == 0 || r.flap_down_ms > r.flap_period_ms {
+                return Err(Status::invalid_argument("invalid flap schedule"));
+            }
+        } else if r.flap_period_ms != 0 || r.flap_down_ms != 0 {
+            return Err(Status::invalid_argument(
+                "flap timing requires CHAOS_FLAG_FLAP",
+            ));
+        }
+        if is_after_n {
+            if r.trigger_after_pkts == 0 {
+                return Err(Status::invalid_argument(
+                    "trigger_after_pkts must be > 0 when CHAOS_FLAG_AFTER_N is set",
+                ));
+            }
+        } else if r.trigger_after_pkts != 0 {
+            return Err(Status::invalid_argument(
+                "trigger_after_pkts requires CHAOS_FLAG_AFTER_N",
+            ));
+        }
+        if is_rst && r.drop_ppm == 0 {
+            return Err(Status::invalid_argument("tcp_rst requires drop_ppm > 0"));
+        }
+        let dirs: &[u8] = match r.direction {
+            1 => &[DIR_EGRESS],
+            2 => &[DIR_INGRESS],
+            _ => &[DIR_EGRESS, DIR_INGRESS],
+        };
+        for &d in dirs {
+            expanded.push((
+                ChaosKey {
+                    peer_host: r.peer_host as u8,
+                    direction: d,
+                    port: (r.port as u16).to_be(),
+                },
+                ChaosRule {
+                    drop_ppm: r.drop_ppm.min(1_000_000),
+                    flags,
+                    flap_period_ms: r.flap_period_ms,
+                    flap_down_ms: r.flap_down_ms,
+                    trigger_after_pkts: r.trigger_after_pkts,
+                    seen_pkts: 0,
+                },
+            ));
+        }
+    }
+    Ok(expanded)
+}
+
 fn internal(error: anyhow::Error) -> Status {
     Status::internal(format!("{error:#}"))
 }
@@ -451,34 +518,7 @@ impl Agent for MultiverseService {
         if req.netem.as_ref().is_some_and(|n| n.loss_ppm > 1_000_000) {
             return Err(Status::invalid_argument("invalid netem loss rate"));
         }
-        let mut expanded = Vec::new();
-        for r in &req.rules {
-            if !(1..=3).contains(&r.direction)
-                || r.peer_host > 254
-                || r.port > u32::from(u16::MAX)
-                || r.drop_ppm > 1_000_000
-            {
-                return Err(Status::invalid_argument("invalid chaos rule"));
-            }
-            let dirs: &[u8] = match r.direction {
-                1 => &[DIR_EGRESS],
-                2 => &[DIR_INGRESS],
-                _ => &[DIR_EGRESS, DIR_INGRESS],
-            };
-            for &d in dirs {
-                expanded.push((
-                    ChaosKey {
-                        peer_host: r.peer_host as u8,
-                        direction: d,
-                        port: (r.port as u16).to_be(),
-                    },
-                    ChaosRule {
-                        drop_ppm: r.drop_ppm.min(1_000_000),
-                        flags: 1,
-                    },
-                ));
-            }
-        }
+        let expanded = expand_chaos_rules(&req.rules)?;
 
         let active_rules = st
             .dataplane()
@@ -634,6 +674,96 @@ mod tests {
                 }))
                 .await;
             assert!(result.is_err(), "init would count {moment:?} as answered");
+        }
+    }
+
+    #[test]
+    fn chaos_rule_validation_rejects_bad_grey_failure_fields() {
+        use multiverse_proto::multiverse::agent::v1::ChaosRuleSpec;
+        // Valid legacy rule (flags=0 -> implicit enabled, direction=3 -> 2 entries)
+        let ok = expand_chaos_rules(&[ChaosRuleSpec {
+            peer_host: 11,
+            direction: 3,
+            port: 5432,
+            drop_ppm: 1_000_000,
+            flags: 0,
+            flap_period_ms: 0,
+            flap_down_ms: 0,
+            trigger_after_pkts: 0,
+        }])
+        .unwrap();
+        assert_eq!(ok.len(), 2);
+        assert_eq!(ok[0].1.flags, CHAOS_FLAG_ENABLED);
+
+        // Valid flap rule
+        assert!(
+            expand_chaos_rules(&[ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 2380,
+                drop_ppm: 1_000_000,
+                flags: CHAOS_FLAG_FLAP,
+                flap_period_ms: 2000,
+                flap_down_ms: 800,
+                trigger_after_pkts: 0,
+            }])
+            .is_ok()
+        );
+
+        // Invalid combinations
+        for bad in [
+            ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 2380,
+                drop_ppm: 1_000_000,
+                flags: CHAOS_FLAG_FLAP,
+                flap_period_ms: 500,
+                flap_down_ms: 600,
+                trigger_after_pkts: 0,
+            },
+            ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 0,
+                drop_ppm: 1_000_000,
+                flags: 1 << 9,
+                flap_period_ms: 0,
+                flap_down_ms: 0,
+                trigger_after_pkts: 0,
+            },
+            ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 5432,
+                drop_ppm: 0,
+                flags: CHAOS_FLAG_TCP_RST,
+                flap_period_ms: 0,
+                flap_down_ms: 0,
+                trigger_after_pkts: 0,
+            },
+            ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 5432,
+                drop_ppm: 1_000_000,
+                flags: CHAOS_FLAG_AFTER_N,
+                flap_period_ms: 0,
+                flap_down_ms: 0,
+                trigger_after_pkts: 0,
+            },
+            ChaosRuleSpec {
+                peer_host: 11,
+                direction: 1,
+                port: 5432,
+                drop_ppm: 1_000_000,
+                flags: 0,
+                flap_period_ms: 1000,
+                flap_down_ms: 500,
+                trigger_after_pkts: 0,
+            },
+        ] {
+            assert!(expand_chaos_rules(&[bad]).is_err());
         }
     }
 }

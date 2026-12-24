@@ -28,7 +28,17 @@ struct mv_icmphdr {
 #define DIR_INGRESS 2
 
 #define TCP_FLAG_SYN 0x02
+#define TCP_FLAG_RST 0x04
 #define TCP_FLAG_ACK 0x10
+
+#define CHAOS_FLAG_ENABLED  (1U << 0)
+#define CHAOS_FLAG_TCP_RST  (1U << 1)
+#define CHAOS_FLAG_FLAP     (1U << 2)
+#define CHAOS_FLAG_AFTER_N  (1U << 3)
+
+#define CHAOS_ACT_PASS      0
+#define CHAOS_ACT_DROP      1
+#define CHAOS_ACT_TCP_RST   2
 
 struct mv_config {
     __u32 current_prefix;   // network byte order: a.b.c.0
@@ -65,8 +75,12 @@ struct chaos_key {
 };
 
 struct chaos_rule {
-    __u32 drop_ppm;    // 0..=1_000_000 (1_000_000 = 100% drop/partition)
-    __u32 flags;       // bit 0 = enabled
+    __u32 drop_ppm;           // 0..=1_000_000 (1_000_000 = 100% fault rate)
+    __u32 flags;              // bitmask of CHAOS_FLAG_*
+    __u32 flap_period_ms;     // cycle length when CHAOS_FLAG_FLAP is set
+    __u32 flap_down_ms;       // active fault window inside each cycle
+    __u32 trigger_after_pkts; // pass first N matched packets before activating
+    __u32 seen_pkts;          // atomic packet counter for CHAOS_FLAG_AFTER_N
 };
 
 struct peer_stats {
@@ -207,21 +221,85 @@ static __always_inline int check_chaos_one(__u8 peer_host, __u8 dir, __u16 port)
         .port = port,
     };
     struct chaos_rule *rule = bpf_map_lookup_elem(&CHAOS_MAP, &ck);
-    if (!rule || !(rule->flags & 1U) || rule->drop_ppm == 0) {
-        return 0;
+    if (!rule || !(rule->flags & CHAOS_FLAG_ENABLED)) {
+        return CHAOS_ACT_PASS;
     }
-    if (rule->drop_ppm >= 1000000U) {
-        return 1;
+    if (rule->flags & CHAOS_FLAG_FLAP) {
+        __u32 period = rule->flap_period_ms;
+        if (period == 0) {
+            return CHAOS_ACT_PASS;
+        }
+        __u32 now_ms = (__u32)(bpf_ktime_get_ns() / 1000000ULL);
+        __u32 phase = now_ms % period;
+        if (phase >= rule->flap_down_ms) {
+            return CHAOS_ACT_PASS;
+        }
     }
-    __u32 r = bpf_get_prandom_u32() % 1000000U;
-    return r < rule->drop_ppm;
+    if (rule->flags & CHAOS_FLAG_AFTER_N) {
+        __u32 prev = __sync_fetch_and_add(&rule->seen_pkts, 1);
+        if (prev < rule->trigger_after_pkts) {
+            return CHAOS_ACT_PASS;
+        }
+    }
+    if (rule->drop_ppm == 0) {
+        return CHAOS_ACT_PASS;
+    }
+    if (rule->drop_ppm < 1000000U) {
+        __u32 r = bpf_get_prandom_u32() % 1000000U;
+        if (r >= rule->drop_ppm) {
+            return CHAOS_ACT_PASS;
+        }
+    }
+    return (rule->flags & CHAOS_FLAG_TCP_RST) ? CHAOS_ACT_TCP_RST : CHAOS_ACT_DROP;
 }
 
-static __always_inline int should_drop_chaos(__u8 peer_host, __u8 dir, __u16 port) {
-    if (port != 0 && check_chaos_one(peer_host, dir, port)) return 1;
-    if (check_chaos_one(peer_host, dir, 0)) return 1;
-    if (port != 0 && check_chaos_one(0, dir, port)) return 1;
-    if (check_chaos_one(0, dir, 0)) return 1;
+static __always_inline int eval_chaos(__u8 peer_host, __u8 dir, __u16 local_port, __u16 remote_port) {
+    int act;
+    if (remote_port != 0) {
+        act = check_chaos_one(peer_host, dir, remote_port);
+        if (act != CHAOS_ACT_PASS) return act;
+    }
+    if (local_port != 0 && local_port != remote_port) {
+        act = check_chaos_one(peer_host, dir, local_port);
+        if (act != CHAOS_ACT_PASS) return act;
+    }
+    act = check_chaos_one(peer_host, dir, 0);
+    if (act != CHAOS_ACT_PASS) return act;
+    if (remote_port != 0) {
+        act = check_chaos_one(0, dir, remote_port);
+        if (act != CHAOS_ACT_PASS) return act;
+    }
+    if (local_port != 0 && local_port != remote_port) {
+        act = check_chaos_one(0, dir, local_port);
+        if (act != CHAOS_ACT_PASS) return act;
+    }
+    return check_chaos_one(0, dir, 0);
+}
+
+static __always_inline int inject_tcp_rst(
+    struct __sk_buff *skb,
+    __u32 ip_hdr_len,
+    __u8 tcp_flags
+) {
+    if (tcp_flags & TCP_FLAG_RST) {
+        return 0;
+    }
+    __u32 flags_word_off = ETH_HLEN + ip_hdr_len + 12;
+    __u32 l4_csum_off = ETH_HLEN + ip_hdr_len + 16;
+    __u16 old_word = 0;
+    if (bpf_skb_load_bytes(skb, flags_word_off, &old_word, sizeof(__u16)) < 0) {
+        return -1;
+    }
+    __u8 new_flags = (tcp_flags & TCP_FLAG_ACK) ? (TCP_FLAG_RST | TCP_FLAG_ACK) : TCP_FLAG_RST;
+    __u16 new_word = (old_word & bpf_htons(0xFF00)) | bpf_htons((__u16)new_flags);
+    if (old_word != new_word) {
+        if (bpf_l4_csum_replace(skb, l4_csum_off, old_word, new_word, sizeof(__u16)) < 0) {
+            return -1;
+        }
+        if (bpf_skb_store_bytes(skb, flags_word_off, &new_word, sizeof(__u16), 0) < 0) {
+            return -1;
+        }
+    }
     return 0;
 }
 
@@ -366,7 +444,8 @@ int mv_tc_egress(struct __sk_buff *skb) {
     if (proto != IPPROTO_TCP && proto != IPPROTO_UDP && proto != IPPROTO_ICMP
         && (src_is_ancestral || dst_is_ancestral)) return reject(1);
 
-    if (should_drop_chaos(peer_host, DIR_EGRESS, remote_port)) {
+    int chaos_act = eval_chaos(peer_host, DIR_EGRESS, local_port, remote_port);
+    if (chaos_act == CHAOS_ACT_DROP || (chaos_act == CHAOS_ACT_TCP_RST && proto != IPPROTO_TCP)) {
         record_stat(peer_host, 1, 0, 1, skb->len);
         return TC_ACT_SHOT;
     }
@@ -411,7 +490,15 @@ int mv_tc_egress(struct __sk_buff *skb) {
         rewritten = 1;
     }
 
-    record_stat(peer_host, 1, rewritten, 0, skb->len);
+    int faulted = 0;
+    if (chaos_act == CHAOS_ACT_TCP_RST) {
+        if (inject_tcp_rst(skb, ip_hdr_len, tcp_flags) < 0) {
+            return reject(0);
+        }
+        faulted = 1;
+    }
+
+    record_stat(peer_host, 1, rewritten, faulted, skb->len);
     return TC_ACT_OK;
 }
 
@@ -499,7 +586,8 @@ int mv_tc_ingress(struct __sk_buff *skb) {
         remote_port = 0;
     }
 
-    if (should_drop_chaos(peer_host, DIR_INGRESS, local_port)) {
+    int chaos_act = eval_chaos(peer_host, DIR_INGRESS, local_port, remote_port);
+    if (chaos_act == CHAOS_ACT_DROP || (chaos_act == CHAOS_ACT_TCP_RST && proto != IPPROTO_TCP)) {
         record_stat(peer_host, 0, 0, 1, skb->len);
         return TC_ACT_SHOT;
     }
@@ -580,7 +668,15 @@ int mv_tc_ingress(struct __sk_buff *skb) {
         rewritten = 1;
     }
 
-    record_stat(peer_host, 0, rewritten, 0, skb->len);
+    int faulted = 0;
+    if (chaos_act == CHAOS_ACT_TCP_RST) {
+        if (inject_tcp_rst(skb, ip_hdr_len, tcp_flags) < 0) {
+            return reject(0);
+        }
+        faulted = 1;
+    }
+
+    record_stat(peer_host, 0, rewritten, faulted, skb->len);
     return TC_ACT_OK;
 }
 

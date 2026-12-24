@@ -2,9 +2,17 @@
 pub const PREFIX_CAPACITY: u32 = 256;
 pub const FLOW_CAPACITY: u32 = 65_536;
 pub const LISTENER_CAPACITY: u32 = 4096;
+pub const CHAOS_CAPACITY: u32 = 1024;
 
 pub const DIR_EGRESS: u8 = 1;
 pub const DIR_INGRESS: u8 = 2;
+
+pub const CHAOS_FLAG_ENABLED: u32 = 1 << 0;
+pub const CHAOS_FLAG_TCP_RST: u32 = 1 << 1;
+pub const CHAOS_FLAG_FLAP: u32 = 1 << 2;
+pub const CHAOS_FLAG_AFTER_N: u32 = 1 << 3;
+pub const CHAOS_FLAGS_VALID_MASK: u32 =
+    CHAOS_FLAG_ENABLED | CHAOS_FLAG_TCP_RST | CHAOS_FLAG_FLAP | CHAOS_FLAG_AFTER_N;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,6 +63,10 @@ pub struct ChaosKey {
 pub struct ChaosRule {
     pub drop_ppm: u32,
     pub flags: u32,
+    pub flap_period_ms: u32,
+    pub flap_down_ms: u32,
+    pub trigger_after_pkts: u32,
+    pub seen_pkts: u32,
 }
 
 #[repr(C)]
@@ -80,6 +92,7 @@ mod tests {
             ("ANCESTRAL_PREFIXES", PREFIX_CAPACITY),
             ("FLOW_MAP", FLOW_CAPACITY),
             ("LISTEN_MAP", LISTENER_CAPACITY),
+            ("CHAOS_MAP", CHAOS_CAPACITY),
         ] {
             let (before, _) = c.split_once(&format!("}} {name} SEC")).unwrap();
             let definition = before.rsplit_once("struct {").unwrap().1;
@@ -90,5 +103,7 @@ mod tests {
         assert_eq!(size_of::<FlowKey>(), 8);
         assert_eq!(size_of::<FlowVal>(), 8);
         assert_eq!(size_of::<ListenKey>(), 4);
+        assert_eq!(size_of::<ChaosKey>(), 4);
+        assert_eq!(size_of::<ChaosRule>(), 24);
     }
 }

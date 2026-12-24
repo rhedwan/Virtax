@@ -64,6 +64,10 @@ message ChaosRuleSpec {
   uint32 direction = 2; // 1 = egress, 2 = ingress, 3 = both
   uint32 port = 3;      // 0 = all ports (host byte order)
   uint32 drop_ppm = 4;  // 0..=1_000_000
+  uint32 flags = 5;     // bit 0 = enabled (implicit), bit 1 = tcp_rst, bit 2 = flap, bit 3 = after_n
+  uint32 flap_period_ms = 6;
+  uint32 flap_down_ms = 7;
+  uint32 trigger_after_pkts = 8;
 }
 
 message NetemSpec {

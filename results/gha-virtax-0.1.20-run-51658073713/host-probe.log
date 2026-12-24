@@ -24,4 +24,4 @@ Swap:          3.0Gi          0B       3.0Gi
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/root       145G   59G   86G  41% /
 + ls -l /dev/kvm
-crw-rw---- 1 root kvm 10, 232 Dec 24 18:32 /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 24 20:03 /dev/kvm

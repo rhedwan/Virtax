@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "verdict": "PASS",
+  "cases": {
+    "shop": {
+      "run": "mv0b935bd113af",
+      "verdict": "PASS",
+      "cleanup": "PASS",
+      "events": {
+        "empty-stream": {
+          "receipt": {
+            "baseline": null,
+            "branch": "main",
+            "elapsed_ms": 1500,
+            "expected": 1,
+            "field": "0",
+            "held": false,
+            "identity": null,
+            "identity_field": null,
+            "machine_id": "mch_7df3f30ceefd495464eb",
+            "matched": null,
+            "node": "cache",
+            "operator": "equals",
+            "reason": "timeout",
+            "samples": 15,
+            "schema_version": 1,
+            "snapshot": "empty-stream",
+            "verdict": "FAIL",
+            "verified": false
+          }
+        },
+        "before-ack": {
+          "receipt": {
+            "baseline": null,
+            "branch": "main",
+            "captured_at": "2026-12-24T20:12:45.914277969Z",
+            "cut_duration_ms": 3085,
+            "elapsed_ms": 3152,
+            "epoch": "59f6ba6d802932696640c2ce799a54fc",
+            "expected": 1,
+            "field": "0",
+            "held": true,
+            "identity": "1-0",
+            "identity_field": "1",
+            "machine_id": "mch_7df3f30ceefd495464eb",
+            "matched": 1,
+            "matched_at": "2026-12-24T20:12:42.827120204Z",
+            "node": "cache",
+            "operator": "equals",
+            "points": {
+              "cache": "pnt_5a45bd15fd61b9b62c42",
+              "db": "pnt_87d5a6c4ed5d3fde5da0",
+              "webapp": "pnt_4ad0e8e90309b024fa78"
+            },
+            "reason": null,
+            "samples": 1,
+            "schema_version": 1,
+            "snapshot": "before-ack",
+            "verdict": "PASS",
+            "verified": true
+          },
+          "delivery_id": "1-0",
+          "child_pending_after_ack": 0,
+          "parent_pending": 1
+        },
+        "first-500": {
+          "receipt": {
+            "baseline": null,
+            "branch": "main",
+            "captured_at": "2026-12-24T20:12:49.545566371Z",
+            "cut_duration_ms": 1932,
+            "elapsed_ms": 1939,
+            "epoch": "05b1030738b799378f0118859d9faae3",
+            "expected": 500,
+            "field": null,
+            "held": false,
+            "identity": null,
+            "identity_field": null,
+            "machine_id": "mch_95d00b5df5b683bbb166",
+            "matched": 500,
+            "matched_at": "2026-12-24T20:12:47.612452687Z",
+            "node": "webapp",
+            "operator": "http-status",
+            "points": {
+              "cache": "pnt_1d4a633ecb0690d8ec94",
+              "db": "pnt_6f2937ad1282d0e61fed",
+              "webapp": "pnt_05575530dd72e1376816"
+            },
+            "reason": null,
+            "samples": 1,
+            "schema_version": 1,
+            "snapshot": "first-500",
+            "verdict": "PASS",
+            "verified": false
+          },
+          "status": 500,
+          "parent_reconnects": 0,
+          "child_reconnects": 0
+        }
+      }
+    },
+    "replication": {
+      "run": "mv914dea43d976",
+      "verdict": "PASS",
+      "cleanup": "PASS",
+      "events": {
+        "replication-lag": {
+          "receipt": {
+            "baseline": null,
+            "branch": "main",
+            "captured_at": "2026-12-24T20:13:08.859298964Z",
+            "cut_duration_ms": 1563,
+            "elapsed_ms": 1623,
+            "epoch": "7ce9d738a018057d033fb1d5324234c4",
+            "expected": 1024,
+            "field": "bytes",
+            "held": true,
+            "identity": null,
+            "identity_field": null,
+            "machine_id": "mch_7a5c0ec0ff0d96ee9b04",
+            "matched": 164360,
+            "matched_at": "2026-12-24T20:13:07.294546347Z",
+            "node": "standby",
+            "operator": "gt",
+            "points": {
+              "primary": "pnt_98d0bb0ff02931fccfde",
+              "standby": "pnt_8a9de4f433dc9487a64d"
+            },
+            "reason": null,
+            "samples": 1,
+            "schema_version": 1,
+            "snapshot": "replication-lag",
+            "verdict": "PASS",
+            "verified": true
+          },
+          "child_lag_bytes": 164360,
+          "paused_rows": 1,
+          "resumed_rows": 513
+        }
+      }
+    },
+    "election": {
+      "run": "mvcb901671ac2c",
+      "verdict": "PASS",
+      "cleanup": "PASS",
+      "events": {
+        "leader-elected": {
+          "receipt": {
+            "baseline": null,
+            "branch": "main",
+            "captured_at": "2026-12-24T20:13:28.302316816Z",
+            "cut_duration_ms": 1632,
+            "elapsed_ms": 1688,
+            "epoch": "1da4c95e19620db3f428687e7141d59e",
+            "expected": 2,
+            "field": "0.Status.raftTerm",
+            "held": true,
+            "identity": 1048368389841249650,
+            "identity_field": "0.Status.leader",
+            "machine_id": "mch_3be4f7b3850f52ea7ec2",
+            "matched": 3,
+            "matched_at": "2026-12-24T20:13:26.668948802Z",
+            "node": "etcd-1",
+            "operator": "gt",
+            "points": {
+              "etcd-1": "pnt_8ced460c22c77bcd1d2a",
+              "etcd-2": "pnt_d80296aa337ed2865531",
+              "etcd-3": "pnt_c625ed9e2fba1a703c2c"
+            },
+            "reason": null,
+            "samples": 1,
+            "schema_version": 1,
+            "snapshot": "leader-elected",
+            "verdict": "PASS",
+            "verified": true
+          },
+          "previous_term": 2,
+          "previous_leader": "etcd-2",
+          "new_leader": "etcd-1",
+          "isolated_quorum_writes": true
+        }
+      }
+    }
+  }
+}

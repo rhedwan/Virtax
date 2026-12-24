@@ -1,0 +1,61 @@
+Run mv7a23a14dd663, private recovery path /tmp/mv7a23a14dd663-co1a46d6/state.json
+Booting cluster 'mv7a23a14dd663' (branch 'mv7a23a14dd663-0', 3 nodes) on Virtax...
+Cluster ready in 5381 ms | branch=mv7a23a14dd663-0 subnet=10.116.146.0/24 gen=0
+  - node-1     ip=10.116.146.10 id=mch_6ed6795e23576327bbf0 dns=[node-1,kv]
+  - node-2     ip=10.116.146.11 id=mch_5fec4a7e9fdc0aab4154 dns=[node-2,kv]
+  - node-3     ip=10.116.146.12 id=mch_e15fb6263daa95f1026f dns=[node-3,kv]
+boot start  mv7a23a14dd663-0
+boot  mv7a23a14dd663-0
+baseline start  mv7a23a14dd663-0
+baseline  mv7a23a14dd663-0
+Captured coordinated checkpoint 'mv7a23a14dd663-cut' from branch 'mv7a23a14dd663-0' in 1651 ms (3 VMs | fs_sync=3 ms | capture_depth=1/63):
+  - node-1     point=pnt_6997a4b8efeda73b2cf1
+  - node-2     point=pnt_7187d0b5103801bdef0b
+  - node-3     point=pnt_b06ce2a20036278f3dda
+Forking 'mv7a23a14dd663-0' -> [mv7a23a14dd663-1, mv7a23a14dd663-2] (2 parallel clusters)...
+Fork complete in 1889 ms (checkpoint: 1651 ms | snapshot: mv7a23a14dd663-cut)
+  * mv7a23a14dd663-1 gen=1 subnet=10.116.147.0/24 wake=1348 ms | node-1=10.116.147.10 node-2=10.116.147.11 node-3=10.116.147.12
+  * mv7a23a14dd663-2 gen=1 subnet=10.116.148.0/24 wake=1888 ms | node-1=10.116.148.10 node-2=10.116.148.11 node-3=10.116.148.12
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=2304 MiB | host_in_use=2533 MiB | put_away=0 MiB | total=15983 MiB
+restore start  mv7a23a14dd663-0
+restore  mv7a23a14dd663-0
+restore start  mv7a23a14dd663-1
+restore  mv7a23a14dd663-1
+restore start  mv7a23a14dd663-2
+restore  mv7a23a14dd663-2
+isolated start  mv7a23a14dd663-0
+isolated  mv7a23a14dd663-0
+isolated start  mv7a23a14dd663-1
+isolated  mv7a23a14dd663-1
+isolated start  mv7a23a14dd663-2
+isolated  mv7a23a14dd663-2
+Isolated 'node-1' from all peers in branch 'mv7a23a14dd663-1' (split-brain active)
+partition  mv7a23a14dd663-1
+majority write  mv7a23a14dd663-1
+unaffected start  mv7a23a14dd663-0
+unaffected  mv7a23a14dd663-0
+unaffected start  mv7a23a14dd663-2
+unaffected  mv7a23a14dd663-2
+Cleared all eBPF + netem chaos faults on branch 'mv7a23a14dd663-1'
+healed start  mv7a23a14dd663-1
+healed  mv7a23a14dd663-1
+Injected 100.0% eBPF packet loss on 'mv7a23a14dd663-2/node-2' (peer=node-3, port=7000)
+targeted packet loss  mv7a23a14dd663-2
+Cleared all eBPF + netem chaos faults on branch 'mv7a23a14dd663-2'
+loss healed start  mv7a23a14dd663-2
+loss healed  mv7a23a14dd663-2
+Rewinding branch 'mv7a23a14dd663-1' back to snapshot 'mv7a23a14dd663-cut'...
+Rewound 'mv7a23a14dd663-1' in 1365 ms -> subnet=10.116.149.0/24 gen=1
+rewound start  mv7a23a14dd663-1
+rewound  mv7a23a14dd663-1
+final start  mv7a23a14dd663-0
+final  mv7a23a14dd663-0
+final start  mv7a23a14dd663-1
+final  mv7a23a14dd663-1
+final start  mv7a23a14dd663-2
+final  mv7a23a14dd663-2
+Destroyed all Multiverse branches, snapshots, and networks.
+Evidence /home/runner/work/multiverse/multiverse/.virtax-live/logs/workloads/mv7a23a14dd663
+PASS kv session continuity, isolation, chaos, healing and rewind

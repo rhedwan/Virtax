@@ -1,0 +1,8 @@
+Running shop, recovery state /tmp/mv0b935bd113af-ashb9v3z/state.json
+Captured before-ack at 1 after 1 samples
+Captured first-500 at 500 after 1 samples
+Running replication, recovery state /tmp/mv914dea43d976-ztlyf1h3/state.json
+Captured replication-lag at 164360 after 1 samples
+Running election, recovery state /tmp/mvcb901671ac2c-20mdof6l/state.json
+Captured leader-elected at 3 after 1 samples
+PASS live breakpoints, replay and cleanup. Evidence /home/runner/work/multiverse/multiverse/.virtax-live/logs/workloads/e2e-breakpoints.json

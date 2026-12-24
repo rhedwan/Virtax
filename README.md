@@ -4,9 +4,9 @@ Fork a running distributed system on [Virtax](https://virtax.dev) without breaki
 
 Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, set live breakpoints, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
 
-[Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51644568276) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart).
+[Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51658073713) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart).
 
-Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube. You can also read [public GitHub Actions run 51644568276](https://github.com/rhedwan/multiverse/actions/runs/51644568276) running all six suites on stock Virtax `0.1.19`.
+Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube. You can also read [public GitHub Actions run 51658073713](https://github.com/rhedwan/multiverse/actions/runs/51658073713) running all seven suites on stock Virtax `0.1.20`.
 
 [![Multiverse live demo](https://img.youtube.com/vi/IkucMJwON88/maxresdefault.jpg)](https://youtu.be/IkucMJwON88)
 
@@ -106,18 +106,19 @@ If the condition does not match before `--timeout-ms`, Multiverse exits with a f
 
 ## Test results
 
-Public [GitHub Actions run 51644568276](https://github.com/rhedwan/multiverse/actions/runs/51644568276) passed all six end-to-end suites and the Linux kernel TCX test. The runner used `ubuntu-26.04` (4 vCPUs, 15 GiB RAM, `/dev/kvm`) and stock Virtax `0.1.19`. Raw logs and JSON reports live in [results/](results/README.md).
+Public [GitHub Actions run 51658073713](https://github.com/rhedwan/multiverse/actions/runs/51658073713) passed all seven end-to-end suites and the Linux kernel TCX test. The runner used `ubuntu-26.04` (4 vCPUs, 15 GiB RAM, `/dev/kvm`) and stock Virtax `0.1.20`. Raw logs and JSON reports live in [results/](results/README.md).
 
 | Suite | Target workload | Public GitHub Actions `ubuntu-26.04` result |
 | --- | --- | --- |
-| `e2e-postgres-replication.sh` | Unmodified `postgres:16-alpine` primary and standby | Fork 376 to 400 ms, rewind 377 ms, same `walsender` PID 75 across 3 branches |
-| `e2e-hibernate.sh` | Unmodified `postgres:16-alpine` primary and standby | Hibernate 414 ms (0 worker RAM), wake 334 ms, same `walsender` PID 73, auto-park 415 ms |
-| `e2e-shadow.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | Replay and live proxy caught diff, 0 reconnects, `fs_sync` 4 to 8 ms, bisect 5,826 ms |
-| `e2e-etcd-cluster.sh` | Unmodified 3-node `quay.io/coreos/etcd:v3.5.17` | 3-VM Raft fork 541 to 570 ms, rewind 612 ms, `ddmin` isolated 2 faults in 11 trials |
-| `e2e-postgres-valkey.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | 0 reconnects, cache partition and heal, `DROP TABLE` SQLSTATE `42P01`, rewind 1,807 ms |
-| `e2e-demo.sh` | 3-node `mv-kv` quorum cluster | 0 reconnects across 3 branches, fork 1,636 ms, leader isolation, rewind 1,402 ms |
+| `e2e-postgres-replication.sh` | Unmodified `postgres:16-alpine` primary and standby | Fork 403 to 448 ms, rewind 420 ms, same `walsender` PID 76 across 3 branches |
+| `e2e-hibernate.sh` | Unmodified `postgres:16-alpine` primary and standby | Hibernate 189 ms (0 worker RAM), wake 384 ms, same `walsender` PID 76, auto-park 210 ms |
+| `e2e-shadow.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | Replay and live proxy caught diff, 0 reconnects, `fs_sync` 5 to 10 ms, bisect 6,870 ms |
+| `e2e-etcd-cluster.sh` | Unmodified 3-node `quay.io/coreos/etcd:v3.5.17` | 3-VM Raft fork 1,401 to 1,436 ms, rewind 671 ms, `ddmin` isolated 2 faults in 11 trials |
+| `e2e-postgres-valkey.sh` | `postgres:16-alpine`, `valkey:8-alpine`, `mv-webapp` | 0 reconnects, cache partition and heal, `DROP TABLE` SQLSTATE `42P01`, rewind 2,055 ms |
+| `e2e-demo.sh` | 3-node `mv-kv` quorum cluster | 0 reconnects across 3 branches, fork 1,889 ms, leader isolation, rewind 1,365 ms |
+| `e2e-breakpoints.py` | Valkey 8, HTTP `500`, Postgres 16 WAL, `etcd v3.5.17` | Captured all 4 live events on sample 1 and isolated forks with 0 reconnects |
 
-Across three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `1,796` to `2,866 MiB`. Hibernating a two-VM branch dropped worker `allocated` memory from `1,536 MiB` to `768 MiB`. On Linux kernel TCX namespace tests, native median round trips took 29.7 us and translated round trips took 30.2 us with zero TCP retransmissions.
+Across three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `2,533 MiB`. Hibernating a two-VM branch dropped worker `allocated` memory from `1,536 MiB` to `768 MiB`. On Linux kernel TCX namespace tests, native median round trips took 36.4 us and translated round trips took 34.5 us with zero TCP retransmissions.
 
 ### Baseline latency and reliability
 

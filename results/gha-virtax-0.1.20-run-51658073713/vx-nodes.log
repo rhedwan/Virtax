@@ -1,0 +1,6 @@
+NAME       KIND     ARCHITECTURE  ADDRESS         MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        10.255.255.251                                 d9ad17fef3331ffd  5-9
+ingress-0  ingress  x86-64        10.255.255.250  serving                alive   d9ad17fef3331ffd  5-9
+worker-0   worker   x86-64        10.255.255.249  serving     included   alive   d9ad17fef3331ffd  5-9
+NAME        IMAGE                                     HOOKS
+multiverse  ghcr.io/rhedwan/multiverse-guestd:v0.4.0  before-capture, after-start-from-point, after-wake

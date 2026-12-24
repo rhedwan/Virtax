@@ -1,140 +1,70 @@
 {
-  "run_id": "mvbb3340e71beb",
+  "run_id": "mv13a8058d3d28",
   "workload": "webapp",
   "verdict": "PASS",
-  "started": "2026-12-24T18:39:58.334529+00:00",
+  "started": "2026-12-24T20:11:13.428965+00:00",
   "observations": [
     {
       "label": "boot start",
-      "branch": "mvbb3340e71beb-0",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 8,
-          "failed_ops": 5,
+          "successful_ops": 10,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 5,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 3,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 3,
-          "pg_sum": 300,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 2.9033800000000003,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 3,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 5,
-          "valkey_marker": null,
-          "valkey_rtt_ms": 1.9359950000000001,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 5,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      }
-    },
-    {
-      "label": "boot",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 12,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 7,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 5,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 3,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 3.8123839999999998,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.3500210000000001,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 5,
-          "pg_failures": 4,
+          "pg_queries": 3,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 7,
           "valkey_marker": null,
-          "valkey_rtt_ms": 1.6701570000000001,
+          "valkey_rtt_ms": 1.285119,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -145,136 +75,136 @@
       }
     },
     {
-      "label": "baseline start",
-      "branch": "mvbb3340e71beb-0",
+      "label": "boot",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 13,
-          "failed_ops": 5,
+          "successful_ops": 14,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 8,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 9,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 5,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 3.8123839999999998,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.330818,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
           "pg_queries": 5,
-          "pg_failures": 4,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 8,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 6.824691,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 9,
+          "valkey_marker": null,
+          "valkey_rtt_ms": 1.1966640000000002,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 8,
+          "valkey_ops": 9,
           "valkey_failures": 1,
           "valkey_last_err": null
         }
       }
     },
     {
-      "label": "baseline",
-      "branch": "mvbb3340e71beb-0",
+      "label": "baseline start",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 17,
-          "failed_ops": 5,
+          "successful_ops": 15,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 10,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 7,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 5,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 2.3700180000000004,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.330818,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 7,
-          "pg_failures": 4,
+          "pg_queries": 5,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 10,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 0.926913,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.404352,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -285,139 +215,136 @@
       }
     },
     {
-      "label": "restore start",
-      "branch": "mvbb3340e71beb-0",
+      "label": "baseline",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 33,
-          "failed_ops": 5,
+          "successful_ops": 19,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 18,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 12,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 15,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 7,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 2.963618,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.307061,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 15,
-          "pg_failures": 4,
+          "pg_queries": 7,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 18,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.126078,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 12,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.512523,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 18,
+          "valkey_ops": 12,
           "valkey_failures": 1,
           "valkey_last_err": null
         }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
       }
     },
     {
-      "label": "restore",
-      "branch": "mvbb3340e71beb-0",
+      "label": "restore start",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 38,
-          "failed_ops": 5,
+          "successful_ops": 36,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 21,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 17,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 15,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 1.263454,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.784471,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 17,
-          "pg_failures": 4,
+          "pg_queries": 15,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 21,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.505205,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.704992,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -431,143 +358,70 @@
       }
     },
     {
-      "label": "restore start",
-      "branch": "mvbb3340e71beb-1",
+      "label": "restore",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 30,
-          "failed_ops": 5,
+          "successful_ops": 40,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 23,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 17,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 13,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 1.38521,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.351753,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 13,
-          "pg_failures": 4,
+          "pg_queries": 17,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 17,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.296836,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 23,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.368503,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 17,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "restore",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 34,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 19,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 15,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 3,
-          "pg_sum": 300,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 1.676523,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 15,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 19,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.271254,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 19,
+          "valkey_ops": 23,
           "valkey_failures": 1,
           "valkey_last_err": null
         }
@@ -578,65 +432,65 @@
     },
     {
       "label": "restore start",
-      "branch": "mvbb3340e71beb-2",
+      "branch": "mv13a8058d3d28-1",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 34,
-          "failed_ops": 5,
+          "successful_ops": 32,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 19,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 15,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 13,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 3,
           "pg_sum": 300,
           "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 2.620167,
-          "pg_attempts": 5,
+          "pg_rtt_ms": 1.3124,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 15,
-          "pg_failures": 4,
+          "pg_queries": 13,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 19,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 2.269427,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.16794,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -651,1817 +505,65 @@
     },
     {
       "label": "restore",
-      "branch": "mvbb3340e71beb-2",
+      "branch": "mv13a8058d3d28-1",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 38,
-          "failed_ops": 5,
+          "successful_ops": 37,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 21,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 17,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 3,
-          "pg_sum": 300,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 1.3440889999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 17,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 21,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.474444,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 21,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated start",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 47,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 26,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 21,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.234362,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 21,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 26,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 0.834875,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 26,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 51,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 28,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 23,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 2.199268,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 23,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 28,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 1.345747,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 28,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated start",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 43,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 24,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 19,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 1.9019130000000002,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 19,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 24,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 1.392277,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 24,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 47,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 26,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 21,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 1.272137,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 21,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 26,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 1.702526,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 26,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated start",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 47,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 26,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 21,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.311015,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 21,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 26,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 1.585454,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 26,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "isolated",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 51,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 28,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 23,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.625926,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 23,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 28,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 2.558127,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 28,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "cache partition",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": false,
-          "expected_peers": 2,
-          "active_peers": 1,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 54,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 28,
-              "healthy": false,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 26,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.278638,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 26,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": false,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 28,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 2.558127,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 28,
-          "valkey_failures": 2,
-          "valkey_last_err": "timeout"
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "unaffected start",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 65,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 35,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 30,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.1028609999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 30,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 35,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 0.798356,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 35,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "unaffected",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 69,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 37,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 32,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.10319,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 32,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 37,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 1.452301,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 37,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "unaffected start",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 61,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 33,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 28,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 1.5121799999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 28,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 33,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 0.9019199999999999,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 33,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "unaffected",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 65,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 35,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 30,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 2.4892730000000003,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 30,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 35,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 1.520527,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 35,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "cache healed start",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 61,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 30,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 31,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.48848,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 31,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 30,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 0.6101369999999999,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 30,
-          "valkey_failures": 2,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "cache healed",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 65,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 32,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 33,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 3.067143,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 33,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 32,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 1.65986,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 32,
-          "valkey_failures": 2,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "pre-migration start",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 71,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 38,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 33,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 2.315357,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 33,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 38,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 2.5537810000000003,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 38,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "pre-migration",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 75,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 40,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 35,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 401,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-1:101",
-          "pg_rtt_ms": 1.8558999999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 35,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 40,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 0.816849,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 40,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "undefined table",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": false,
-          "expected_peers": 2,
-          "active_peers": 1,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 76,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 41,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 35,
-              "healthy": false,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": false,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": null,
-          "pg_sum": null,
-          "pg_orders": null,
-          "pg_rtt_ms": 1.8558999999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 35,
-          "pg_failures": 5,
-          "pg_last_err": "db error",
-          "pg_sqlstate": "42P01",
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 41,
-          "valkey_marker": "mvbb3340e71beb-1",
-          "valkey_rtt_ms": 2.016278,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 41,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "migration unaffected start",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 85,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 45,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 40,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.219049,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 40,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 45,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 2.617035,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 45,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "migration unaffected",
-      "branch": "mvbb3340e71beb-0",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 89,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 47,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 42,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.8504479999999999,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 42,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 47,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 2.332182,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 47,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "migration unaffected start",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 75,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 37,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 38,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.507673,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 38,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 37,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 1.192151,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 37,
-          "valkey_failures": 2,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "migration unaffected",
-      "branch": "mvbb3340e71beb-2",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 79,
-          "failed_ops": 6,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 39,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 40,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.225668,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 40,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 39,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 3.721052,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 39,
-          "valkey_failures": 2,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "rewound start",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 27,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 16,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 11,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 3,
-          "pg_sum": 300,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 1.665653,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 11,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 16,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 3.006225,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 16,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "rewound",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 31,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 18,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 13,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 3,
-          "pg_sum": 300,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
-          "pg_rtt_ms": 2.558342,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 13,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 18,
-          "valkey_marker": "mvbb3340e71beb",
-          "valkey_rtt_ms": 1.486332,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 18,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "new write start",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 34,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 20,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
-              },
-              "peer_instance": null
-            },
-            "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 14,
-              "healthy": true,
-              "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
-              },
-              "peer_instance": null
-            }
-          },
-          "pg_ok": true,
-          "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 423,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,after:123",
-          "pg_rtt_ms": 1.318443,
-          "pg_attempts": 5,
-          "pg_connects": 1,
-          "pg_reconnects": 0,
-          "pg_queries": 14,
-          "pg_failures": 4,
-          "pg_last_err": null,
-          "pg_sqlstate": null,
-          "valkey_ok": true,
-          "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 20,
-          "valkey_marker": "after",
-          "valkey_rtt_ms": 1.4113660000000001,
-          "valkey_attempts": 2,
-          "valkey_connects": 1,
-          "valkey_reconnects": 0,
-          "valkey_ops": 20,
-          "valkey_failures": 1,
-          "valkey_last_err": null
-        }
-      },
-      "reconnect_deltas": {
-        "webapp": 0
-      }
-    },
-    {
-      "label": "new write",
-      "branch": "mvbb3340e71beb-1",
-      "probes": {
-        "webapp": {
-          "schema_version": 1,
-          "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
-          "ready": true,
-          "expected_peers": 2,
-          "active_peers": 2,
-          "tcp_attempts": 7,
-          "tcp_connects": 2,
-          "tcp_reconnects": 0,
-          "successful_ops": 38,
-          "failed_ops": 5,
-          "links": {
-            "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
               "progress": 22,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 16,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 15,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 423,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,after:123",
-          "pg_rtt_ms": 2.980332,
-          "pg_attempts": 5,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 3,
+          "pg_sum": 300,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+          "pg_rtt_ms": 1.9656399999999998,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 16,
-          "pg_failures": 4,
+          "pg_queries": 15,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 22,
-          "valkey_marker": "after",
-          "valkey_rtt_ms": 1.9640130000000002,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.4139199999999998,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -2475,70 +577,70 @@
       }
     },
     {
-      "label": "rewind unaffected start",
-      "branch": "mvbb3340e71beb-0",
+      "label": "restore start",
+      "branch": "mv13a8058d3d28-2",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 111,
-          "failed_ops": 5,
+          "successful_ops": 36,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 58,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 21,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 53,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 15,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.197865,
-          "pg_attempts": 5,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 3,
+          "pg_sum": 300,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+          "pg_rtt_ms": 1.41781,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 53,
-          "pg_failures": 4,
+          "pg_queries": 15,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 58,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 1.149719,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 21,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.6980009999999999,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 58,
+          "valkey_ops": 21,
           "valkey_failures": 1,
           "valkey_last_err": null
         }
@@ -2548,70 +650,70 @@
       }
     },
     {
-      "label": "rewind unaffected",
-      "branch": "mvbb3340e71beb-0",
+      "label": "restore",
+      "branch": "mv13a8058d3d28-2",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 115,
-          "failed_ops": 5,
+          "successful_ops": 40,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 60,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 23,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 55,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 17,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
-          "pg_rows": 4,
-          "pg_sum": 400,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-0:100",
-          "pg_rtt_ms": 1.663908,
-          "pg_attempts": 5,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 3,
+          "pg_sum": 300,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+          "pg_rtt_ms": 1.189571,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 55,
-          "pg_failures": 4,
+          "pg_queries": 17,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 60,
-          "valkey_marker": "mvbb3340e71beb-0",
-          "valkey_rtt_ms": 1.602992,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 23,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.252911,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 60,
+          "valkey_ops": 23,
           "valkey_failures": 1,
           "valkey_last_err": null
         }
@@ -2621,70 +723,873 @@
       }
     },
     {
-      "label": "rewind unaffected start",
-      "branch": "mvbb3340e71beb-2",
+      "label": "isolated start",
+      "branch": "mv13a8058d3d28-0",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 101,
-          "failed_ops": 6,
+          "successful_ops": 49,
+          "failed_ops": 7,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 50,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 28,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 51,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 21,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.753143,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 21,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 28,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.299987,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 28,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "isolated",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 53,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 30,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 23,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 2.2845220000000004,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 23,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 30,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.170234,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 30,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "isolated start",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 46,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 27,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 19,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.654509,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 19,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 27,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.712529,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 27,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "isolated",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 50,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 29,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 21,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.576513,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 21,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 29,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.551416,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 29,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "isolated start",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 49,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 28,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 21,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 4,
           "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.878771,
-          "pg_attempts": 5,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.543172,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 51,
-          "pg_failures": 4,
+          "pg_queries": 21,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
-          "valkey_hits": 50,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 1.927327,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 28,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.32342,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
-          "valkey_ops": 50,
+          "valkey_ops": 28,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "isolated",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 53,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 30,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 23,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.576013,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 23,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 30,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.466397,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 30,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "cache partition",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": false,
+          "expected_peers": 2,
+          "active_peers": 1,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 56,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 30,
+              "healthy": false,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 26,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.245182,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 26,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": false,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 30,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.466397,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 30,
+          "valkey_failures": 2,
+          "valkey_last_err": "timeout"
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "unaffected start",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 69,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 38,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 31,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.372906,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 31,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 38,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.2965200000000001,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 38,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "unaffected",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 73,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 40,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 33,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.534513,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 33,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 40,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.177268,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 40,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "unaffected start",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 65,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 36,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 29,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.501484,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 29,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 36,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.358567,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 36,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "unaffected",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 69,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 38,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 31,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.2903689999999999,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 31,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 38,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.4353580000000001,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 38,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "cache healed start",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 64,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 32,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 32,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.616534,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 32,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 32,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 0.839167,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 32,
           "valkey_failures": 2,
           "valkey_last_err": null
         }
@@ -2694,66 +1599,1088 @@
       }
     },
     {
-      "label": "rewind unaffected",
-      "branch": "mvbb3340e71beb-2",
+      "label": "cache healed",
+      "branch": "mv13a8058d3d28-2",
       "probes": {
         "webapp": {
           "schema_version": 1,
           "node": "webapp",
-          "boot_branch": "mvbb3340e71beb-0",
-          "instance": "9034da463a33edb72f507eecde0edbd7",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
           "ready": true,
           "expected_peers": 2,
           "active_peers": 2,
-          "tcp_attempts": 7,
+          "tcp_attempts": 9,
           "tcp_connects": 2,
           "tcp_reconnects": 0,
-          "successful_ops": 105,
-          "failed_ops": 6,
+          "successful_ops": 68,
+          "failed_ops": 8,
           "links": {
             "cache": {
-              "id": "cache-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 52,
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 34,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:33142",
-                "peer_addr": "10.79.178.11:6379",
-                "inode": 499
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
               },
               "peer_instance": null
             },
             "db": {
-              "id": "pg-9034da463a33edb72f507eecde0edbd7-1",
-              "progress": 53,
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 34,
               "healthy": true,
               "socket": {
-                "local_addr": "10.79.178.12:41074",
-                "peer_addr": "10.79.178.10:5432",
-                "inode": 649
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
               },
               "peer_instance": null
             }
           },
           "pg_ok": true,
           "pg_backend_pid": 55,
-          "pg_session": "pg-9034da463a33edb72f507eecde0edbd7-1",
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "pg_rows": 4,
           "pg_sum": 402,
-          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mvbb3340e71beb-2:102",
-          "pg_rtt_ms": 1.759373,
-          "pg_attempts": 5,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.248694,
+          "pg_attempts": 7,
           "pg_connects": 1,
           "pg_reconnects": 0,
-          "pg_queries": 53,
-          "pg_failures": 4,
+          "pg_queries": 34,
+          "pg_failures": 6,
           "pg_last_err": null,
           "pg_sqlstate": null,
           "valkey_ok": true,
           "valkey_client_id": 2,
-          "valkey_session": "cache-9034da463a33edb72f507eecde0edbd7-1",
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 34,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.40461,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 34,
+          "valkey_failures": 2,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "pre-migration start",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 75,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 41,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 34,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.437517,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 34,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 41,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.156718,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 41,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "pre-migration",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 80,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 44,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 36,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 401,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-1:101",
+          "pg_rtt_ms": 1.629555,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 36,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 44,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.412406,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 44,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "undefined table",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": false,
+          "expected_peers": 2,
+          "active_peers": 1,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 81,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 45,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 36,
+              "healthy": false,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": false,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": null,
+          "pg_sum": null,
+          "pg_orders": null,
+          "pg_rtt_ms": 1.629555,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 36,
+          "pg_failures": 7,
+          "pg_last_err": "db error",
+          "pg_sqlstate": "42P01",
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 45,
+          "valkey_marker": "mv13a8058d3d28-1",
+          "valkey_rtt_ms": 1.230825,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 45,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "migration unaffected start",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 89,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 48,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 41,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.382985,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 41,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 48,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.400241,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 48,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "migration unaffected",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 93,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 50,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 43,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.536912,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 43,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 50,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.327699,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 50,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "migration unaffected start",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 78,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 39,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 39,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.608806,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 39,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 39,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.515189,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 39,
+          "valkey_failures": 2,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "migration unaffected",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 82,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 41,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 41,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.418316,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 41,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 41,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.431743,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 41,
+          "valkey_failures": 2,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "rewound start",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 28,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 17,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 11,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 3,
+          "pg_sum": 300,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+          "pg_rtt_ms": 1.743206,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 11,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 17,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.4146910000000001,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 17,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "rewound",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 32,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 19,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 13,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 3,
+          "pg_sum": 300,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+          "pg_rtt_ms": 1.233062,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 13,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 19,
+          "valkey_marker": "mv13a8058d3d28",
+          "valkey_rtt_ms": 1.2670050000000002,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 19,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "new write start",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 35,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 21,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 14,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 423,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,after:123",
+          "pg_rtt_ms": 2.033076,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 14,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 21,
+          "valkey_marker": "after",
+          "valkey_rtt_ms": 1.825272,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 21,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "new write",
+      "branch": "mv13a8058d3d28-1",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 39,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 23,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 16,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 423,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,after:123",
+          "pg_rtt_ms": 1.541187,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 16,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 23,
+          "valkey_marker": "after",
+          "valkey_rtt_ms": 1.487527,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 23,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "rewind unaffected start",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 115,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 61,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 54,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.389955,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 54,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 61,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.7678719999999999,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 61,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "rewind unaffected",
+      "branch": "mv13a8058d3d28-0",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 119,
+          "failed_ops": 7,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 63,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 56,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 400,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-0:100",
+          "pg_rtt_ms": 1.493889,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 56,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 63,
+          "valkey_marker": "mv13a8058d3d28-0",
+          "valkey_rtt_ms": 1.345853,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 63,
+          "valkey_failures": 1,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
+    },
+    {
+      "label": "rewind unaffected start",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 103,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 52,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 51,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.5734869999999999,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 51,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
           "valkey_hits": 52,
-          "valkey_marker": "mvbb3340e71beb-2",
-          "valkey_rtt_ms": 1.288686,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.179991,
           "valkey_attempts": 2,
           "valkey_connects": 1,
           "valkey_reconnects": 0,
@@ -2765,12 +2692,85 @@
       "reconnect_deltas": {
         "webapp": 0
       }
+    },
+    {
+      "label": "rewind unaffected",
+      "branch": "mv13a8058d3d28-2",
+      "probes": {
+        "webapp": {
+          "schema_version": 1,
+          "node": "webapp",
+          "boot_branch": "mv13a8058d3d28-0",
+          "instance": "9733cf4d60a3b50e32a7d3c4b86b4ab1",
+          "ready": true,
+          "expected_peers": 2,
+          "active_peers": 2,
+          "tcp_attempts": 9,
+          "tcp_connects": 2,
+          "tcp_reconnects": 0,
+          "successful_ops": 107,
+          "failed_ops": 8,
+          "links": {
+            "cache": {
+              "id": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 54,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:42996",
+                "peer_addr": "10.73.140.11:6379",
+                "inode": 547
+              },
+              "peer_instance": null
+            },
+            "db": {
+              "id": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+              "progress": 53,
+              "healthy": true,
+              "socket": {
+                "local_addr": "10.73.140.12:41064",
+                "peer_addr": "10.73.140.10:5432",
+                "inode": 803
+              },
+              "peer_instance": null
+            }
+          },
+          "pg_ok": true,
+          "pg_backend_pid": 55,
+          "pg_session": "pg-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "pg_rows": 4,
+          "pg_sum": 402,
+          "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100,mv13a8058d3d28-2:102",
+          "pg_rtt_ms": 1.523023,
+          "pg_attempts": 7,
+          "pg_connects": 1,
+          "pg_reconnects": 0,
+          "pg_queries": 53,
+          "pg_failures": 6,
+          "pg_last_err": null,
+          "pg_sqlstate": null,
+          "valkey_ok": true,
+          "valkey_client_id": 2,
+          "valkey_session": "cache-9733cf4d60a3b50e32a7d3c4b86b4ab1-1",
+          "valkey_hits": 54,
+          "valkey_marker": "mv13a8058d3d28-2",
+          "valkey_rtt_ms": 1.375718,
+          "valkey_attempts": 2,
+          "valkey_connects": 1,
+          "valkey_reconnects": 0,
+          "valkey_ops": 54,
+          "valkey_failures": 2,
+          "valkey_last_err": null
+        }
+      },
+      "reconnect_deltas": {
+        "webapp": 0
+      }
     }
   ],
   "expected_branches": [
-    "mvbb3340e71beb-0",
-    "mvbb3340e71beb-1",
-    "mvbb3340e71beb-2"
+    "mv13a8058d3d28-0",
+    "mv13a8058d3d28-1",
+    "mv13a8058d3d28-2"
   ],
   "expected_nodes": [
     "db",
@@ -2781,22 +2781,12 @@
     {
       "action": "up",
       "code": 0,
-      "elapsed_ms": 16734
+      "elapsed_ms": 16345
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 6
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -2806,27 +2796,27 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 9
+      "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 16
+      "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 11
+      "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 14
+      "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 11
+      "elapsed_ms": 8
     },
     {
       "action": "exec",
@@ -2846,7 +2836,17 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 7
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -2861,12 +2861,17 @@
     {
       "action": "snapshot",
       "code": 0,
-      "elapsed_ms": 3990
+      "elapsed_ms": 3056
     },
     {
       "action": "fork",
       "code": 0,
-      "elapsed_ms": 2048
+      "elapsed_ms": 2272
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 11
     },
     {
       "action": "exec",
@@ -2881,12 +2886,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -2901,7 +2901,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -2911,137 +2911,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 15
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 20
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 13
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 19
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 6
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 6
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -3061,7 +2931,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3071,72 +2941,27 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 7
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "chaos",
       "code": 0,
       "elapsed_ms": 14
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 24
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 9
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -3155,46 +2980,6 @@
     },
     {
       "action": "exec",
-      "code": 1,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 6
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 6
-    },
-    {
-      "action": "exec",
       "code": 0,
       "elapsed_ms": 8
     },
@@ -3206,12 +2991,112 @@
     {
       "action": "exec",
       "code": 0,
+      "elapsed_ms": 26
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 11
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
       "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 13
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3221,67 +3106,7 @@
     {
       "action": "chaos",
       "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 1,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 1,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 1,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
+      "elapsed_ms": 13
     },
     {
       "action": "exec",
@@ -3296,47 +3121,17 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 59
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 1,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 12
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -3356,7 +3151,47 @@
     {
       "action": "exec",
       "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 1,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
       "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 14
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3371,12 +3206,187 @@
     {
       "action": "exec",
       "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
       "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "chaos",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 1,
       "elapsed_ms": 7
+    },
+    {
+      "action": "exec",
+      "code": 1,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 1,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 7
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 68
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 1,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 11
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 8
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3391,22 +3401,12 @@
     {
       "action": "rewind",
       "code": 0,
-      "elapsed_ms": 1959
+      "elapsed_ms": 2211
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 13
+      "elapsed_ms": 14
     },
     {
       "action": "exec",
@@ -3416,7 +3416,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 9
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -3426,12 +3426,27 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 11
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 19
+      "elapsed_ms": 14
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 20
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 11
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3441,7 +3456,7 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 7
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3452,61 +3467,6 @@
       "action": "exec",
       "code": 0,
       "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 9
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 8
     },
     {
       "action": "exec",
@@ -3516,17 +3476,12 @@
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 8
-    },
-    {
-      "action": "exec",
-      "code": 0,
-      "elapsed_ms": 7
+      "elapsed_ms": 10
     },
     {
       "action": "exec",
@@ -3541,12 +3496,52 @@
     {
       "action": "exec",
       "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 10
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
       "elapsed_ms": 8
     },
     {
       "action": "exec",
       "code": 0,
-      "elapsed_ms": 7
+      "elapsed_ms": 9
+    },
+    {
+      "action": "exec",
+      "code": 0,
+      "elapsed_ms": 9
     },
     {
       "action": "exec",
@@ -3556,98 +3551,98 @@
     {
       "action": "destroy",
       "code": 0,
-      "elapsed_ms": 450
+      "elapsed_ms": 491
     }
   ],
   "cleanup": "scoped destroy completed",
   "networks": [
     {
-      "mvbb3340e71beb-0": {
-        "subnet": "10.79.178.0/24",
-        "network_id": "net_032031f114aea4365911",
+      "mv13a8058d3d28-0": {
+        "subnet": "10.73.140.0/24",
+        "network_id": "net_2aa4292a25473184663d",
         "machines": {
-          "cache": "mch_7fb0a6953b513b6a1771",
-          "db": "mch_4913df88addf1add846b",
-          "webapp": "mch_105d8bfe74c1ccb1f3f1"
+          "cache": "mch_f29808fd948494d976c4",
+          "db": "mch_a234629faf4a0e5b74bb",
+          "webapp": "mch_f5a0796ac275d17db934"
         }
       },
-      "mvbb3340e71beb-1": {
-        "subnet": "10.79.179.0/24",
-        "network_id": "net_95ab9c9eeadc07041bee",
+      "mv13a8058d3d28-1": {
+        "subnet": "10.73.141.0/24",
+        "network_id": "net_9b6b4000f7c5e8e5a31a",
         "machines": {
-          "cache": "mch_d0b7a013ffea912eee20",
-          "db": "mch_50f85e2d5be0635e0086",
-          "webapp": "mch_cb63a88eee32140d8f6d"
+          "cache": "mch_3eb64656598a80c257f5",
+          "db": "mch_118915517232aea104e0",
+          "webapp": "mch_ae758d092acca257d5b4"
         }
       },
-      "mvbb3340e71beb-2": {
-        "subnet": "10.79.180.0/24",
-        "network_id": "net_74c56f19ebdcf49c105b",
+      "mv13a8058d3d28-2": {
+        "subnet": "10.73.142.0/24",
+        "network_id": "net_3a4a7d63bfd5f8dfc46a",
         "machines": {
-          "cache": "mch_98db1c673fad59c0d631",
-          "db": "mch_02cad28ddc263d6eb30d",
-          "webapp": "mch_d0fbf5772e3dd5ed946d"
+          "cache": "mch_155c4d5f68b9a872b71f",
+          "db": "mch_9e93df1b186717976ebd",
+          "webapp": "mch_a62a730a0da052486605"
         }
       }
     },
     {
-      "mvbb3340e71beb-0": {
-        "subnet": "10.79.178.0/24",
-        "network_id": "net_032031f114aea4365911",
+      "mv13a8058d3d28-0": {
+        "subnet": "10.73.140.0/24",
+        "network_id": "net_2aa4292a25473184663d",
         "machines": {
-          "cache": "mch_7fb0a6953b513b6a1771",
-          "db": "mch_4913df88addf1add846b",
-          "webapp": "mch_105d8bfe74c1ccb1f3f1"
+          "cache": "mch_f29808fd948494d976c4",
+          "db": "mch_a234629faf4a0e5b74bb",
+          "webapp": "mch_f5a0796ac275d17db934"
         }
       },
-      "mvbb3340e71beb-1": {
-        "subnet": "10.79.179.0/24",
-        "network_id": "net_95ab9c9eeadc07041bee",
+      "mv13a8058d3d28-1": {
+        "subnet": "10.73.141.0/24",
+        "network_id": "net_9b6b4000f7c5e8e5a31a",
         "machines": {
-          "cache": "mch_d0b7a013ffea912eee20",
-          "db": "mch_50f85e2d5be0635e0086",
-          "webapp": "mch_cb63a88eee32140d8f6d"
+          "cache": "mch_3eb64656598a80c257f5",
+          "db": "mch_118915517232aea104e0",
+          "webapp": "mch_ae758d092acca257d5b4"
         }
       },
-      "mvbb3340e71beb-2": {
-        "subnet": "10.79.180.0/24",
-        "network_id": "net_74c56f19ebdcf49c105b",
+      "mv13a8058d3d28-2": {
+        "subnet": "10.73.142.0/24",
+        "network_id": "net_3a4a7d63bfd5f8dfc46a",
         "machines": {
-          "cache": "mch_98db1c673fad59c0d631",
-          "db": "mch_02cad28ddc263d6eb30d",
-          "webapp": "mch_d0fbf5772e3dd5ed946d"
+          "cache": "mch_155c4d5f68b9a872b71f",
+          "db": "mch_9e93df1b186717976ebd",
+          "webapp": "mch_a62a730a0da052486605"
         }
       }
     },
     {
-      "mvbb3340e71beb-0": {
-        "subnet": "10.79.178.0/24",
-        "network_id": "net_032031f114aea4365911",
+      "mv13a8058d3d28-0": {
+        "subnet": "10.73.140.0/24",
+        "network_id": "net_2aa4292a25473184663d",
         "machines": {
-          "cache": "mch_7fb0a6953b513b6a1771",
-          "db": "mch_4913df88addf1add846b",
-          "webapp": "mch_105d8bfe74c1ccb1f3f1"
+          "cache": "mch_f29808fd948494d976c4",
+          "db": "mch_a234629faf4a0e5b74bb",
+          "webapp": "mch_f5a0796ac275d17db934"
         }
       },
-      "mvbb3340e71beb-1": {
-        "subnet": "10.79.181.0/24",
-        "network_id": "net_c2f173245d8d83e4ac98",
+      "mv13a8058d3d28-1": {
+        "subnet": "10.73.143.0/24",
+        "network_id": "net_7c758694386674ce067e",
         "machines": {
-          "cache": "mch_76b56225f0aa0eff2849",
-          "db": "mch_874d9c74a98571dcb1a6",
-          "webapp": "mch_61a550c6501badef3914"
+          "cache": "mch_6699e97f72338c3bc1b5",
+          "db": "mch_10f66173fa8c42cedac9",
+          "webapp": "mch_5bc3998327152a64805e"
         }
       },
-      "mvbb3340e71beb-2": {
-        "subnet": "10.79.180.0/24",
-        "network_id": "net_74c56f19ebdcf49c105b",
+      "mv13a8058d3d28-2": {
+        "subnet": "10.73.142.0/24",
+        "network_id": "net_3a4a7d63bfd5f8dfc46a",
         "machines": {
-          "cache": "mch_98db1c673fad59c0d631",
-          "db": "mch_02cad28ddc263d6eb30d",
-          "webapp": "mch_d0fbf5772e3dd5ed946d"
+          "cache": "mch_155c4d5f68b9a872b71f",
+          "db": "mch_9e93df1b186717976ebd",
+          "webapp": "mch_a62a730a0da052486605"
         }
       }
     }
   ],
-  "elapsed_ms": 46585
+  "elapsed_ms": 45695
 }

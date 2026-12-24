@@ -1,0 +1,62 @@
+Run mv13a8058d3d28, private recovery path /tmp/mv13a8058d3d28-6ovylypj/state.json
+Booting cluster 'mv13a8058d3d28' (branch 'mv13a8058d3d28-0', 3 nodes) on Virtax...
+Cluster ready in 16339 ms | branch=mv13a8058d3d28-0 subnet=10.73.140.0/24 gen=0
+  - cache      ip=10.73.140.11  id=mch_f29808fd948494d976c4 dns=[cache,valkey,redis]
+  - db         ip=10.73.140.10  id=mch_a234629faf4a0e5b74bb dns=[db,postgres]
+  - webapp     ip=10.73.140.12  id=mch_f5a0796ac275d17db934 dns=[webapp,app]
+boot start  mv13a8058d3d28-0
+boot  mv13a8058d3d28-0
+baseline start  mv13a8058d3d28-0
+baseline  mv13a8058d3d28-0
+Captured coordinated checkpoint 'mv13a8058d3d28-cut' from branch 'mv13a8058d3d28-0' in 3050 ms (3 VMs | fs_sync=5 ms | capture_depth=1/63):
+  - cache      point=pnt_3622422a84147ec4ee93
+  - db         point=pnt_2bfbb8d81fd3ea5a8ed0
+  - webapp     point=pnt_f24d7e604f195d200ce1
+Forking 'mv13a8058d3d28-0' -> [mv13a8058d3d28-1, mv13a8058d3d28-2] (2 parallel clusters)...
+Fork complete in 2267 ms (checkpoint: 3050 ms | snapshot: mv13a8058d3d28-cut)
+  * mv13a8058d3d28-1 gen=1 subnet=10.73.141.0/24 wake=2261 ms | cache=10.73.141.11 db=10.73.141.10 webapp=10.73.141.12
+  * mv13a8058d3d28-2 gen=1 subnet=10.73.142.0/24 wake=2266 ms | cache=10.73.142.11 db=10.73.142.10 webapp=10.73.142.12
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=2688 MiB | host_in_use=2533 MiB | put_away=0 MiB | total=15983 MiB
+restore start  mv13a8058d3d28-0
+restore  mv13a8058d3d28-0
+restore start  mv13a8058d3d28-1
+restore  mv13a8058d3d28-1
+restore start  mv13a8058d3d28-2
+restore  mv13a8058d3d28-2
+isolated start  mv13a8058d3d28-0
+isolated  mv13a8058d3d28-0
+isolated start  mv13a8058d3d28-1
+isolated  mv13a8058d3d28-1
+isolated start  mv13a8058d3d28-2
+isolated  mv13a8058d3d28-2
+Injected symmetric partition in 'mv13a8058d3d28-2': webapp <-> cache
+cache partition  mv13a8058d3d28-2
+unaffected start  mv13a8058d3d28-0
+unaffected  mv13a8058d3d28-0
+unaffected start  mv13a8058d3d28-1
+unaffected  mv13a8058d3d28-1
+Cleared all eBPF + netem chaos faults on branch 'mv13a8058d3d28-2'
+cache healed start  mv13a8058d3d28-2
+cache healed  mv13a8058d3d28-2
+pre-migration start  mv13a8058d3d28-1
+pre-migration  mv13a8058d3d28-1
+undefined table  mv13a8058d3d28-1
+migration unaffected start  mv13a8058d3d28-0
+migration unaffected  mv13a8058d3d28-0
+migration unaffected start  mv13a8058d3d28-2
+migration unaffected  mv13a8058d3d28-2
+Rewinding branch 'mv13a8058d3d28-1' back to snapshot 'mv13a8058d3d28-cut'...
+Rewound 'mv13a8058d3d28-1' in 2055 ms -> subnet=10.73.143.0/24 gen=1
+rewound start  mv13a8058d3d28-1
+rewound  mv13a8058d3d28-1
+new write start  mv13a8058d3d28-1
+new write  mv13a8058d3d28-1
+rewind unaffected start  mv13a8058d3d28-0
+rewind unaffected  mv13a8058d3d28-0
+rewind unaffected start  mv13a8058d3d28-2
+rewind unaffected  mv13a8058d3d28-2
+Destroyed all Multiverse branches, snapshots, and networks.
+Evidence /home/runner/work/multiverse/multiverse/.virtax-live/logs/workloads/mv13a8058d3d28
+PASS webapp session continuity, isolation, chaos, healing and rewind

@@ -1,33 +1,33 @@
 === 1. BOOT UNMODIFIED POSTGRES 16 PRIMARY + HOT STANDBY ===
 Booting cluster 'pg-streaming' (branch 'main', 2 nodes) on Virtax...
-Cluster ready in 18748 ms | branch=main subnet=10.64.1.0/24 gen=0
-  - primary    ip=10.64.1.10    id=mch_bd8e946f502ef8653f4f dns=[primary,pg-primary]
-  - standby    ip=10.64.1.11    id=mch_29129f1fe22e524acb59 dns=[standby,pg-standby]
+Cluster ready in 15696 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - primary    ip=10.64.1.10    id=mch_3e8ef3cae620adf451dc dns=[primary,pg-primary]
+  - standby    ip=10.64.1.11    id=mch_d90a6f1582b8684d2161 dns=[standby,pg-standby]
 === 2. VERIFY LIVE PHYSICAL WAL STREAMING ===
-  Gen-0 walsender PID on main/primary: 75 (state=streaming)
+  Gen-0 walsender PID on main/primary: 76 (state=streaming)
 CREATE TABLE
 INSERT 0 1
   Genesis row replicated to main/standby.
 === 3. COORDINATED CHECKPOINT + PARALLEL FORK (split-brain, migration-test) ===
-Captured coordinated checkpoint 'snap-clean' from branch 'main' in 4044 ms (2 VMs | fs_sync=10 ms | capture_depth=1/63):
-  - primary    point=pnt_b43389af7fe6946efa6c
-  - standby    point=pnt_1b02b211633425158780
+Captured coordinated checkpoint 'snap-clean' from branch 'main' in 1571 ms (2 VMs | fs_sync=5 ms | capture_depth=1/63):
+  - primary    point=pnt_1e85d912e52c8f03100a
+  - standby    point=pnt_955685ada9bc79813402
 Forking 'main' -> [split-brain] (1 parallel cluster)...
-Fork complete in 400 ms (checkpoint: 4044 ms | snapshot: snap-clean)
-  * split-brain  gen=1 subnet=10.64.2.0/24   wake=398 ms | primary=10.64.2.10 standby=10.64.2.11
+Fork complete in 403 ms (checkpoint: 1571 ms | snapshot: snap-clean)
+  * split-brain  gen=1 subnet=10.64.2.0/24   wake=401 ms | primary=10.64.2.10 standby=10.64.2.11
 
 Virtax worker memory (allocation / in-use, worker-wide):
-  worker=worker-0 | allocated=1536 MiB | host_in_use=1796 MiB | put_away=0 MiB | total=15982 MiB
+  worker=worker-0 | allocated=1536 MiB | host_in_use=2533 MiB | put_away=0 MiB | total=15983 MiB
 Forking 'main' -> [migration-test] (1 parallel cluster)...
-Fork complete in 376 ms (checkpoint: 4044 ms | snapshot: snap-clean)
-  * migration-test gen=1 subnet=10.64.3.0/24   wake=374 ms | primary=10.64.3.10 standby=10.64.3.11
+Fork complete in 448 ms (checkpoint: 1571 ms | snapshot: snap-clean)
+  * migration-test gen=1 subnet=10.64.3.0/24   wake=444 ms | primary=10.64.3.10 standby=10.64.3.11
 
 Virtax worker memory (allocation / in-use, worker-wide):
-  worker=worker-0 | allocated=2304 MiB | host_in_use=1796 MiB | put_away=0 MiB | total=15982 MiB
+  worker=worker-0 | allocated=2304 MiB | host_in_use=2533 MiB | put_away=0 MiB | total=15983 MiB
 === 4. PROVE 0 WAL RECONNECTS (IDENTICAL WALSENDER PID) ACROSS ALL 3 BRANCHES ===
-  branch=main walsender_pid=75 (expected 75)
-  branch=split-brain walsender_pid=75 (expected 75)
-  branch=migration-test walsender_pid=75 (expected 75)
+  branch=main walsender_pid=76 (expected 76)
+  branch=split-brain walsender_pid=76 (expected 76)
+  branch=migration-test walsender_pid=76 (expected 76)
 === 5. PROVE ISOLATED LIVE WAL STREAMING IN PARALLEL BRANCHES ===
 INSERT 0 1
 INSERT 0 1
@@ -41,8 +41,8 @@ INSERT 0 1
 DROP TABLE
   DROP TABLE replicated to migration-test/standby (table gone).
 Rewinding branch 'migration-test' back to snapshot 'snap-clean'...
-Rewound 'migration-test' in 377 ms -> subnet=10.64.4.0/24 gen=1
-  Rewind restored ledger (sum=1000) and preserved walsender PID 75!
+Rewound 'migration-test' in 420 ms -> subnet=10.64.4.0/24 gen=1
+  Rewind restored ledger (sum=1000) and preserved walsender PID 76!
 === 8. VERIFY main REMAINED 100% HEALTHY THROUGHOUT ===
 INSERT 0 1
 
@@ -53,7 +53,7 @@ Multiverse Cluster 'pg-streaming' (3 branches, 1 snapshots, est_pool_layers=512 
    └─ split-brain [gen=1 10.64.2.0/24 | 2 VMs | flows=2 rw=5/5 drop=8 | captures=1/63 | chaos: partition(primary -> standby:5432 asymmetric)] via snap-clean
 
 Virtax worker memory (allocation / in-use, worker-wide):
-  worker=worker-0 | allocated=2304 MiB | host_in_use=1796 MiB | put_away=0 MiB | total=15982 MiB
+  worker=worker-0 | allocated=2304 MiB | host_in_use=2533 MiB | put_away=0 MiB | total=15983 MiB
 
 PASS: Unmodified PostgreSQL 16 streaming replication live fork, split-brain, and rewind verified!
 

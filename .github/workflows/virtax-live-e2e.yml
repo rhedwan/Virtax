@@ -1,0 +1,252 @@
+name: real virtax live E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      virtax_version:
+        description: "Pinned upstream Virtax release"
+        required: true
+        default: "0.1.19"
+      guestd_image:
+        description: "Public multiverse-guestd OCI image"
+        required: true
+        default: "ghcr.io/rhedwan/multiverse-guestd:v0.4.0"
+      pool_size:
+        description: "Virtax storage pool size"
+        required: true
+        default: "8GiB"
+      put_away_size:
+        description: "Virtax put-away file size for hibernation"
+        required: true
+        default: "2GiB"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: virtax-live-e2e
+  cancel-in-progress: false
+
+jobs:
+  live-e2e:
+    name: Multiverse live E2E on stock Virtax (${{ inputs.virtax_version || '0.1.19' }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 55
+    env:
+      VIRTAX_VERSION: ${{ inputs.virtax_version || '0.1.19' }}
+      GUESTD_IMAGE: ${{ inputs.guestd_image || 'ghcr.io/rhedwan/multiverse-guestd:v0.4.0' }}
+      POOL_SIZE: ${{ inputs.pool_size || '8GiB' }}
+      PUT_AWAY_SIZE: ${{ inputs.put_away_size || '2GiB' }}
+      GATE_DIR: ${{ github.workspace }}/.virtax-live
+    steps:
+      - name: Checkout Multiverse
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Probe KVM host and free disk space
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$GATE_DIR/logs"
+          {
+            uname -a
+            cat /etc/os-release
+            nproc
+            free -h
+            df -h /
+            ls -l /dev/kvm || true
+          } 2>&1 | tee "$GATE_DIR/logs/host-probe.log"
+
+          test "$(uname -m)" = "x86_64"
+          test -e /dev/kvm || { echo "::error::/dev/kvm unavailable on this runner; re-run to land on a KVM-enabled host"; exit 1; }
+          sudo -n true
+
+          FREE_GIB=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if [ "$FREE_GIB" -lt 16 ]; then
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+              /usr/local/share/boost /usr/local/lib/heroku /opt/hostedtoolcache/CodeQL || true
+            sudo apt-get clean || true
+          fi
+          df -h /
+
+      - name: Install build and cluster prerequisites
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            openssh-server jq protobuf-compiler clang libbpf-dev linux-libc-dev
+          if command -v rustup >/dev/null 2>&1; then
+            rustup update stable
+            rustup default stable
+          else
+            curl -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Configure SSH to self for virtax-install
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          sudo ssh-keygen -A
+          sudo systemctl enable --now ssh || sudo service ssh start || sudo /usr/sbin/sshd
+
+          ROUTE=$(ip route get 1.1.1.1)
+          DEV=$(echo "$ROUTE" | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+          CARD_IP=$(echo "$ROUTE" | sed -n 's/.* src \([^ ]*\).*/\1/p')
+          echo "DEV=$DEV" >> "$GITHUB_ENV"
+          echo "CARD_IP=$CARD_IP" >> "$GITHUB_ENV"
+          ssh-keyscan -H "$CARD_IP" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -o BatchMode=yes -o ConnectTimeout=10 "$USER@$CARD_IP" 'sudo -n true && echo ssh-sudo-ok'
+
+      - name: Download checksum-verified upstream Virtax
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$GATE_DIR/bin" && cd "$GATE_DIR"
+          BASE="https://storage.googleapis.com/virtax-releases/releases/$VIRTAX_VERSION"
+          curl -fsSLO "$BASE/virtax-install-linux-x86_64"
+          curl -fsSLO "$BASE/vx-linux-x86_64.tar.gz"
+          curl -fsSLO "$BASE/SHA256SUMS"
+          grep -E ' (virtax-install-linux-x86_64|vx-linux-x86_64\.tar\.gz)$' SHA256SUMS | sha256sum -c
+          chmod +x virtax-install-linux-x86_64
+          mv virtax-install-linux-x86_64 virtax-install
+          tar -xzf vx-linux-x86_64.tar.gz -C bin
+          echo "$GATE_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Write single-node cluster.toml with multiverse-guestd
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$GATE_DIR"
+          cat > cluster.toml <<EOF
+          [release]
+          url = "https://storage.googleapis.com/virtax-releases"
+          version = "$VIRTAX_VERSION"
+
+          [cluster]
+          ssh = "$USER@$CARD_IP"
+          at = "$CARD_IP"
+          name_servers = ["1.1.1.1", "8.8.8.8"]
+
+          [[cluster.ranges]]
+          name = "ports"
+          use = "ports"
+          blocks = ["$CARD_IP/32"]
+          only = [{ from = 30000, to = 32767 }]
+
+          [[cluster.ranges]]
+          name = "hosts"
+          use = "hosts"
+          blocks = ["$CARD_IP/32"]
+
+          [cluster.worker]
+          outside = "$DEV"
+          overcommit = 4.0
+          put_away = { file = "/var/lib/virtax/put-away.img", size = "$PUT_AWAY_SIZE" }
+
+          [[cluster.guest_services]]
+          name = "multiverse"
+          image = "$GUESTD_IMAGE"
+          command = ["/bin/multiverse-guestd"]
+          hooks = ["before-capture", "after-start-from-point", "after-wake"]
+
+          [[control]]
+          name = "ctl-0"
+
+          [[worker]]
+          name = "worker-0"
+
+          [worker.storage.pools.local]
+          file = "/var/lib/virtax/pool.img"
+          size = "$POOL_SIZE"
+
+          [[ingress]]
+          name = "ingress-0"
+          addresses = ["$CARD_IP"]
+          EOF
+          cat cluster.toml
+
+      - name: Install stock Virtax single-node cluster
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -uxo pipefail
+          cd "$GATE_DIR"
+          timeout 18m ./virtax-install up cluster.toml 2>&1 | tee logs/virtax-up.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Build multiverse CLI and run Linux kernel TCX netns test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          cargo build --locked -p multiverse-cli --release
+          ./target/release/multiverse --version
+          NETNS_BIN="$(scripts/test-networking.sh --build)"
+          sudo scripts/test-networking.sh "$NETNS_BIN" 2>&1 | tee "$GATE_DIR/logs/netns-tcx.log"
+
+      - name: Run all 6 live Virtax E2E suites
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          export VIRTAX_API="$CARD_IP"
+          VIRTAX_API_KEY="$(cat "$GATE_DIR/.virtax-state/api-key")"
+          echo "::add-mask::$VIRTAX_API_KEY"
+          export VIRTAX_API_KEY
+          export MULTIVERSE_BIN="$GITHUB_WORKSPACE/target/release/multiverse"
+          export MULTIVERSE_RESULTS_DIR="$GATE_DIR/logs/workloads"
+          export MV_KV_IMAGE="ghcr.io/rhedwan/multiverse-kv:v0.4.0"
+          export MV_WEBAPP_IMAGE="ghcr.io/rhedwan/multiverse-webapp:v0.4.0"
+
+          vx node list 2>&1 | tee "$GATE_DIR/logs/vx-nodes.log"
+          vx guest-service list 2>&1 | tee -a "$GATE_DIR/logs/vx-nodes.log"
+
+          echo "=== [1/6] e2e-postgres-replication.sh ==="
+          bash scripts/e2e-postgres-replication.sh 2>&1 | tee "$GATE_DIR/logs/e2e-postgres-replication.log"
+
+          echo "=== [2/6] e2e-hibernate.sh ==="
+          bash scripts/e2e-hibernate.sh 2>&1 | tee "$GATE_DIR/logs/e2e-hibernate.log"
+
+          echo "=== [3/6] e2e-shadow.sh ==="
+          bash scripts/e2e-shadow.sh 2>&1 | tee "$GATE_DIR/logs/e2e-shadow.log"
+
+          echo "=== [4/6] e2e-etcd-cluster.sh ==="
+          bash scripts/e2e-etcd-cluster.sh 2>&1 | tee "$GATE_DIR/logs/e2e-etcd-cluster.log"
+
+          echo "=== [5/6] e2e-postgres-valkey.sh ==="
+          bash scripts/e2e-postgres-valkey.sh 2>&1 | tee "$GATE_DIR/logs/e2e-postgres-valkey.log"
+
+          echo "=== [6/6] e2e-demo.sh ==="
+          bash scripts/e2e-demo.sh 2>&1 | tee "$GATE_DIR/logs/e2e-demo.log"
+
+          echo "=== Verify zero leaked Virtax resources ==="
+          vx machine list 2>&1 | tee "$GATE_DIR/logs/post-cleanup.log"
+          vx network list 2>&1 | tee -a "$GATE_DIR/logs/post-cleanup.log"
+          test "$(vx machine list --json | jq '.machines | length')" -eq 0
+          test "$(vx network list --json | jq '.networks | length')" -eq 0
+
+      - name: Diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -x
+          sudo systemctl status 'virtax-*' --no-pager || true
+          sudo journalctl -u 'virtax-*' -n 200 --no-pager || true
+          lsmod | grep -E 'virtax|kvm' || true
+          df -h; free -h
+
+      - name: Upload live E2E logs and evidence (excluding .virtax-state)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiverse-virtax-live-e2e-logs
+          path: ${{ github.workspace }}/.virtax-live/logs/
+          retention-days: 30
+          if-no-files-found: ignore

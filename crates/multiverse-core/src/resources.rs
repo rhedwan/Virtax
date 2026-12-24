@@ -130,7 +130,8 @@ pub(crate) async fn check_node(
             Ok::<_, anyhow::Error>(None)
         }
         .await;
-        if result.is_ok() || start.elapsed() >= Duration::from_secs(15) {
+        let deadline = Duration::from_secs(if generation == 0 { 45 } else { 15 });
+        if result.is_ok() || start.elapsed() >= deadline {
             return result.with_context(|| format!("{} ({mid}) readiness", n.name));
         }
         sleep(Duration::from_millis(150)).await;

@@ -458,6 +458,20 @@ async fn handle_http(st: &Shared, stream: &mut TcpStream, local: bool) -> Result
             &st.telemetry.lock().await.status(&st.instance),
         )?);
     }
+    if route == "/orders" && method == "GET" {
+        let guard = st.pg.lock().await;
+        let client = guard.as_ref().context("no PostgreSQL connection")?;
+        let row = timeout(Duration::from_secs(3), client.query_one(CHECK, &[])).await??;
+        let count: i64 = row.try_get(0)?;
+        let sum: i64 = row.try_get(1)?;
+        let orders: String = row.try_get(4)?;
+        return Ok(serde_json::json!({
+            "count": count,
+            "sum": sum,
+            "orders": orders,
+        })
+        .to_string());
+    }
     ensure!(method == "POST", "expected POST");
     match route {
         "/order" => {

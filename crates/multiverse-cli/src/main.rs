@@ -1,8 +1,11 @@
 mod bench;
+mod bisect;
+mod shadow;
 mod top;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -94,6 +97,59 @@ enum Commands {
         #[command(subcommand)]
         action: ChaosCommands,
     },
+    /// Mirror live or scripted HTTP traffic across primary & shadow branches, diffing responses/state
+    Shadow {
+        /// Primary branch whose response is returned to callers
+        #[arg(long, default_value = "main")]
+        primary: String,
+        /// Existing shadow branch(es) to mirror traffic into (comma-separated or repeated)
+        #[arg(long = "targets", value_delimiter = ',')]
+        targets: Vec<String>,
+        /// Automatically live-fork a new shadow branch from --primary before shadowing
+        #[arg(long)]
+        fork_shadow: Option<String>,
+        /// Setup command(s) '<node>:<cmd>' to apply on the newly forked shadow branch before traffic
+        #[arg(long = "setup-cmd")]
+        setup_cmds: Vec<String>,
+        /// Target node name inside every branch
+        #[arg(long)]
+        node: String,
+        /// Target TCP port inside the node
+        #[arg(long)]
+        port: u16,
+        /// Run a live async HTTP/1.1 mirroring proxy on this local address (e.g. 127.0.0.1:18080)
+        #[arg(long)]
+        listen: Option<String>,
+        /// Stop live proxy cleanly after serving N requests (0 = run until Ctrl-C)
+        #[arg(long, default_value_t = 0)]
+        max_requests: usize,
+        /// Replay a JSON array of HTTP requests instead of listening on a port
+        #[arg(long)]
+        requests: Option<PathBuf>,
+        /// Comma-separated JSON field names to ignore during structural body diff
+        #[arg(long, value_delimiter = ',')]
+        ignore_json_fields: Vec<String>,
+        /// Post-shadow state probe '<node>:<cmd>' run across primary and all shadow branches
+        #[arg(long)]
+        state_probe: Option<String>,
+        /// Automatically capture a coordinated Virtax snapshot of the first diverging shadow branch
+        #[arg(long)]
+        auto_snapshot_on_diff: bool,
+        /// Per-branch request timeout in milliseconds
+        #[arg(long, default_value_t = 5000)]
+        timeout_ms: u64,
+        /// Write machine-readable JSON shadow diff report to this file
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Exit non-zero if any shadow response or state probe diverged
+        #[arg(long)]
+        fail_on_diff: bool,
+    },
+    /// Automated counterfactual debugging: binary-search timelines or delta-debug minimal faults
+    Bisect {
+        #[command(subcommand)]
+        mode: BisectCommands,
+    },
     /// Run side-by-side counterfactual comparison across branches
     Diff {
         /// Specific branch names (defaults to all branches)
@@ -178,6 +234,58 @@ enum Commands {
 }
 
 #[derive(Subcommand)]
+enum BisectCommands {
+    /// Binary-search a snapshot timeline to find the exact first failing checkpoint
+    Timeline {
+        /// Branch whose snapshots to search if --snapshots is omitted
+        #[arg(long, default_value = "main")]
+        branch: String,
+        /// Explicit ordered snapshot names from earliest (good) to latest (bad)
+        #[arg(long, value_delimiter = ',')]
+        snapshots: Vec<String>,
+        /// Invariant check '<node>:<cmd>' (exit 0 = PASS, non-zero = FAIL)
+        #[arg(long)]
+        invariant: String,
+        /// Wait time in ms after fork wake before running invariant
+        #[arg(long, default_value_t = 300)]
+        settle_ms: u64,
+        /// Per-probe invariant timeout in ms
+        #[arg(long, default_value_t = 8000)]
+        timeout_ms: u64,
+        /// Preserve a live forked branch at the first failing snapshot
+        #[arg(long)]
+        keep_failing: bool,
+        /// Write JSON bisect report to path
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Delta-debug (ddmin) a candidate fault list to isolate the minimal culprit fault subset
+    Faults {
+        /// Healthy snapshot to fork fresh test branches from
+        #[arg(long)]
+        from_snapshot: String,
+        /// JSON file containing candidate FaultSpec entries
+        #[arg(long)]
+        faults: PathBuf,
+        /// Invariant check '<node>:<cmd>' (exit 0 = PASS, non-zero = FAIL)
+        #[arg(long)]
+        invariant: String,
+        /// Wait time in ms after injecting faults before evaluating invariant
+        #[arg(long, default_value_t = 1500)]
+        settle_ms: u64,
+        /// Per-probe invariant timeout in ms
+        #[arg(long, default_value_t = 8000)]
+        timeout_ms: u64,
+        /// Preserve a live branch reproducing only the minimal culprit fault set
+        #[arg(long)]
+        keep_failing: bool,
+        /// Write JSON delta-debugging report to path
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
 enum ChaosCommands {
     /// Drop 100% of packets between two nodes in a branch (eBPF TC)
     Partition {
@@ -187,9 +295,52 @@ enum ChaosCommands {
         /// Drop only node_a -> node_b traffic (asymmetric partition)
         #[arg(long)]
         asymmetric: bool,
+        /// Restrict partition to a single TCP/UDP service port (e.g. 2380 or 5432)
+        #[arg(long)]
+        port: Option<u16>,
+        /// Allow the first N matching packets through before dropping
+        #[arg(long)]
+        after_pkts: Option<u32>,
     },
     /// Isolate one node from ALL other peers in its branch (split-brain)
     Isolate { branch: String, node: String },
+    /// Inject periodic kernel link flapping (alternating down/up windows) via eBPF TC
+    Flap {
+        branch: String,
+        node_a: String,
+        /// Optional peer node (omit to flap traffic to all peers)
+        #[arg(long)]
+        peer: Option<String>,
+        /// Optional TCP/UDP service port to flap
+        #[arg(long)]
+        port: Option<u16>,
+        /// Total flap cycle duration in milliseconds
+        #[arg(long, default_value_t = 2000)]
+        period_ms: u32,
+        /// Blackhole duration inside each cycle in milliseconds
+        #[arg(long, default_value_t = 1000)]
+        down_ms: u32,
+        /// Flap only outbound traffic from node_a (asymmetric flap)
+        #[arg(long)]
+        asymmetric: bool,
+    },
+    /// Inject surgical in-kernel TCP RST packets on matching flows via eBPF TC
+    Reset {
+        branch: String,
+        node: String,
+        /// Optional peer node (omit to reset flows to all peers)
+        #[arg(long)]
+        peer: Option<String>,
+        /// Optional TCP service port to reset
+        #[arg(long)]
+        port: Option<u16>,
+        /// Allow the first N matching packets through before sending TCP RST
+        #[arg(long)]
+        after_pkts: Option<u32>,
+        /// Inject RST only on egress from node (default: both directions)
+        #[arg(long)]
+        asymmetric: bool,
+    },
     /// Inject probabilistic packet loss (0-100%) via eBPF TC
     Loss {
         branch: String,
@@ -370,12 +521,14 @@ async fn main() -> Result<()> {
                 node_a,
                 node_b,
                 asymmetric,
+                port,
+                after_pkts,
             } => {
                 engine
-                    .chaos_partition(&branch, &node_a, &node_b, asymmetric)
+                    .chaos_partition(&branch, &node_a, &node_b, asymmetric, port, after_pkts)
                     .await?;
                 println!(
-                    "Injected {} partition in '{}': {} {} {}",
+                    "Injected {} partition in '{}': {} {} {}{}{}",
                     if asymmetric {
                         "asymmetric"
                     } else {
@@ -384,13 +537,78 @@ async fn main() -> Result<()> {
                     branch,
                     node_a,
                     if asymmetric { "->" } else { "<->" },
-                    node_b
+                    node_b,
+                    port.map(|p| format!(" port={p}")).unwrap_or_default(),
+                    after_pkts
+                        .map(|n| format!(" after_pkts={n}"))
+                        .unwrap_or_default()
                 );
             }
             ChaosCommands::Isolate { branch, node } => {
                 engine.chaos_isolate(&branch, &node).await?;
                 println!(
                     "Isolated '{node}' from all peers in branch '{branch}' (split-brain active)"
+                );
+            }
+            ChaosCommands::Flap {
+                branch,
+                node_a,
+                peer,
+                port,
+                period_ms,
+                down_ms,
+                asymmetric,
+            } => {
+                engine
+                    .chaos_flap(
+                        &branch,
+                        &node_a,
+                        peer.as_deref(),
+                        port,
+                        period_ms,
+                        down_ms,
+                        asymmetric,
+                    )
+                    .await?;
+                println!(
+                    "Injected {} eBPF flap in '{}': {} {} {} (down={}ms / period={}ms, port={})",
+                    if asymmetric {
+                        "asymmetric"
+                    } else {
+                        "symmetric"
+                    },
+                    branch,
+                    node_a,
+                    if asymmetric { "->" } else { "<->" },
+                    peer.as_deref().unwrap_or("*"),
+                    down_ms,
+                    period_ms,
+                    port.map(|p| p.to_string()).unwrap_or_else(|| "*".into())
+                );
+            }
+            ChaosCommands::Reset {
+                branch,
+                node,
+                peer,
+                port,
+                after_pkts,
+                asymmetric,
+            } => {
+                engine
+                    .chaos_reset(
+                        &branch,
+                        &node,
+                        peer.as_deref(),
+                        port,
+                        after_pkts,
+                        asymmetric,
+                    )
+                    .await?;
+                println!(
+                    "Armed in-kernel eBPF TCP RST on '{branch}/{node}' (peer={}, port={}, after_pkts={})",
+                    peer.as_deref().unwrap_or("*"),
+                    port.map(|p| p.to_string()).unwrap_or_else(|| "*".into()),
+                    after_pkts.unwrap_or(0)
                 );
             }
             ChaosCommands::Loss {
@@ -428,6 +646,93 @@ async fn main() -> Result<()> {
             ChaosCommands::Heal { branch } => {
                 engine.chaos_heal(&branch).await?;
                 println!("Cleared all eBPF + netem chaos faults on branch '{branch}'");
+            }
+        },
+        Commands::Shadow {
+            primary,
+            targets,
+            fork_shadow,
+            setup_cmds,
+            node,
+            port,
+            listen,
+            max_requests,
+            requests,
+            ignore_json_fields,
+            state_probe,
+            auto_snapshot_on_diff,
+            timeout_ms,
+            out,
+            fail_on_diff,
+        } => {
+            shadow::run(
+                Arc::new(engine),
+                shadow::ShadowOptions {
+                    primary,
+                    targets,
+                    fork_shadow,
+                    setup_cmds,
+                    node,
+                    port,
+                    listen,
+                    max_requests,
+                    requests_file: requests,
+                    ignore_json_fields,
+                    state_probe,
+                    auto_snapshot_on_diff,
+                    timeout_ms,
+                    out,
+                    fail_on_diff,
+                },
+            )
+            .await?;
+        }
+        Commands::Bisect { mode } => match mode {
+            BisectCommands::Timeline {
+                branch,
+                snapshots,
+                invariant,
+                settle_ms,
+                timeout_ms,
+                keep_failing,
+                out,
+            } => {
+                bisect::run_timeline(
+                    &engine,
+                    bisect::TimelineBisectOptions {
+                        branch,
+                        snapshots,
+                        invariant,
+                        settle_ms,
+                        timeout_ms,
+                        keep_failing,
+                        out,
+                    },
+                )
+                .await?;
+            }
+            BisectCommands::Faults {
+                from_snapshot,
+                faults,
+                invariant,
+                settle_ms,
+                timeout_ms,
+                keep_failing,
+                out,
+            } => {
+                bisect::run_faults(
+                    &engine,
+                    bisect::FaultBisectOptions {
+                        from_snapshot,
+                        faults_file: faults,
+                        invariant,
+                        settle_ms,
+                        timeout_ms,
+                        keep_failing,
+                        out,
+                    },
+                )
+                .await?;
             }
         },
         Commands::Diff { branches, probe } => {

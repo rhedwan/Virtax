@@ -1,0 +1,22 @@
+# Two machines for scripts/bench-net.sh. The client opens its connections once
+# at Gen-0 and keeps measuring on them, so a fork measures the same sockets
+# while Multiverse's eBPF rewrites every packet in both directions.
+name = "netbench"
+
+[defaults]
+cpus = 1
+memory_mib = 256
+guest_service = "multiverse"
+
+[[nodes]]
+name = "nb-server"
+host_octet = 20
+image = "local:mv-netbench"
+command = ["/bin/mv-netbench", "server", "--port", "5201"]
+
+[[nodes]]
+name = "nb-client"
+host_octet = 21
+image = "local:mv-netbench"
+command = ["/bin/mv-netbench", "daemon", "--target", "{{subnet_prefix}}.20:5201", "--out", "/tmp/netbench.jsonl"]
+readiness_command = ["/bin/sh", "-c", "test -s /tmp/netbench.jsonl"]

@@ -1,0 +1,11 @@
+Forking 'main' -> [nb-fork] (1 parallel cluster)...
+Fork complete in 1570 ms (checkpoint: 754 ms | snapshot: cut-main-39f4e30a99a0396c702e7fd7921276c9)
+  * nb-fork      gen=1 subnet=10.91.89.0/24  wake=815 ms | nb-client=10.91.89.21 nb-server=10.91.89.20
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=1024 MiB | host_in_use=2888 MiB | put_away=0 MiB | total=7936 MiB
+Hibernating branch 'main' (quiesce + sync + pool suspend)...
+Hibernated 'main' (2 VMs) in 461 ms (quiesce=13 ms | fs_sync=4 ms | suspend=444 ms) -> 0 worker RAM/vCPU
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=512 MiB | host_in_use=2888 MiB | put_away=0 MiB | total=7936 MiB

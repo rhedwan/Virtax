@@ -1,0 +1,19 @@
+=== native and overlay: two machines without the Multiverse guest service ===
+│ Waiting for the disk dsk_c7dfe9cc0f4ec417965d…
+│ Waiting for the disk dsk_a1a79b0359aa0d703e8b…
+│ Creating machine mch_0b117de8f2dd4056e812
+│ Waiting for the disk dsk_ad0a969649d81352aaa2…
+│ Creating machine mch_95a99faab56f745bcf95
+│ Waiting for the machine mch_0b117de8f2dd4056e812 to be stopped…
+│ Waiting for the machine mch_95a99faab56f745bcf95 to be stopped…
+=== gen0: a Multiverse branch with the eBPF hooks attached ===
+Booting cluster 'netbench' (branch 'main', 2 nodes) on Virtax...
+Cluster ready in 9814 ms | branch=main subnet=10.91.88.0/24 gen=0
+  - nb-client  ip=10.91.88.21   id=mch_d03d0a4158f1675b47ce dns=[nb-client]
+  - nb-server  ip=10.91.88.20   id=mch_11f70fa94ce1532ee594 dns=[nb-server]
+=== translated: a fork, on the connections opened at gen0 ===
+    native: cycles=6 rr p50=88.0 us p99=298.5 us bulk=9712.5 Mbit/s  vs native: rr=1.0 bulk=1.0 
+   overlay: cycles=6 rr p50=116.0 us p99=338.0 us bulk=451.6 Mbit/s  vs native: rr=1.318 bulk=0.046 
+      gen0: cycles=7 rr p50=102 us p99=340 us bulk=8469.4 Mbit/s  vs native: rr=1.159 bulk=0.872 
+translated: cycles=5 rr p50=97 us p99=310 us bulk=8114.4 Mbit/s  vs native: rr=1.102 bulk=0.835 
+Original guest service checksum verified

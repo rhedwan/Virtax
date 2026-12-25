@@ -1,0 +1,59 @@
+{
+  "native": {
+    "cycles": 6,
+    "rr_p50_us": 88.0,
+    "rr_p99_us": 298.5,
+    "rr_per_s": 8874.8,
+    "bulk_mbps": 9712.5,
+    "errors": [],
+    "connections": [
+      "10.120.7.21:37904->10.120.7.20:5201",
+      "10.120.7.21:37914->10.120.7.20:5201"
+    ],
+    "rr_p50_vs_native": 1.0,
+    "bulk_vs_native": 1.0
+  },
+  "overlay": {
+    "cycles": 6,
+    "rr_p50_us": 116.0,
+    "rr_p99_us": 338.0,
+    "rr_per_s": 7135.3,
+    "bulk_mbps": 451.6,
+    "errors": [],
+    "connections": [
+      "192.168.77.21:39020->192.168.77.20:5201",
+      "192.168.77.21:39036->192.168.77.20:5201"
+    ],
+    "rr_p50_vs_native": 1.318,
+    "bulk_vs_native": 0.046
+  },
+  "gen0": {
+    "cycles": 7,
+    "rr_p50_us": 102,
+    "rr_p99_us": 340,
+    "rr_per_s": 7975.0,
+    "bulk_mbps": 8469.4,
+    "errors": [],
+    "connections": [
+      "10.91.88.21:44032->10.91.88.20:5201",
+      "10.91.88.21:44048->10.91.88.20:5201"
+    ],
+    "rr_p50_vs_native": 1.159,
+    "bulk_vs_native": 0.872
+  },
+  "translated": {
+    "cycles": 5,
+    "rr_p50_us": 97,
+    "rr_p99_us": 310,
+    "rr_per_s": 8307.3,
+    "bulk_mbps": 8114.4,
+    "errors": [],
+    "connections": [
+      "10.91.88.21:44032->10.91.88.20:5201",
+      "10.91.88.21:44048->10.91.88.20:5201"
+    ],
+    "same_connections_as_gen0": true,
+    "rr_p50_vs_native": 1.102,
+    "bulk_vs_native": 0.835
+  }
+}

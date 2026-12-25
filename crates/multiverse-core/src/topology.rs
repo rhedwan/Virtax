@@ -163,6 +163,8 @@ mod tests {
                 2,
             ),
             (include_str!("../../../examples/etcd-cluster.toml"), 3),
+            (include_str!("../../../examples/mesh-cluster.toml"), 6),
+            (include_str!("../../../examples/netbench.toml"), 2),
         ] {
             let spec: TopologySpec = toml::from_str(source).unwrap();
             spec.validate().unwrap();
@@ -170,7 +172,7 @@ mod tests {
             assert!(spec.nodes.iter().any(|n| !n.readiness_command.is_empty()));
             assert_eq!(
                 spec.render_template("{{self_ip}}", &spec.nodes[0], "10.64.7"),
-                "10.64.7.10"
+                format!("10.64.7.{}", spec.nodes[0].host_octet)
             );
             let mut duplicate = spec.clone();
             duplicate.nodes[0].host_octet = duplicate.nodes[1].host_octet;

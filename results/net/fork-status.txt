@@ -1,0 +1,11 @@
+
+Branch 'nb-fork' (gen=1 subnet=10.91.89.0/24 parent=main state=running captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  nb-client capacity: prefixes 1/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+nb-client  10.91.89.21    1      2      532269/274220    1147148/599698/0   none           10.91.88.0/24
+  nb-server capacity: prefixes 1/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+nb-server  10.91.89.20    1      2      274217/532264    599695/1147142/0   none           10.91.88.0/24
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=512 MiB | host_in_use=2888 MiB | put_away=0 MiB | total=7936 MiB

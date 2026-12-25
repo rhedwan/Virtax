@@ -1,9 +1,9 @@
 use anyhow::{Context, Result, anyhow};
 use futures::StreamExt;
 use multiverse_proto::multiverse::agent::v1::{
-    ClearChaosRequest, ClearChaosResponse, FlowStatsRequest, FlowStatsResponse, QuiesceRequest,
-    QuiesceResponse, SetChaosRequest, SetChaosResponse, StatusRequest, StatusResponse,
-    UnquiesceRequest, UnquiesceResponse,
+    ClearChaosRequest, ClearChaosResponse, FlowStatsRequest, FlowStatsResponse, LedgerRequest,
+    LedgerResponse, QuiesceRequest, QuiesceResponse, SetChaosRequest, SetChaosResponse,
+    StatusRequest, StatusResponse, UnquiesceRequest, UnquiesceResponse,
 };
 use prost::Message;
 use virtax::{Client, Ended, Exec, MachineId, TunnelTo, Written};
@@ -123,6 +123,50 @@ pub async fn get_flow_stats(client: &Client, machine_id: &MachineId) -> Result<F
         &FlowStatsRequest {},
     )
     .await
+}
+
+pub async fn get_ledger(
+    client: &Client,
+    machine_id: &MachineId,
+    entries: bool,
+) -> Result<LedgerResponse> {
+    unary_call(
+        client,
+        machine_id,
+        "/multiverse.agent.v1.Agent/GetLedger",
+        &LedgerRequest { entries },
+    )
+    .await
+}
+
+/// A guest service older than the cut ledger answers its calls with gRPC
+/// Unimplemented, which Virtax reports as an API that does not do this yet.
+pub fn lacks_rpc(err: &anyhow::Error) -> bool {
+    err.chain().any(|e| {
+        matches!(
+            e.downcast_ref::<virtax::Error>(),
+            Some(virtax::Error::Unavailable(virtax::Unavailable::NotInApi))
+        )
+    })
+}
+
+pub fn ledger_entries(resp: &LedgerResponse) -> Vec<crate::cut::Entry> {
+    resp.entries
+        .iter()
+        .map(|e| crate::cut::Entry {
+            peer_host: e.peer_host as u8,
+            local_port: e.local_port as u16,
+            remote_port: e.remote_port as u16,
+            snd_hi: e.snd_hi,
+            rcv_hi: e.rcv_hi,
+            ack_out: e.ack_out,
+            ack_in: e.ack_in,
+            tx_segs: e.tx_segs,
+            rx_segs: e.rx_segs,
+            flags: e.flags,
+            syn_seq: e.syn_seq,
+        })
+        .collect()
 }
 
 pub fn probe_args(cmd: &str) -> Vec<String> {

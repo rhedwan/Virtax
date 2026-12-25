@@ -432,6 +432,14 @@ impl MultiverseEngine {
             }
             protocol::capacity(s.generation as usize, s.prefix_capacity)
                 .map_err(anyhow::Error::msg)?;
+            if let Some(proof) = &s.cut {
+                ensure!(
+                    proof.consistent || self.allow_inconsistent,
+                    "snapshot {} is not one consistent instant ({}); pass --allow-inconsistent-cut to fork it anyway",
+                    s.name,
+                    proof.summary()
+                );
+            }
             ensure!(
                 s.points.len() == state.topology.nodes.len()
                     && state.topology.nodes.iter().all(|n| s
@@ -555,6 +563,32 @@ impl MultiverseEngine {
                     check_node(&self.client, n, generation, &state.topology, false, None)
                 }))
                 .await?;
+                // Each guest read its ledger before its gate first opened. It
+                // must be the ledger the cut was checked with.
+                let restored_cut = match snapshot.and_then(|s| s.cut.as_ref()) {
+                    Some(proof) => {
+                        settle(nodes.iter().map(|n| async {
+                            let id: MachineId = n.machine_id.parse()?;
+                            let l = agent::get_ledger(&self.client, &id, false).await?;
+                            let want = proof
+                                .digests
+                                .get(&n.name)
+                                .with_context(|| format!("no cut digest for {}", n.name))?;
+                            ensure!(
+                                l.restored_generation == generation && &l.restored_digest == want,
+                                "{} restored ledger {} (generation {}), the cut was checked with {} (generation {generation})",
+                                n.name,
+                                l.restored_digest,
+                                l.restored_generation,
+                                want
+                            );
+                            Ok(())
+                        }))
+                        .await?;
+                        Some(true)
+                    }
+                    None => None,
+                };
                 #[cfg(feature = "fault-injection")]
                 crate::faults::at("ebpf", branch, "after").await?;
                 let network_ready_ms = Some(start.elapsed().as_millis() as u64);
@@ -595,6 +629,7 @@ impl MultiverseEngine {
                     hibernated_at: None,
                     last_active_at: Some(Utc::now()),
                     capture_depth: snapshot.map_or(0, |s| s.capture_depth),
+                    restored_cut,
                     nodes: nodes.into_iter().map(|n| (n.name.clone(), n)).collect(),
                 };
                 #[cfg(feature = "fault-injection")]

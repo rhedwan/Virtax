@@ -137,6 +137,10 @@ pub struct ClusterBranch {
     pub last_active_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub capture_depth: u32,
+    /// For a fork: every member restored exactly the ledger its Point was
+    /// checked with. None for a root branch or a snapshot without a proof.
+    #[serde(default)]
+    pub restored_cut: Option<bool>,
     pub nodes: BTreeMap<String, BranchNode>,
 }
 
@@ -175,6 +179,13 @@ pub struct ClusterSnapshot {
     pub sessions: BTreeMap<String, crate::session::Session>,
     #[serde(default)]
     pub active_chaos: Vec<String>,
+    /// paused, running or apart. Empty for snapshots taken by earlier versions.
+    #[serde(default)]
+    pub capture_mode: String,
+    /// Whether the Points form one consistent instant, checked connection
+    /// by connection. None for snapshots taken by earlier versions.
+    #[serde(default)]
+    pub cut: Option<crate::cut::CutProof>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

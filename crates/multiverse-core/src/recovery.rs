@@ -109,7 +109,7 @@ impl MultiverseEngine {
             // attempt compensation on every recorded parent.
             let mut errors = Vec::new();
             if let Work::Checkpoint { members, .. } = &p.work {
-                if matches!(p.phase.as_str(), "capture" | "ready") {
+                if crate::protocol::capture_in_flight(&p.phase) {
                     let captures = async {
                         let points = self.client.points().list().label(OWNER, id).await?;
                         settle(points.iter().map(|pt| async {

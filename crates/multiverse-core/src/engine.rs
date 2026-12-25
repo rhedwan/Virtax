@@ -79,6 +79,12 @@ pub struct ForkReport {
 pub struct MultiverseEngine {
     pub client: Client,
     pub store: StateStore,
+    /// How checkpoints capture their members. $MULTIVERSE_CAPTURE, else running.
+    pub capture: protocol::CaptureMode,
+    /// Fork snapshots whose cut check failed, such as the apart control.
+    pub allow_inconsistent: bool,
+    /// Pause between members for the apart control.
+    pub apart_gap: Duration,
 }
 
 impl MultiverseEngine {
@@ -86,7 +92,17 @@ impl MultiverseEngine {
         let client = Client::from_env()
             .await
             .context("connect to Virtax Control API (check VIRTAX_API and VIRTAX_API_KEY)")?;
-        Ok(Self { client, store })
+        let capture = match std::env::var("MULTIVERSE_CAPTURE") {
+            Ok(v) if !v.is_empty() => v.parse().map_err(anyhow::Error::msg)?,
+            _ => protocol::CaptureMode::default(),
+        };
+        Ok(Self {
+            client,
+            store,
+            capture,
+            allow_inconsistent: false,
+            apart_gap: Duration::from_millis(250),
+        })
     }
 
     /// Coordinated multi-VM cluster hibernation: gates eth0 via eBPF TCX, flushes guest

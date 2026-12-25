@@ -1,6 +1,7 @@
 //! All mutating fan-outs settle before the next phase or compensating action.
+use crate::cut::{self, NodeLedger};
 use crate::engine::unwrap_arrival;
-use crate::protocol::{self, Coordinator, Step};
+use crate::protocol::{self, CaptureMode, Coordinator, Step};
 use crate::resources::{OWNER, check_node, settle};
 use crate::session::Session;
 use crate::state::{Pending, SnapshotPoint, Work};
@@ -10,7 +11,8 @@ use crate::{
 use anyhow::{Context, Result, bail, ensure};
 use chrono::Utc;
 use futures::future::join_all;
-use std::collections::BTreeMap;
+use multiverse_proto::multiverse::agent::v1::LedgerResponse;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
 use virtax::{Client, MachineId, Phase, PointId, PointState};
@@ -25,6 +27,18 @@ struct Cut<'a> {
     seeds: BTreeMap<String, (u32, u32)>,
     capacity: u32,
     fs_sync_max_ms: u64,
+    /// The members this pass of the plan covers: all of them, or one at a
+    /// time for the apart control.
+    members: Vec<BranchNode>,
+    /// Each member's ledger, read behind its closed gate before its capture.
+    ledgers: BTreeMap<String, LedgerResponse>,
+    /// Members whose ledger was unchanged when read again after the capture.
+    sealed: BTreeSet<String>,
+    /// Members whose guest service predates the ledger. Their cut is not
+    /// checked, and the snapshot carries no proof.
+    unchecked: BTreeSet<String>,
+    timing: BTreeMap<String, u64>,
+    started: Instant,
 }
 
 enum Evidence {
@@ -32,6 +46,22 @@ enum Evidence {
     Maps(u32, u32, u32),
     Capacity(u32, Option<Session>),
     Point(String),
+    Ledger(Box<LedgerResponse>),
+    NoLedger,
+    Sealed,
+}
+
+/// Virtax refuses guest calls while it holds a machine paused for a capture.
+fn held_by_capture(err: &anyhow::Error) -> bool {
+    err.chain().any(|e| {
+        matches!(
+            e.downcast_ref::<virtax::Error>(),
+            Some(virtax::Error::Conflict(virtax::Conflict::WrongPhase {
+                phase: Phase::Paused,
+                ..
+            }))
+        )
+    })
 }
 
 async fn phase(client: &Client, id: &MachineId, expected: Phase) -> Result<()> {
@@ -87,10 +117,49 @@ async fn resume(client: &Client, id: &MachineId, name: &str) -> Result<()> {
 }
 
 impl Cut<'_> {
+    async fn ready_point(
+        &self,
+        client: &Client,
+        id: &MachineId,
+        n: &BranchNode,
+        expected: Phase,
+    ) -> Result<()> {
+        let pid = PointId::from(
+            self.points
+                .get(&n.name)
+                .context("missing captured Point")?
+                .point_id
+                .as_str(),
+        );
+        let point = client.point(&pid).ready().await?;
+        ensure!(
+            point.id == pid
+                && point.of == *id
+                && point.state == PointState::Ready
+                && point.doubtful.is_none()
+                && point.disk("boot").is_some(),
+            "Point {pid} not usable: {:?}",
+            point.state
+        );
+        phase(client, id, expected).await
+    }
+
     async fn participant(&self, client: &Client, step: Step, n: &BranchNode) -> Result<Evidence> {
         #[cfg(feature = "fault-injection")]
         crate::faults::at(step.name(), &n.name, "before").await?;
-        let evidence = self.rpc(client, step, n).await?;
+        let at = Instant::now();
+        let evidence = self.rpc(client, step, n).await;
+        if std::env::var_os("MULTIVERSE_TRACE").is_some() {
+            eprintln!(
+                "[trace] {:>8} ms {:<12} {:<10} {} ms{}",
+                self.started.elapsed().as_millis(),
+                step.name(),
+                n.name,
+                at.elapsed().as_millis(),
+                if evidence.is_err() { " error" } else { "" }
+            );
+        }
+        let evidence = evidence?;
         #[cfg(feature = "fault-injection")]
         crate::faults::at(step.name(), &n.name, "after").await?;
         Ok(evidence)
@@ -149,12 +218,18 @@ impl Cut<'_> {
                         && st.tracked_listeners <= st.listener_capacity,
                     "guest epoch, lease, address or seeded map count mismatch"
                 );
+                // The gate is closed, so this is the ledger the Point will hold.
+                return match agent::get_ledger(client, &id, true).await {
+                    Ok(ledger) => Ok(Evidence::Ledger(Box::new(ledger))),
+                    Err(err) if agent::lacks_rpc(&err) => Ok(Evidence::NoLedger),
+                    Err(err) => Err(err),
+                };
             }
             Step::Pause => {
                 unwrap_arrival(client.machine(&id).pause().wait().await?, &n.name)?;
             }
             Step::Paused => phase(client, &id, Phase::Paused).await?,
-            Step::Capture => {
+            Step::Capture | Step::LiveCapture => {
                 let point = client
                     .machine(&id)
                     .capture()
@@ -168,26 +243,46 @@ impl Cut<'_> {
                 );
                 return Ok(Evidence::Point(point.id.to_string()));
             }
-            Step::Ready => {
-                let pid = PointId::from(
-                    self.points
-                        .get(&n.name)
-                        .context("missing captured Point")?
-                        .point_id
-                        .as_str(),
-                );
-                let point = client.point(&pid).ready().await?;
-                ensure!(
-                    point.id == pid
-                        && point.of == id
-                        && point.state == PointState::Ready
-                        && point.doubtful.is_none()
-                        && point.disk("boot").is_some(),
-                    "Point {pid} not usable: {:?}",
-                    point.state
-                );
-                phase(client, &id, Phase::Paused).await?;
+            Step::Ready => self.ready_point(client, &id, n, Phase::Paused).await?,
+            Step::Taken => {
+                let before = self.ledgers.get(&n.name);
+                if !before.is_some_and(|b| b.resumes_seen) {
+                    // Without the kernel log only the pool can tell, and the
+                    // machine must be running again before its gate opens.
+                    let pid = PointId::from(
+                        self.points
+                            .get(&n.name)
+                            .context("missing captured Point")?
+                            .point_id
+                            .as_str(),
+                    );
+                    let point = client.point(&pid).ready().await?;
+                    ensure!(
+                        point.state == PointState::Ready && point.doubtful.is_none(),
+                        "Point {pid} not usable: {:?}",
+                        point.state
+                    );
+                    client.machine(&id).until(Phase::Running).await?;
+                    return Ok(Evidence::Done);
+                }
+                // The guest logs a resume right after the freeze. Its counter
+                // moving past the reading behind the gate is the guest's own
+                // word that the Point was taken. Virtax refuses guest calls
+                // while it holds the machine for the capture.
+                let before = before.context("missing ledger")?;
+                loop {
+                    match agent::get_ledger(client, &id, false).await {
+                        Ok(now) if now.resumes > before.resumes => break,
+                        Ok(_) => {}
+                        Err(err) if held_by_capture(&err) => {}
+                        Err(err) => return Err(err),
+                    }
+                    // Every poll is a call through the control plane, which
+                    // is also doing the captures.
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
             }
+            Step::Settle => self.ready_point(client, &id, n, Phase::Running).await?,
             Step::Resume => resume(client, &id, &n.name).await?,
             Step::Release => {
                 let ack = agent::unquiesce(client, &id, epoch).await?;
@@ -195,6 +290,20 @@ impl Cut<'_> {
                     ack.epoch == epoch && !ack.quiesced && !ack.expired,
                     "release was stale or lease expired"
                 );
+                // The guest read its ledger once more just before it opened
+                // the gate. Unchanged since Verify: nothing crossed the gate
+                // while the Point was taken.
+                if self.unchecked.contains(&n.name) {
+                    return Ok(Evidence::Done);
+                }
+                let before = self.ledgers.get(&n.name).context("missing ledger")?;
+                ensure!(
+                    ack.ledger_digest == before.digest,
+                    "ledger changed behind the closed gate ({} -> {})",
+                    before.digest,
+                    ack.ledger_digest
+                );
+                return Ok(Evidence::Sealed);
             }
             Step::Health => {
                 check_node(
@@ -211,10 +320,9 @@ impl Cut<'_> {
         Ok(Evidence::Done)
     }
 
-    async fn run(&mut self, engine: &MultiverseEngine, name: &str) -> Result<ClusterSnapshot> {
-        let started = Instant::now();
+    async fn run(&mut self, engine: &MultiverseEngine, plan: &'static [Step]) -> Result<()> {
         let mut timing = BTreeMap::new();
-        let mut controller = Coordinator::default();
+        let mut controller = Coordinator::new(plan);
         let mut barrier_start = None;
         let mut running_since = Instant::now();
         while let Some(step) = controller.current() {
@@ -231,7 +339,7 @@ impl Cut<'_> {
                     p.sessions.clone_from(&self.sessions);
                 }
                 p.phase = label.into();
-                p.uncertain = matches!(step, Step::Pause | Step::Capture);
+                p.uncertain = matches!(step, Step::Pause | Step::Capture | Step::LiveCapture);
             })?;
             let remaining = match barrier_start {
                 Some(t) if step != Step::Health => Duration::from_secs(48)
@@ -245,15 +353,15 @@ impl Cut<'_> {
             })?;
             let budget = remaining.min(Duration::from_millis(phase_ms));
             let results = join_all(
-                self.branch
-                    .nodes
-                    .values()
+                self.members
+                    .iter()
                     .map(|n| timeout(budget, self.participant(&engine.client, step, n))),
             )
             .await;
             let mut successful = Vec::new();
             let mut errors = Vec::new();
-            for (n, r) in self.branch.nodes.values().zip(results) {
+            let members = self.members.clone();
+            for (n, r) in members.iter().zip(results) {
                 let e = match r.context("RPC deadline exceeded").and_then(|r| r) {
                     Ok(e) => e,
                     Err(err) => {
@@ -284,10 +392,19 @@ impl Cut<'_> {
                             self.sessions.insert(n.name.clone(), session);
                         }
                     }
+                    Evidence::Ledger(ledger) => {
+                        self.ledgers.insert(n.name.clone(), *ledger);
+                    }
+                    Evidence::NoLedger => {
+                        self.unchecked.insert(n.name.clone());
+                    }
+                    Evidence::Sealed => {
+                        self.sealed.insert(n.name.clone());
+                    }
                     Evidence::Done => {}
                 }
             }
-            let complete = controller.complete(step, self.branch.nodes.len(), successful.len());
+            let complete = controller.complete(step, self.members.len(), successful.len());
             engine.store.journal(self.epoch, |p| {
                 p.completed.insert(label.into(), successful);
                 if complete {
@@ -295,7 +412,7 @@ impl Cut<'_> {
                 }
             })?;
             ensure!(complete, "{label} failed on {}", errors.join(", "));
-            timing.insert(label.into(), start.elapsed().as_millis() as u64);
+            timing.insert(label.to_string(), start.elapsed().as_millis() as u64);
             if step == Step::Release {
                 let blocked = barrier_start
                     .context("missing barrier timestamp")?
@@ -307,10 +424,37 @@ impl Cut<'_> {
                 timing.insert("barrier_window".into(), blocked.as_millis() as u64);
             }
         }
+        ensure!(controller.commit_allowed(), "incomplete checkpoint");
+        // Passes of the apart control add up; the barrier is the longest one.
+        for (k, v) in timing {
+            let slot = self.timing.entry(k.clone()).or_default();
+            *slot = if k == "barrier_window" {
+                (*slot).max(v)
+            } else {
+                *slot + v
+            };
+        }
+        Ok(())
+    }
+
+    async fn publish(&mut self, name: &str, mode: CaptureMode) -> Result<ClusterSnapshot> {
         ensure!(
-            controller.commit_allowed() && self.points.len() == self.spec.nodes.len(),
+            self.points.len() == self.spec.nodes.len(),
             "incomplete checkpoint"
         );
+        let proof = if self.unchecked.is_empty() {
+            Some(self.prove(name, mode)?)
+        } else {
+            eprintln!(
+                "[multiverse] WARNING: the guest service on {} predates the cut ledger; snapshot {name} is not checked",
+                self.unchecked
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            None
+        };
         #[cfg(feature = "fault-injection")]
         crate::faults::at("commit", &self.branch.name, "before").await?;
         Ok(ClusterSnapshot {
@@ -318,16 +462,51 @@ impl Cut<'_> {
             source_branch: self.branch.name.clone(),
             generation: self.branch.generation,
             created_at: Utc::now(),
-            cut_duration_ms: started.elapsed().as_millis() as u64,
+            cut_duration_ms: self.started.elapsed().as_millis() as u64,
+            cut: proof,
+            capture_mode: mode.name().into(),
             points: std::mem::take(&mut self.points),
             sessions: std::mem::take(&mut self.sessions),
             active_chaos: self.branch.active_chaos.clone(),
             epoch: self.epoch.into(),
-            phase_ms: timing,
+            phase_ms: std::mem::take(&mut self.timing),
             prefix_capacity: self.capacity,
             capture_depth: self.branch.capture_depth + 1,
             fs_sync_max_ms: self.fs_sync_max_ms,
         })
+    }
+
+    fn prove(&self, name: &str, mode: CaptureMode) -> Result<cut::CutProof> {
+        let nodes = self
+            .branch
+            .nodes
+            .values()
+            .map(|n| {
+                let l = self
+                    .ledgers
+                    .get(&n.name)
+                    .with_context(|| format!("missing ledger of {}", n.name))?;
+                Ok(NodeLedger {
+                    name: n.name.clone(),
+                    host: n.host_octet,
+                    digest: l.digest.clone(),
+                    errors: l.errors,
+                    entries: agent::ledger_entries(l),
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut proof = cut::check(mode.name(), &nodes);
+        proof.sealed = self.sealed.len() == self.points.len();
+        ensure!(proof.sealed, "a ledger was not sealed when its gate opened");
+        if mode != CaptureMode::Apart {
+            ensure!(
+                proof.consistent,
+                "refusing to publish {}: {}",
+                name,
+                proof.summary()
+            );
+        }
+        Ok(proof)
     }
 }
 
@@ -429,6 +608,7 @@ impl MultiverseEngine {
             );
             Ok((b, state.topology.clone()))
         })?;
+        let mode = self.capture;
         let mut cut = Cut {
             store: &self.store,
             sessions: BTreeMap::new(),
@@ -439,9 +619,29 @@ impl MultiverseEngine {
             seeds: BTreeMap::new(),
             capacity: u32::MAX,
             fs_sync_max_ms: 0,
+            members: parent.nodes.values().cloned().collect(),
+            ledgers: BTreeMap::new(),
+            sealed: BTreeSet::new(),
+            unchecked: BTreeSet::new(),
+            timing: BTreeMap::new(),
+            started: Instant::now(),
         };
         let result = async {
-            let snap = cut.run(self, &name).await?;
+            if mode == CaptureMode::Apart {
+                // One member at a time, each behind its own gate, with the
+                // others talking in between: the cut check must catch it.
+                let all = std::mem::take(&mut cut.members);
+                for (i, member) in all.into_iter().enumerate() {
+                    if i != 0 {
+                        tokio::time::sleep(self.apart_gap).await;
+                    }
+                    cut.members = vec![member];
+                    cut.run(self, mode.plan()).await?;
+                }
+            } else {
+                cut.run(self, mode.plan()).await?;
+            }
+            let snap = cut.publish(&name, mode).await?;
             if let Err(err) = verify.await {
                 // Discarding a point does not undo its capture on the parent.
                 self.store.update(|state| {

@@ -28,6 +28,20 @@ struct Cli {
     #[arg(long, global = true)]
     state: Option<PathBuf>,
 
+    /// How checkpoints capture members: paused (the default), running (never
+    /// paused, gates stay closed), or apart (one at a time: a negative control
+    /// for the cut check). Defaults to $MULTIVERSE_CAPTURE, else paused.
+    #[arg(long, global = true)]
+    capture: Option<multiverse_core::CaptureMode>,
+
+    /// Fork snapshots whose consistent-cut check failed
+    #[arg(long, global = true)]
+    allow_inconsistent_cut: bool,
+
+    /// Milliseconds between members for --capture apart
+    #[arg(long, global = true, default_value_t = 250)]
+    apart_gap_ms: u64,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -426,7 +440,13 @@ async fn main() -> Result<()> {
         .await;
     }
     let store = StateStore::new(cli.state.unwrap_or_else(StateStore::default_path));
-    let engine = MultiverseEngine::connect(store).await?;
+    let mut engine = MultiverseEngine::connect(store).await?;
+    if let Some(mode) = cli.capture {
+        engine.capture = mode;
+    }
+    engine.allow_inconsistent = cli.allow_inconsistent_cut;
+    engine.apart_gap = Duration::from_millis(cli.apart_gap_ms);
+    let engine = engine;
 
     match cli.command {
         Commands::Breakpoint(args) => breakpoint::run(&engine, args).await?,
@@ -470,6 +490,14 @@ async fn main() -> Result<()> {
             );
             for p in snap.points.values() {
                 println!("  - {:<10} point={}", p.node_name, p.point_id);
+            }
+            if let Some(proof) = &snap.cut {
+                println!(
+                    "  cut ({} capture, gate window {} ms): {}",
+                    snap.capture_mode,
+                    snap.phase_ms.get("barrier_window").copied().unwrap_or(0),
+                    proof.summary()
+                );
             }
         }
         Commands::Fork {

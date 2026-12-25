@@ -822,6 +822,7 @@ mod tests {
             hibernated_at: None,
             last_active_at: None,
             capture_depth: 0,
+            restored_cut: None,
             nodes: spec
                 .nodes
                 .iter()

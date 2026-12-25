@@ -270,11 +270,31 @@ impl Build<'_> {
                         .chain(n.command.iter().map(render))
                         .collect::<Vec<_>>(),
                     );
+                } else if self.spec.defaults.wait_for_network {
+                    // Virtax starts the OCI command alongside guest services.
+                    // Use the service's static binary even in shell-less images.
+                    req = req.command(vec![
+                        "/virtax/services/multiverse/bin/multiverse-guestd".to_owned(),
+                        "--wait-for-network".to_owned(),
+                        self.id.to_owned(),
+                    ]);
                 } else {
                     req = req.command(n.command.iter().map(render).collect::<Vec<_>>());
                 }
             }
-            if !n.args.is_empty() {
+            if self.spec.defaults.wait_for_network {
+                // Legacy guestd interprets its final argument as a socket path.
+                // An existing executable makes it refuse startup without
+                // replacing the service socket on a worker with a stale image.
+                let (program, args) = n.command.split_first().context("missing entrypoint")?;
+                req = req.args(
+                    args.iter()
+                        .chain(&n.args)
+                        .chain(std::iter::once(program))
+                        .map(render)
+                        .collect::<Vec<_>>(),
+                );
+            } else if !n.args.is_empty() {
                 req = req.args(n.args.iter().map(render).collect::<Vec<_>>());
             }
             for (key, value) in &n.env {
@@ -594,6 +614,20 @@ impl MultiverseEngine {
                 let network_ready_ms = Some(start.elapsed().as_millis() as u64);
                 self.store
                     .journal(&id, |p| p.phase = "application-readiness".into())?;
+                if snapshot.is_none() && state.topology.defaults.wait_for_network {
+                    // All nodes have passed check_node(false), including both
+                    // live TCX attachments. A fork resumes the existing process.
+                    settle(nodes.iter().map(|n| async {
+                        let machine: MachineId = n.machine_id.parse()?;
+                        self.client.machine(&machine).fs().write(
+                            format!("/run/multiverse-ready-{id}"),
+                            tokio_stream::once(vec![1u8]),
+                            Some(0o644),
+                            Some(Bytes::new(1)),
+                        ).await.with_context(|| format!("release {} at startup", n.name))?;
+                        Ok(())
+                    })).await?;
+                }
                 settle(nodes.iter().map(|n| {
                     check_node(
                         &self.client,

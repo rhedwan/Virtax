@@ -1,4 +1,5 @@
 mod bpf;
+mod launch;
 mod lease;
 mod netlink;
 mod proc_net;
@@ -696,8 +697,15 @@ impl Agent for MultiverseService {
     }
 }
 
+fn main() -> Result<()> {
+    if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--wait-for-network")) {
+        return launch::run(env::args_os().skip(2));
+    }
+    serve()
+}
+
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn serve() -> Result<()> {
     let socket_path = env::args()
         .skip(1)
         .next_back()

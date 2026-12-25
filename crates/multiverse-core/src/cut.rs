@@ -95,6 +95,9 @@ pub struct CutProof {
     pub consistent: bool,
     /// Connections whose two ends are both in the cut.
     pub connections: u32,
+    /// Mirrored connections where both hooks observed the same opening SYN.
+    #[serde(default)]
+    pub matched_syn: u32,
     /// Entries whose peer has none: closed on the peer, or never answered.
     pub one_sided: u32,
     /// Entries to addresses outside the branch, which no Point here can vouch for.
@@ -169,6 +172,12 @@ pub fn check(mode: &str, nodes: &[NodeLedger]) -> CutProof {
             };
             if (n.host, r.local_port) < (r.peer_host, r.remote_port) {
                 proof.connections += 1;
+                // incarnations_differ already excluded mismatched initial sequences.
+                if (r.flags & SYN_OUT != 0 && s.flags & SYN_IN != 0)
+                    || (s.flags & SYN_OUT != 0 && r.flags & SYN_IN != 0)
+                {
+                    proof.matched_syn += 1;
+                }
             }
             if r.flags & RCV != 0 {
                 if s.flags & SND == 0 || after(r.rcv_hi, s.snd_hi) {
@@ -272,6 +281,23 @@ mod tests {
         assert_eq!(proof.connections, 1);
         assert_eq!(proof.in_flight_bytes, 200);
         assert_eq!(proof.digests["a"], "d-a");
+    }
+
+    #[test]
+    fn opening_coverage_requires_matching_syn_on_both_ends() {
+        let mut client = side(11, 40000, 2380, 0, 0);
+        let mut server = side(10, 2380, 40000, 0, 0);
+        let proof = |a, b| check("paused", &[node("a", 10, vec![a]), node("b", 11, vec![b])]);
+        client.flags |= SYN_OUT;
+        client.syn_seq = 123;
+        assert_eq!(proof(client, server).matched_syn, 0);
+        server.flags |= SYN_IN;
+        server.syn_seq = 123;
+        assert_eq!(proof(client, server).matched_syn, 1);
+        server.syn_seq += 1;
+        let reused = proof(client, server);
+        assert_eq!(reused.matched_syn, 0);
+        assert!(!reused.consistent);
     }
 
     #[test]

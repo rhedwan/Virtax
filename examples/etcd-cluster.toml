@@ -4,6 +4,8 @@ name = "etcd-raft"
 cpus = 1
 memory_mib = 256
 guest_service = "multiverse"
+# etcd opens Raft streams immediately. Observe both ends from the first SYN.
+wait_for_network = true
 
 [[nodes]]
 name = "etcd-1"

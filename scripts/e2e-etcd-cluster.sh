@@ -55,6 +55,24 @@ echo "=== 3. COORDINATED CHECKPOINT + LIVE FORK INTO clean-fork & grey-fault ===
 "$MV" --state "$STATE" fork main --from-snapshot snap-quorum --name clean-fork
 "$MV" --state "$STATE" fork main --from-snapshot snap-quorum --name grey-fault
 
+# A healthy Raft quorum alone does not show that both hooks saw the
+# connections from the start. Reject an unchecked or partially observed cut.
+python3 - "$STATE" <<'PY'
+import json, sys
+with open(sys.argv[1]) as file:
+    state = json.load(file)
+cut = state["snapshots"]["snap-quorum"]["cut"]
+if not (cut and cut["sealed"] and cut["consistent"] and not cut["violations"]
+        and not cut["unverifiable"] and cut["matched_syn"] == cut["connections"] > 0
+        and set(cut["digests"]) == {"etcd-1", "etcd-2", "etcd-3"}):
+    sys.exit("FAIL: missing or incomplete etcd startup and cut proof")
+for name in ("clean-fork", "grey-fault"):
+    branch = state["branches"][name]
+    if branch["parent_snapshot"] != "snap-quorum" or branch["restored_cut"] is not True:
+        sys.exit(f"FAIL: {name} did not restore the verified checkpoint")
+print(f"Verified opening SYNs on both ends of {cut['connections']} connections and both restores")
+PY
+
 echo "=== 4. VERIFY INDEPENDENT QUORUM WRITES ON GEN-0 PEER URLS ACROSS BRANCHES ==="
 etcdctl_exec main etcd-1 put /multiverse/branch main-val
 etcdctl_exec clean-fork etcd-2 put /multiverse/branch fork-val

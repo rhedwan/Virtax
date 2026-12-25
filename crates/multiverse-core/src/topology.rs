@@ -21,6 +21,9 @@ pub struct TopologyDefaults {
     pub memory_mib: u64,
     #[serde(default = "default_guest_service")]
     pub guest_service: String,
+    /// Hold all explicit commands until every node's TCP ledger is attached.
+    #[serde(default)]
+    pub wait_for_network: bool,
 }
 
 impl Default for TopologyDefaults {
@@ -29,6 +32,7 @@ impl Default for TopologyDefaults {
             cpus: default_cpus(),
             memory_mib: default_memory_mib(),
             guest_service: default_guest_service(),
+            wait_for_network: false,
         }
     }
 }
@@ -86,6 +90,16 @@ impl TopologySpec {
         let mut seen_names = std::collections::HashSet::new();
         let mut seen_octets = std::collections::HashSet::new();
         for n in &self.nodes {
+            if self.defaults.wait_for_network
+                && (self.defaults.guest_service != "multiverse"
+                    || n.command.first().is_none_or(|arg| !arg.starts_with('/'))
+                    || n.image.starts_with("local:"))
+            {
+                bail!(
+                    "wait_for_network requires the multiverse guest service and an explicit absolute command in each OCI image ({})",
+                    n.name
+                );
+            }
             if n.name.trim().is_empty() || n.image.trim().is_empty() || self.node_cpus(n) == 0 {
                 bail!("invalid name, image or cpu count on node {}", n.name);
             }
@@ -150,6 +164,19 @@ impl TopologySpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn network_barrier_requires_an_explicit_entrypoint_on_all_nodes() {
+        let mut spec: TopologySpec =
+            toml::from_str(include_str!("../../../examples/etcd-cluster.toml")).unwrap();
+        assert!(spec.defaults.wait_for_network);
+        assert!(!TopologyDefaults::default().wait_for_network);
+        spec.validate().unwrap();
+        spec.nodes[1].command.clear();
+        assert!(spec.validate().is_err());
+        spec.defaults.wait_for_network = false;
+        spec.validate().unwrap();
+    }
+
     #[test]
     fn parse_all_shipped_topologies() {
         for (source, expected_nodes) in [

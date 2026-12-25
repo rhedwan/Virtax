@@ -38,6 +38,21 @@ attached its hooks at boot. Behind a closed gate, guestd forgets entries of
 connections it no longer has a socket for and that ended with a FIN each way
 or a reset.
 
+## Capturing the first packet
+
+The [etcd example](../examples/etcd-cluster.toml) sets `wait_for_network = true`
+under `[defaults]`. At cold boot, the CLI waits for every guest to confirm both
+network hooks are attached before it lets any etcd process start. A fork
+resumes those processes directly. Other topologies keep their usual startup
+order unless they opt in. Each node needs an OCI image, an absolute command
+and the `multiverse` guest service.
+
+Build the CLI from this revision and refresh any cached `multiverse-guestd:v0.4.0`
+image before using this option. Earlier builds under the same tag lack the
+launcher. In the snapshot proof, `matched_syn` counts connections for which
+both guests saw the same opening SYN. The etcd test requires this count to
+equal `connections` and verifies that both forks restored the sealed cut.
+
 ## Three readings of every ledger
 
 1. **Verify.** After every member has closed its gate, the coordinator reads

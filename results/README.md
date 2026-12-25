@@ -22,3 +22,16 @@ This directory stores raw logs and structured workload reports from a public Git
 | Post-run cleanup | [post-cleanup.log](gha-virtax-0.1.20-run-51658073713/post-cleanup.log) | `No machines.` and `No networks.` |
 
 Structured JSON and Markdown workload reports from `verify_workloads.py` and `e2e-breakpoints.py` live under [workloads/](gha-virtax-0.1.20-run-51658073713/workloads/).
+
+## Consistent cuts, migration rehearsal and eBPF overhead
+
+Run on the 2-vCPU, 7.8 GiB DigitalOcean test worker (nested KVM, Virtax `0.1.20`) with the guest service built from this branch, through `scripts/with-test-guest.sh`.
+
+| Suite | Raw results | Measured result |
+| --- | --- | --- |
+| `scripts/bench-cut.py` | [cut/bench.json](cut/bench.json), [cut/bench.log](cut/bench.log) | 48 captures of a six-machine streaming mesh: 38 published consistent cuts, all 38 forks carried on with 30 of 30 streams; 8 of 8 `apart` controls flagged with 30 violations each, and no stream in their forks delivered another record; 2 `running` captures aborted before publishing |
+| `scripts/test-networking.sh` | [regress/netns-tcx.log](regress/netns-tcx.log) | Ledger on real Linux TCP: gated cuts consistent across two translated address switches, one-side-at-a-time cut caught |
+| `scripts/e2e-migration.sh` | [migration/summary.json](migration/summary.json) | Plain `CREATE INDEX` on 3,000,000 rows held a fork write for 4,597 ms while production served it in 13 ms; `CONCURRENTLY` kept 47 fork writes under 228 ms |
+| `scripts/bench-net.sh` | [net/summary.json](net/summary.json) | Translated fork: p50 97 us (native 88 us), 8,114 Mbit/s (native 9,713); minimal user-space overlay: p50 116 us, 452 Mbit/s |
+| `scripts/e2e-postgres-replication.sh` | [regress/postgres-replication.log](regress/postgres-replication.log) | Passed with the ledger check on every snapshot; `snap-clean` checked the replication connection |
+| `scripts/e2e-etcd-cluster.sh` | [regress/etcd-cluster.log](regress/etcd-cluster.log) | Passed with the ledger check on every snapshot; `snap-quorum` checked 14 Raft connections |

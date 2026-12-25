@@ -4,7 +4,9 @@ Fork a running distributed system on [Virtax](https://virtax.dev) without breaki
 
 Multiverse copies a live multi-VM cluster onto a fresh private network. Open PostgreSQL, Valkey, `etcd`, and peer TCP connections stay alive without changes to the applications. You can mirror HTTP traffic, set live breakpoints, inject kernel faults, hibernate branches to zero RAM, bisect failures, and rewind broken states.
 
-[Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51658073713) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart).
+Every snapshot is checked, connection by connection, to be one instant of the cluster, and every fork proves it restored that instant before its network opens.
+
+[Demo](https://youtu.be/IkucMJwON88) · [Live CI](https://github.com/rhedwan/multiverse/actions/runs/51658073713) · [Problem](#why-live-cluster-forking-breaks-tcp) · [How it works](#how-it-works) · [Consistent cuts](#every-snapshot-is-checked-to-be-one-instant) · [Demos](#demos) · [Workflows](#branch-workflows) · [Results](#test-results) · [Quickstart](#quickstart) · [Built during the hackathon](#built-during-the-hackathon).
 
 Watch the [2-minute live demo](https://youtu.be/IkucMJwON88) on YouTube. You can also read [public GitHub Actions run 51658073713](https://github.com/rhedwan/multiverse/actions/runs/51658073713) running all seven suites on stock Virtax `0.1.20`.
 
@@ -30,6 +32,26 @@ Inside each guest, `multiverse-guestd` loads two Linux eBPF (in-kernel packet pr
 
 ![Guest eBPF TCP packet translation](docs/diagrams/tcp-preservation.png)
 
+### Every snapshot is checked to be one instant
+
+A cluster snapshot is one Virtax Point per machine. If machine B's Point holds bytes that machine A's Point has not sent yet, the fork starts in a state that never existed. The eBPF gate prevents that, and Multiverse also proves it for every snapshot, without an overlay and without changing the applications:
+
+- Both eBPF hooks keep a ledger of every TCP connection between members, in TCP sequence space: the highest byte and ACK each guest sent and received through `eth0`. A receiver can never hold more than its sender emitted. The coordinator checks that for every connection, both directions, data and ACKs, and refuses to publish a cut that breaks it ([`cut.rs`](crates/multiverse-core/src/cut.rs)).
+- Each guest reads its ledger again just before its gate opens. It must equal the reading the cut was checked with, so nothing crossed the gate while Virtax took the Point.
+- A fork reads the ledger its Point holds before its own gate first opens, and is refused unless the digest matches the checked cut.
+
+`--capture paused` (the default) pauses every member and resumes it once the pool holds its Point. `--capture running` never pauses a member: gates stay closed while Virtax freezes each machine, and each guest's own kernel log (`virtax_guest: resumed N`) tells the coordinator when its Point was taken. `--capture apart` captures members one after another with traffic in between, as a negative control. See [docs/consistent-cuts.md](docs/consistent-cuts.md).
+
+[`bench-cut.py`](scripts/bench-cut.py) ran 48 captures of a live six-machine mesh in which every pair streams hash-chained records both ways over one TCP connection (15 connections, 30 streams). Each round forks the snapshot and checks that every stream in the fork kept its connection and its chain and kept delivering records:
+
+| Capture | Published | Cut check | Forks where all 30 streams carried on | Gate closed, median (max) |
+| --- | ---: | --- | ---: | ---: |
+| `paused` (default) | 24 of 24 | 24 consistent | 24 of 24 | 1,253 ms (2,893 ms) |
+| `running` | 14 of 16 | 14 consistent; 2 aborted when Virtax held machines past the 2 s gate budget | 14 of 14 | 1,140 ms (1,481 ms) |
+| `apart` (control) | 8 of 8, marked inconsistent | 8 inconsistent, 30 violations each | 0 of 8 (forked with `--allow-inconsistent-cut`): no stream delivered another record | 551 ms (1,641 ms) |
+
+All 46 forks restored exactly the ledger their cut was checked with. The kernel namespace test checks the same ledger on real Linux TCP across translated forks. Hardware, per-step timings and the raw rows are in [docs/consistent-cuts.md](docs/consistent-cuts.md#results).
+
 ## Demos
 
 Run any demo from the repository root on an idle Virtax test worker. Each script deletes its branches, snapshots, and networks after it finishes.
@@ -41,6 +63,9 @@ Run any demo from the repository root on an idle Virtax test worker. Each script
 - Coordinated hibernate and wake: Suspends a live PostgreSQL 16 branch to zero RAM, wakes it cleanly, and runs `multiverse park` (`./scripts/e2e-hibernate.sh`).
 - [Three-node key-value cluster](examples/kv-cluster.toml): Isolates the leader so it returns HTTP `503` while the other two nodes elect a new leader (`MV_KV_IMAGE=ghcr.io/rhedwan/multiverse-kv:v0.4.0 ./scripts/e2e-demo.sh`).
 - Live cluster breakpoints: Captures Valkey pending streams, an HTTP `500` response, PostgreSQL WAL lag, and an `etcd` leader election (`MV_DISPOSABLE_HOST=1 MV_WEBAPP_IMAGE=ghcr.io/rhedwan/multiverse-webapp:v0.4.0 python3 scripts/e2e-breakpoints.py --out breakpoints.json`).
+- [Six-node streaming mesh](examples/mesh-cluster.toml): Checks the cut of every snapshot and that all 30 hash-chained streams carry on in every fork, for each capture mode (`MV_DISPOSABLE_HOST=1 ./scripts/with-test-guest.sh python3 scripts/bench-cut.py --out cut.json`).
+- Migration rehearsal under live traffic: Runs `CREATE INDEX` and `CREATE INDEX CONCURRENTLY` on a 3-million-row table in two forks while the same requests go to production (`MV_DISPOSABLE_HOST=1 ./scripts/with-test-guest.sh ./scripts/e2e-migration.sh out/`).
+- eBPF overhead: Measures latency and throughput natively, over a user-space overlay, at Gen-0 and in a translated fork (`MV_DISPOSABLE_HOST=1 ./scripts/with-test-guest.sh ./scripts/bench-net.sh out/`).
 
 ![Postgres and Valkey branches during faults and rewind](docs/diagrams/postgres-valkey-fork.png)
 
@@ -61,6 +86,23 @@ multiverse --state "$state" shadow \
 ```
 
 If a shadow branch diverges, `--auto-snapshot-on-diff` freezes it as a Point for inspection. Pass `--ignore-json-fields` to skip volatile fields. If you want CI to stop on divergence, pass `--fail-on-diff`.
+
+### Rehearse a migration under live traffic
+
+`--during-cmd` runs a command on the shadow branch while the requests are mirrored, so a schema change meets the traffic it will meet in production. [`e2e-migration.sh`](scripts/e2e-migration.sh) adds an index to a 3,000,000-row `payments` table in two forks while 160 recorded payment writes and account lookups go to production and the fork:
+
+```bash
+multiverse --state "$state" shadow --primary main --fork-shadow index-plain \
+  --node webapp --port 8080 --requests requests.json --during-after 10 \
+  --during-cmd "db:psql -U app -d shop -c \"CREATE INDEX payments_account_idx ON public.payments (account)\""
+```
+
+| Migration in the fork | Ran for | Slowest fork write while it ran | Same write in production | Lookups afterwards (fork / production) |
+| --- | ---: | ---: | ---: | ---: |
+| `CREATE INDEX` | 5.0 s | 4,597 ms: the write waited for the SHARE lock | 13 ms | 9.9 ms / 218 ms |
+| `CREATE INDEX CONCURRENTLY` | 16.9 s | 228 ms over 47 writes, none over 1 s | 50 ms | 6.2 ms / 175 ms |
+
+Production answered every request with `200` in both runs and gained no index. The raw requests and timings are in [results/migration](results/migration/summary.json).
 
 ### Automated bisection and grey failures
 
@@ -120,6 +162,19 @@ Public [GitHub Actions run 51658073713](https://github.com/rhedwan/multiverse/ac
 
 Across three-branch runs (`2,304` to `2,688 MiB` allocated guest memory), worker `host_in_use` stayed flat at `2,533 MiB`. Hibernating a two-VM branch dropped worker `allocated` memory from `1,536 MiB` to `768 MiB`. On Linux kernel TCX namespace tests, native median round trips took 36.4 us and translated round trips took 34.5 us with zero TCP retransmissions.
 
+### eBPF translation overhead
+
+[`bench-net.sh`](scripts/bench-net.sh) measures 64-byte TCP request/response latency and one-way bulk throughput between two 1-vCPU machines on the 2-vCPU test worker, one configuration at a time. The translated row reuses the connections opened at Gen-0, so eBPF rewrites both addresses of every packet in both directions (532,269 and 274,220 packets rewritten on the client during the run).
+
+| Path | p50 latency | p99 latency | Bulk throughput |
+| --- | ---: | ---: | ---: |
+| Virtax machines without the guest service | 88 µs | 299 µs | 9,713 Mbit/s |
+| Same machines over a minimal user-space TUN/UDP overlay | 116 µs (1.32×) | 338 µs | 452 Mbit/s (0.05×) |
+| Multiverse Gen-0, eBPF attached, nothing rewritten | 102 µs (1.16×) | 340 µs | 8,469 Mbit/s (0.87×) |
+| Multiverse fork, every packet rewritten | 97 µs (1.10×) | 310 µs | 8,114 Mbit/s (0.84×) |
+
+The overlay is the cheapest kind that overlay-based forking needs: whole IP packets in UDP, with no per-packet bookkeeping. It loses TCP segmentation offload, which the in-kernel rewrite keeps. Raw cycles are in [results/net](results/net/summary.json).
+
 ### Baseline latency and reliability
 
 An earlier benchmark ran on a 2-vCPU, 7,936 MiB Linux KVM worker under Virtax `0.1.17`. The key-value leader uses a lease (a time limit on leadership). On two vCPUs, three parallel restores passed 2/5 runs at the default 2,200 ms lease. With a 6,000 ms lease, all 25 matrix runs passed. All 5/5 key-value demos, 5/5 Postgres and Valkey demos, and 32/32 crash-recovery runs passed too. Times are in milliseconds.
@@ -133,7 +188,7 @@ An earlier benchmark ran on a 2-vCPU, 7,936 MiB Linux KVM worker under Virtax `0
 | Full checkpoint | 65 | 1,317 | 1,883 | 1,921.5 | 2,944 |
 | Gate closed to release | 65 | 530 | 833 | 856.3 | 1,698 |
 
-Median ICMP round trips took 0.704 ms without translation (25 windows). With translation, they took 0.720 ms with zero packet loss (55 windows). The workspace passes 86 Rust unit tests, 11 Python tests, and Clippy with warnings as errors. Linux kernel TCX namespace tests also pass with zero TCP retransmissions.
+Median ICMP round trips took 0.704 ms without translation (25 windows). With translation, they took 0.720 ms with zero packet loss (55 windows). The workspace passes 101 Rust unit tests, 11 Python tests, and Clippy with warnings as errors. Linux kernel TCX namespace tests also pass with zero TCP retransmissions.
 
 ### Upstream Virtax bug report
 
@@ -155,7 +210,7 @@ command = ["/bin/multiverse-guestd"]
 hooks = ["before-capture", "after-start-from-point", "after-wake"]
 ```
 
-On Linux x86-64, install the prebuilt static CLI from the [v0.4.0 release](https://github.com/rhedwan/multiverse/releases/tag/v0.4.0), or build from source with stable Rust and `protoc`.
+On Linux x86-64, install the prebuilt static CLI from the [v0.4.0 release](https://github.com/rhedwan/multiverse/releases/tag/v0.4.0), or build from source with stable Rust and `protoc`. The release binary predates the [cut check](#every-snapshot-is-checked-to-be-one-instant) and its `--capture` modes. Build the CLI from source to use them.
 
 ```bash
 curl -fsSL https://github.com/rhedwan/multiverse/releases/download/v0.4.0/multiverse-v0.4.0-linux-x86_64.tar.gz \
@@ -205,4 +260,14 @@ multiverse --state "$state" status main
 multiverse --state "$state" destroy --all
 ```
 
-Multiverse is a Rust project for the Virtax Holiday Hackathon.
+## Built during the hackathon
+
+Multiverse is an entry in the [Virtax Holiday Hackathon](https://virtax.dev/hackathon), which runs from 21 December 2026 to 2 January 2027. Everything in this repository was written during the hackathon, starting with the first commit on 22 December 2026. It runs on stock Virtax releases and changes nothing in Virtax. Third-party code is used only as dependencies under their own licenses: the Rust crates in `Cargo.lock`, the Linux and libbpf headers, and asciinema-player on the [terminal replay page](docs/site/index.html).
+
+| Date | What was added |
+| --- | --- |
+| 22 December | The guest eBPF programs that rewrite member addresses in forks, the RST shield and the fault injector. The `multiverse-guestd` guest service. The coordinator with gated checkpoints, epoch leases and journaled recovery. The CLI, the `multiverse top` dashboard and the benchmark suite. The key-value and Postgres/Valkey demos, Linux CI and the kernel namespace tests. |
+| 24 December | Grey failures (per port, after N packets, flapping links and TCP resets), `shadow` traffic mirroring and `bisect`. The PostgreSQL replication, `etcd` and shadow suites. Coordinated hibernate, wake and `park`. Live cluster breakpoints. The public CI workflow on stock Virtax, and the upstream report [boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027). |
+| 25 December | The per-connection TCP ledger that [checks every snapshot](#every-snapshot-is-checked-to-be-one-instant), with the `paused`, `running` and `apart` capture modes, and the six-machine mesh benchmark. [Migration rehearsal](#rehearse-a-migration-under-live-traffic) with `shadow --during-cmd`. The [eBPF overhead benchmark](#ebpf-translation-overhead). |
+
+The [commit history](https://github.com/rhedwan/multiverse/commits/main) has the details.

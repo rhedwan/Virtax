@@ -194,14 +194,12 @@ Median ICMP round trips took 0.704 ms without translation (25 windows). With tra
 
 Live testing on Virtax `0.1.20` uncovered six upstream bugs. Virtax maintainers reproduced all three parts of `#2027` and merged the shrink and restore fix in [boxd-sh/virtax#2040](https://github.com/boxd-sh/virtax/pull/2040) for Virtax `0.1.21`. That issue stays open for the cluster-rules update to `worker.memoryGiven` and point sizing.
 
-| Issue | Area | Finding |
-| --- | --- | --- |
-| [boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027) | Memory resize | `vx machine resize` returns zero before `virtio_mem` unplugs pages. Host memory stays up to 7x over reported size and forked machines stop (partially fixed in [#2040](https://github.com/boxd-sh/virtax/pull/2040)). |
-| [boxd-sh/virtax#2088](https://github.com/boxd-sh/virtax/issues/2088) | Point disks | `vx machine create --point` accepts smaller or unrelated disks. Guests hit silent data corruption, root ext4 errors, and a 200 ms `virtio_blk` shrink loop. |
-| [boxd-sh/virtax#2089](https://github.com/boxd-sh/virtax/issues/2089) | Secret points | `vx secret remove` and `vx secret store remove` ignore points. Forked machines drop environment secrets or read stale pre-rotation secret files. |
-| [boxd-sh/virtax#2090](https://github.com/boxd-sh/virtax/issues/2090) | Secret revocation | `vx machine env` reports zero secret files. Removed secret files stay readable inside the running machine until stop and start. |
-| [boxd-sh/virtax#2091](https://github.com/boxd-sh/virtax/issues/2091) | SSH gateway | `vx gateway allow --from` blocks new SSH connections. Active sessions from blocked addresses keep running. |
-| [boxd-sh/virtax#2092](https://github.com/boxd-sh/virtax/issues/2092) | Egress DNS | `vx machine egress --rule "deny 0.0.0.0/0"` blocks outbound IPv4 traffic. The gateway resolver at `10.64.0.1:53` still forwards external UDP and TCP DNS queries. |
+1. Memory resize ([boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027)): `vx machine resize` returns zero before `virtio_mem` unplugs pages. Host memory stays up to 7x over reported size and forked machines stop (partially fixed in [#2040](https://github.com/boxd-sh/virtax/pull/2040)).
+2. Point disks ([boxd-sh/virtax#2088](https://github.com/boxd-sh/virtax/issues/2088)): `vx machine create --point` accepts smaller or unrelated disks. Guests hit silent data corruption, root ext4 errors, and a 200 ms `virtio_blk` shrink loop.
+3. Secret points ([boxd-sh/virtax#2089](https://github.com/boxd-sh/virtax/issues/2089)): `vx secret remove` and `vx secret store remove` ignore points. Forked machines drop environment secrets or read stale pre-rotation secret files.
+4. Secret revocation ([boxd-sh/virtax#2090](https://github.com/boxd-sh/virtax/issues/2090)): `vx machine env` reports zero secret files. Removed secret files stay readable inside the running machine until stop and start.
+5. SSH gateway ([boxd-sh/virtax#2091](https://github.com/boxd-sh/virtax/issues/2091)): `vx gateway allow --from` blocks new SSH connections. Active sessions from blocked addresses keep running.
+6. Egress DNS ([boxd-sh/virtax#2092](https://github.com/boxd-sh/virtax/issues/2092)): `vx machine egress --rule "deny 0.0.0.0/0"` blocks outbound IPv4 traffic. The gateway resolver at `10.64.0.1:53` still forwards external UDP and TCP DNS queries.
 
 ## Quickstart
 

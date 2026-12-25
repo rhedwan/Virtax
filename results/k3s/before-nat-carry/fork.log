@@ -1,0 +1,6 @@
+Forking 'main' -> [k3s-fork] (1 parallel cluster)...
+Fork complete in 7912 ms (checkpoint: 5609 ms | snapshot: cut-main-c62b6b21fe7e60d0dd6d05aabf395e44)
+  * k3s-fork     gen=1 subnet=10.64.2.0/24   wake=2297 ms | db=10.64.2.20 k3s-agent-1=10.64.2.11 k3s-agent-2=10.64.2.12 k3s-server=10.64.2.10
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=5498 MiB | put_away=0 MiB | total=15986 MiB

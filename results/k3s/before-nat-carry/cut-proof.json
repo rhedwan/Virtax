@@ -1,0 +1,17 @@
+{
+ "mode": "paused",
+ "consistent": true,
+ "connections": 14,
+ "one_sided": 0,
+ "external": 0,
+ "in_flight_bytes": 0,
+ "violations": [],
+ "unverifiable": [],
+ "digests": {
+  "db": "942d6be24dbf3293aa91df25ed7520e5bf8abb3c503475ed87a40d882814bccf",
+  "k3s-agent-1": "ce8517757d1e2d3fc40597de953cbd92944ae3cd42775f4abde2bab56ae6aa8f",
+  "k3s-agent-2": "323fa6e28b0bda5a3ad89e5867eafa71ee3f9c2c57302544431b31263de065ac",
+  "k3s-server": "068542ba5d64ade69cc241e205cb5488661c09896e2f94a905662115b6e3c7c1"
+ },
+ "sealed": true
+}

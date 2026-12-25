@@ -1,0 +1,236 @@
+{
+  "virtax": "0.1.21",
+  "virtax_revision": "defc4b89c7bf02fb8206424f1e828d8444fabe9f",
+  "date_utc": "2026-12-25",
+  "source_revision": "7e0e561062a3d3783f3fead69bbb83de78e49a18",
+  "worker": {
+    "vcpu": 8,
+    "memory_gib": 16,
+    "nested_kvm": true
+  },
+  "guest_manifest": "sha256:aa249b289bf3875f55ac4023b90b46578b4149ca25935bcbb19437a81baff98d",
+  "binary_sha256": {
+    "multiverse": "e6ff17d94ecfaba61d7c97c7c5b436ba477aa2010d3b94acedfc8f378385d609",
+    "multiverse-guestd": "85fc38de4bce41e3ccafb2a904199a40714be53b65a9cb212974bbe4da93b16a"
+  },
+  "tests": {
+    "rust": 110,
+    "python": 21,
+    "privileged_network_namespace": true
+  },
+  "inventory_after_each_suite": {
+    "machines": 0,
+    "networks": 0,
+    "points": 0,
+    "disks": 0
+  },
+  "suites": {
+    "etcd": {
+      "start_utc": "16:20:27",
+      "end_utc": "16:21:56",
+      "verdict": "PASS",
+      "matched_syn": 16,
+      "minimal_faults": [
+        "f2-raft-2380-peer-a",
+        "f3-raft-2380-peer-b"
+      ]
+    },
+    "breakpoints": {
+      "start_utc": "16:21:56",
+      "end_utc": "16:23:23",
+      "verdict": "PASS",
+      "matched": {
+        "before-ack": 1,
+        "first-500": 500,
+        "replication-lag": 164360,
+        "leader-elected": 3
+      }
+    },
+    "postgres-replication": {
+      "start_utc": "16:23:23",
+      "end_utc": "16:23:56",
+      "verdict": "PASS",
+      "walsender_pid": 81
+    },
+    "hibernate": {
+      "start_utc": "16:23:56",
+      "end_utc": "16:24:29",
+      "verdict": "PASS",
+      "walsender_pid": 80
+    },
+    "shadow": {
+      "start_utc": "16:24:29",
+      "end_utc": "16:25:14",
+      "verdict": "PASS",
+      "timeline": "s1-healthy -> s2-corrupted"
+    },
+    "postgres-valkey": {
+      "start_utc": "16:25:14",
+      "end_utc": "16:26:08",
+      "verdict": "PASS",
+      "reconnect_checks": 34,
+      "max_new_reconnects": 0
+    },
+    "demo": {
+      "start_utc": "16:26:08",
+      "end_utc": "16:26:35",
+      "verdict": "PASS",
+      "reconnect_checks": 93,
+      "max_new_reconnects": 0
+    },
+    "cut": {
+      "start_utc": "16:26:35",
+      "end_utc": "16:27:32",
+      "verdict": "PASS",
+      "rounds": [
+        {
+          "mode": "paused",
+          "round": 1,
+          "connections": 15,
+          "consistent": true,
+          "violations": 0,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 30,
+          "fork_streams_total": 30
+        },
+        {
+          "mode": "running",
+          "round": 1,
+          "connections": 15,
+          "consistent": true,
+          "violations": 0,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 30,
+          "fork_streams_total": 30
+        },
+        {
+          "mode": "apart",
+          "round": 1,
+          "connections": 15,
+          "consistent": false,
+          "violations": 30,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 0,
+          "fork_streams_total": 30
+        },
+        {
+          "mode": "paused",
+          "round": 2,
+          "connections": 15,
+          "consistent": true,
+          "violations": 0,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 30,
+          "fork_streams_total": 30
+        },
+        {
+          "mode": "running",
+          "round": 2,
+          "connections": 15,
+          "consistent": true,
+          "violations": 0,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 30,
+          "fork_streams_total": 30
+        },
+        {
+          "mode": "apart",
+          "round": 2,
+          "connections": 15,
+          "consistent": false,
+          "violations": 30,
+          "sealed": true,
+          "restored_cut": true,
+          "parent_healthy": true,
+          "fork_streams_carried": 0,
+          "fork_streams_total": 30
+        }
+      ]
+    },
+    "migration": {
+      "start_utc": "16:27:32",
+      "end_utc": "16:29:08",
+      "verdict": "PASS",
+      "measurements": {
+        "plain": {
+          "migration_ms": 5210,
+          "writes_during_migration": 2,
+          "shadow_write_max_ms_during": 4866.6,
+          "primary_write_max_ms_during": 6.4,
+          "primary_failures_total": 0,
+          "shadow_failures_total": 0
+        },
+        "concurrent": {
+          "migration_ms": 19175,
+          "writes_during_migration": 50,
+          "shadow_write_max_ms_during": 99.8,
+          "primary_write_max_ms_during": 9.3,
+          "primary_failures_total": 0,
+          "shadow_failures_total": 0
+        }
+      }
+    },
+    "k3s": {
+      "start_utc": "16:29:08",
+      "end_utc": "16:33:07",
+      "verdict": "PASS",
+      "source": "k3s.json and timestamped final line",
+      "runner_note": "A separate log check expected an unprefixed PASS and returned 83. The suite exited zero. All 14 checks and cleanup were verified from the structured report.",
+      "checks": 14,
+      "fork_ms": 9421,
+      "checkpoint_ms": 6792,
+      "observed_s": 132,
+      "node_image_digest": "sha256:46fd2fb7fb1ed53bbb7c3c19363a0333cd6cef645ed5d729dca760d46245b649"
+    }
+  },
+  "fault_injection": {
+    "cli": "debug with fault-injection",
+    "guest": "same release binary",
+    "verdict": "PASS",
+    "cleanup": "PASS",
+    "checks": [
+      "error/capture/node-2/after",
+      "stall/pause/node-1/before",
+      "error/preflight/node-3/after",
+      "error/quiesce/node-1/before",
+      "error/quiesce/node-2/after",
+      "error/verify/node-3/after",
+      "error/pause/node-1/before,error/pause/node-3/before",
+      "error/ready/node-3/before",
+      "error/resume/node-1/before",
+      "error/release/node-2/before",
+      "error/health/node-3/before",
+      "error/commit/main/before",
+      "stall/capture/node-3/after",
+      "error/ready/node-2/after,error/cleanup/main/before",
+      "SIGKILL during snapshot",
+      "SIGTERM during fork",
+      "SIGINT during rewind",
+      "error/network/candidate/after",
+      "error/disk/node-1/after",
+      "error/machine/node-2/after",
+      "error/restore/node-3/after",
+      "error/ebpf/candidate/after",
+      "error/readiness/candidate/after",
+      "error/publish/candidate/after",
+      "error/readiness/main/after",
+      "parallel partial success",
+      "independent concurrent snapshots, forks, allocation and destruction",
+      "cycle 1",
+      "cycle 2",
+      "cycle 3",
+      "cycle 4",
+      "cycle 5"
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+Run mvfe372d4b0803, private recovery path /tmp/mvfe372d4b0803-cpxr8jin/state.json
+Booting cluster 'mvfe372d4b0803' (branch 'mvfe372d4b0803-0', 3 nodes) on Virtax...
+Cluster ready in 25400 ms | branch=mvfe372d4b0803-0 subnet=10.91.219.0/24 gen=0
+  - cache      ip=10.91.219.11  id=mch_02bd5f3d84e7b4cb5f68 dns=[cache,valkey,redis]
+  - db         ip=10.91.219.10  id=mch_e1eb30637090ecadd570 dns=[db,postgres]
+  - webapp     ip=10.91.219.12  id=mch_a2796e88e93d7e2f75fc dns=[webapp,app]
+boot start  mvfe372d4b0803-0
+boot  mvfe372d4b0803-0
+baseline start  mvfe372d4b0803-0
+baseline  mvfe372d4b0803-0
+Captured coordinated checkpoint 'mvfe372d4b0803-cut' from branch 'mvfe372d4b0803-0' in 2404 ms (3 VMs | fs_sync=3 ms | capture_depth=1/63):
+  - cache      point=pnt_0f3d35fb8b082a32b0af
+  - db         point=pnt_15a51430736fc4ef06d4
+  - webapp     point=pnt_dd6d3694d4e1f968ab4a
+  cut (paused capture, gate window 700 ms): consistent: 2 connections checked, 0 bytes in flight at the cut
+Forking 'mvfe372d4b0803-0' -> [mvfe372d4b0803-1, mvfe372d4b0803-2] (2 parallel clusters)...
+Fork complete in 1624 ms (checkpoint: 2404 ms | snapshot: mvfe372d4b0803-cut)
+  * mvfe372d4b0803-1 gen=1 subnet=10.91.220.0/24 wake=1557 ms | cache=10.91.220.11 db=10.91.220.10 webapp=10.91.220.12
+  * mvfe372d4b0803-2 gen=1 subnet=10.91.221.0/24 wake=1623 ms | cache=10.91.221.11 db=10.91.221.10 webapp=10.91.221.12
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=2688 MiB | host_in_use=3885 MiB | put_away=0 MiB | total=15986 MiB
+restore start  mvfe372d4b0803-0
+restore  mvfe372d4b0803-0
+restore start  mvfe372d4b0803-1
+restore  mvfe372d4b0803-1
+restore start  mvfe372d4b0803-2
+restore  mvfe372d4b0803-2
+isolated start  mvfe372d4b0803-0
+isolated  mvfe372d4b0803-0
+isolated start  mvfe372d4b0803-1
+isolated  mvfe372d4b0803-1
+isolated start  mvfe372d4b0803-2
+isolated  mvfe372d4b0803-2
+Injected symmetric partition in 'mvfe372d4b0803-2': webapp <-> cache
+cache partition  mvfe372d4b0803-2
+unaffected start  mvfe372d4b0803-0
+unaffected  mvfe372d4b0803-0
+unaffected start  mvfe372d4b0803-1
+unaffected  mvfe372d4b0803-1
+Cleared all eBPF + netem chaos faults on branch 'mvfe372d4b0803-2'
+cache healed start  mvfe372d4b0803-2
+cache healed  mvfe372d4b0803-2
+pre-migration start  mvfe372d4b0803-1
+pre-migration  mvfe372d4b0803-1
+undefined table  mvfe372d4b0803-1
+migration unaffected start  mvfe372d4b0803-0
+migration unaffected  mvfe372d4b0803-0
+migration unaffected start  mvfe372d4b0803-2
+migration unaffected  mvfe372d4b0803-2
+Rewinding branch 'mvfe372d4b0803-1' back to snapshot 'mvfe372d4b0803-cut'...
+Rewound 'mvfe372d4b0803-1' in 1929 ms -> subnet=10.91.222.0/24 gen=1
+rewound start  mvfe372d4b0803-1
+rewound  mvfe372d4b0803-1
+new write start  mvfe372d4b0803-1
+new write  mvfe372d4b0803-1
+rewind unaffected start  mvfe372d4b0803-0
+rewind unaffected  mvfe372d4b0803-0
+rewind unaffected start  mvfe372d4b0803-2
+rewind unaffected  mvfe372d4b0803-2
+Destroyed all Multiverse branches, snapshots, and networks.
+Evidence /root/kiro-k3s/benchmarks/results/mvfe372d4b0803
+PASS webapp session continuity, isolation, chaos, healing and rewind

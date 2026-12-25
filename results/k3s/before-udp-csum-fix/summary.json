@@ -1,0 +1,775 @@
+{
+ "image": "ttl.sh/mv-k3s-ccb4b685c9b2:24h",
+ "checks": [
+  {
+   "check": "fork: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:47Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:41Z"
+    }
+   }
+  },
+  {
+   "check": "fork: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "fork: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+     "restarts": "0",
+     "ip": "10.42.1.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-r6cc2": {
+     "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rvd9f": {
+     "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "fork: checkout PostgreSQL and Valkey sessions unchanged",
+   "ok": false,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   }
+  },
+  {
+   "check": "fork: no new K3s reconnect lines",
+   "ok": true,
+   "observed": {
+    "k3s-server": 0,
+    "k3s-agent-1": 0,
+    "k3s-agent-2": 0
+   }
+  },
+  {
+   "check": "parent: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:47Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:41Z"
+    }
+   }
+  },
+  {
+   "check": "parent: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "parent: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+     "restarts": "0",
+     "ip": "10.42.1.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-r6cc2": {
+     "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rvd9f": {
+     "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "parent: checkout PostgreSQL and Valkey sessions unchanged",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "check": "parent: no new K3s reconnect lines",
+   "ok": true,
+   "observed": {
+    "k3s-server": 0,
+    "k3s-agent-1": 0,
+    "k3s-agent-2": 0
+   }
+  },
+  {
+   "check": "control: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:47Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T13:30:41Z"
+    }
+   }
+  },
+  {
+   "check": "control: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "control: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+     "restarts": "0",
+     "ip": "10.42.1.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-r6cc2": {
+     "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rvd9f": {
+     "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "control: NAT'd PostgreSQL sessions reset without NAT carry-over",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   }
+  }
+ ],
+ "boot_s": 60.8,
+ "baseline": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:47Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:41Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+    "restarts": "0",
+    "ip": "10.42.1.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-r6cc2": {
+    "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rvd9f": {
+    "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "pg_backend_pid": 75,
+    "pg_reconnects": 0,
+    "valkey_client_id": 4,
+    "valkey_reconnects": 0,
+    "tcp_reconnects": 0
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "pg_backend_pid": 76,
+    "pg_reconnects": 0,
+    "valkey_client_id": 5,
+    "valkey_reconnects": 0,
+    "tcp_reconnects": 0
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798205479",
+   "50.60"
+  ]
+ },
+ "fork": {
+  "branch": "k3s-fork",
+  "snapshot": "cut-main-3b09fe7def3c688c37bdffe842dd528e",
+  "wall_s": 7.8,
+  "fork_ms": 7763,
+  "checkpoint_ms": 5601,
+  "first_checkout_after_fork_s": 0.01,
+  "cut": {
+   "mode": "paused",
+   "consistent": true,
+   "connections": 13,
+   "one_sided": 47,
+   "in_flight_bytes": 0,
+   "violations": []
+  },
+  "nat": {
+   "db": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-1": {
+    "saved": 1,
+    "restored": 1,
+    "ct_flows": 18
+   },
+   "k3s-agent-2": {
+    "saved": 1,
+    "restored": 1,
+    "ct_flows": 19
+   },
+   "k3s-server": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 69
+   }
+  }
+ },
+ "samples": [
+  {
+   "t": 8,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 30,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 52,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 74,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 96,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 118,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  },
+  {
+   "t": 140,
+   "fork": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "error": "no answer"
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "error": "no answer"
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-sbcp6": {
+     "pg_backend_pid": 75,
+     "pg_reconnects": 0,
+     "valkey_client_id": 4,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    },
+    "default/checkout-b8ff5884c-xzpt9": {
+     "pg_backend_pid": 76,
+     "pg_reconnects": 0,
+     "valkey_client_id": 5,
+     "valkey_reconnects": 0,
+     "tcp_reconnects": 0
+    }
+   }
+  }
+ ],
+ "fork_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:47Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:41Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+    "restarts": "0",
+    "ip": "10.42.1.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-r6cc2": {
+    "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rvd9f": {
+    "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "error": "no answer"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "error": "no answer"
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798205626",
+   "192.34"
+  ]
+ },
+ "parent_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:47Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:41Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+    "restarts": "0",
+    "ip": "10.42.1.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-r6cc2": {
+    "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rvd9f": {
+    "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "pg_backend_pid": 75,
+    "pg_reconnects": 0,
+    "valkey_client_id": 4,
+    "valkey_reconnects": 0,
+    "tcp_reconnects": 0
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "pg_backend_pid": 76,
+    "pg_reconnects": 0,
+    "valkey_client_id": 5,
+    "valkey_reconnects": 0,
+    "tcp_reconnects": 0
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798205627",
+   "198.35"
+  ]
+ },
+ "control": {
+  "branch": "k3s-control",
+  "snapshot": "cut-main-0f120689e46e7a5e66887f002fbc77d3",
+  "wall_s": 4.9,
+  "fork_ms": 4859,
+  "checkpoint_ms": 2589,
+  "first_checkout_after_fork_s": 0.02,
+  "cut": {
+   "mode": "paused",
+   "consistent": true,
+   "connections": 13,
+   "one_sided": 0,
+   "in_flight_bytes": 0,
+   "violations": []
+  },
+  "nat": {
+   "db": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-1": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-2": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-server": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   }
+  }
+ },
+ "control_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:47Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T13:30:41Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "uid": "a7174698-234d-4f5c-929e-fa9787827d58",
+    "restarts": "0",
+    "ip": "10.42.1.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "uid": "76c3c81e-9d25-4d1c-ac81-c6064606450a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-r6cc2": {
+    "uid": "1243f319-4ccc-498e-aed6-b18d3f2230fd",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rvd9f": {
+    "uid": "65204d2e-e9ce-45e3-8146-8f084d1a70b0",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-sbcp6": {
+    "error": "no answer"
+   },
+   "default/checkout-b8ff5884c-xzpt9": {
+    "error": "no answer"
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798205654",
+   "222.74"
+  ]
+ },
+ "passed": false
+}

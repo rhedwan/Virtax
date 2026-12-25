@@ -1,0 +1,27 @@
+
+Branch 'k3s-fork' (gen=1 subnet=10.64.2.0/24 parent=main state=running captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  db capacity: prefixes 1/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+db         10.64.2.20     1      2      0/0              3630/6023/0        none           10.64.1.0/24
+  k3s-agent-1 capacity: prefixes 1/256 flows 80/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-agent-1 10.64.2.11     1      80     2631/1623        12183/7997/0       none           10.64.1.0/24
+  k3s-agent-2 capacity: prefixes 1/256 flows 24/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-agent-2 10.64.2.12     1      24     270/202          926/813/0          none           10.64.1.0/24
+  k3s-server capacity: prefixes 1/256 flows 17/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-server 10.64.2.10     1      17     23/15            5180/7086/0        none           10.64.1.0/24
+
+Branch 'main' (gen=0 subnet=10.64.1.0/24 parent=root state=running captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  db capacity: prefixes 0/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+db         10.64.1.20     0      2      0/0              3656/6077/0        none
+  k3s-agent-1 capacity: prefixes 0/256 flows 6/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-agent-1 10.64.1.11     0      6      0/0              14338/9438/0       none
+  k3s-agent-2 capacity: prefixes 0/256 flows 6/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-agent-2 10.64.1.12     0      6      0/0              781/709/0          none
+  k3s-server capacity: prefixes 0/256 flows 1/65536 listeners 0/4096 errors translation=0 parse=0 gated=false
+k3s-server 10.64.1.10     0      1      0/0              6491/9042/0        none
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=5498 MiB | put_away=0 MiB | total=15986 MiB

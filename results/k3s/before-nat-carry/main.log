@@ -1,0 +1,24 @@
+== branch main
+2026-12-25T13:06:34Z
+NAME          STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION    CONTAINER-RUNTIME
+k3s-agent-1   Ready    <none>          8m27s   v1.37.4+k3s1   10.64.1.11    <none>        K3s v1.37.4+k3s1   6.18.66 (amd64)   containerd://2.3.8-k3s1
+k3s-agent-2   Ready    <none>          8m23s   v1.37.4+k3s1   10.64.1.12    <none>        K3s v1.37.4+k3s1   6.18.66 (amd64)   containerd://2.3.8-k3s1
+k3s-server    Ready    control-plane   8m34s   v1.37.4+k3s1   10.64.1.10    <none>        K3s v1.37.4+k3s1   6.18.66 (amd64)   containerd://2.3.8-k3s1
+NAMESPACE     NAME                        READY   STATUS    RESTARTS   AGE     IP          NODE          NOMINATED NODE   READINESS GATES
+default       checkout-7945d79869-7dz8p   1/1     Running   0          8m27s   10.42.1.3   k3s-agent-1   <none>           <none>
+default       checkout-7945d79869-p5mx5   1/1     Running   0          8m26s   10.42.1.2   k3s-agent-1   <none>           <none>
+default       valkey-79dcf455c4-7fddr     1/1     Running   0          8m27s   10.42.0.3   k3s-server    <none>           <none>
+kube-system   coredns-b665f9f77-xxmhp     1/1     Running   0          8m27s   10.42.0.2   k3s-server    <none>           <none>
+NAME                        UID                                    RESTARTS
+checkout-7945d79869-7dz8p   c1a95690-26f9-4a6a-a8b2-a41109e76d7f   0
+checkout-7945d79869-p5mx5   eb3392aa-1dfb-4f77-87d2-d4ac786dfbf4   0
+valkey-79dcf455c4-7fddr     5b4ba1c1-d8b7-4374-813b-c7e484103e19   0
+coredns-b665f9f77-xxmhp     615790b1-cda2-40bf-a057-303dbe1dfd7d   0
+-- checkout /status from main k3s-agent-1
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"67b72cb8e57ff415d66048595452b24d","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":1946,"failed_ops":0,"links":{"cache":{"id":"cache-67b72cb8e57ff415d66048595452b24d-1","progress":977,"healthy":true,"socket":{"local_addr":"10.42.1.2:59418","peer_addr":"10.43.139.86:6379","inode":4752},"peer_instance":null},"db":{"id":"pg-67b72cb8e57ff415d66048595452b24d-1","progress":969,"healthy":true,"socket":{"local_addr":"10.42.1.2:59998","peer_addr":"10.64.1.20:5432","inode":4604},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":75,"pg_session":"pg-67b72cb8e57ff415d66048595452b24d-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.7744229999999996,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":969,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":7,"valkey_session":"cache-67b72cb8e57ff415d66048595452b24d-1","valkey_hits":1953,"valkey_marker":null,"valkey_rtt_ms":2.606609,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":977,"valkey_failures":0,"valkey_last_err":null}
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"41812c81300b15d980c549016c2c1aa9","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":3,"tcp_connects":3,"tcp_reconnects":1,"successful_ops":1945,"failed_ops":1,"links":{"cache":{"id":"cache-41812c81300b15d980c549016c2c1aa9-1","progress":977,"healthy":true,"socket":{"local_addr":"10.42.1.3:34104","peer_addr":"10.43.139.86:6379","inode":4761},"peer_instance":null},"db":{"id":"pg-41812c81300b15d980c549016c2c1aa9-2","progress":968,"healthy":true,"socket":{"local_addr":"10.42.1.3:44626","peer_addr":"10.64.1.20:5432","inode":4832},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":77,"pg_session":"pg-41812c81300b15d980c549016c2c1aa9-2","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.145744,"pg_attempts":2,"pg_connects":2,"pg_reconnects":1,"pg_queries":968,"pg_failures":1,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":8,"valkey_session":"cache-41812c81300b15d980c549016c2c1aa9-1","valkey_hits":1954,"valkey_marker":null,"valkey_rtt_ms":2.017221,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":977,"valkey_failures":0,"valkey_last_err":null}
+-- k3s-server reconnect-like lines in /var/log/k3s.log
+-- k3s-agent-1 reconnect-like lines in /var/log/k3s.log
+time="2026-12-25T12:57:51Z" level=error msg="Failed to validate connection to cluster at https://10.64.1.10:6443: failed to get CA certs: Get \"https://127.0.0.1:6444/cacerts\": read tcp 127.0.0.1:45376->127.0.0.1:6444: read: connection reset by peer"
+-- k3s-agent-2 reconnect-like lines in /var/log/k3s.log
+time="2026-12-25T12:57:51Z" level=error msg="Failed to validate connection to cluster at https://10.64.1.10:6443: failed to get CA certs: Get \"https://127.0.0.1:6444/cacerts\": read tcp 127.0.0.1:55524->127.0.0.1:6444: read: connection reset by peer"

@@ -1,0 +1,72 @@
+{
+  "virtax": "0.1.21",
+  "topology": "examples/etcd-cluster.toml",
+  "probe": "Cold start all three members, write a key, read it from each member, then take one paused checkpoint. Count mirrored entries and matching opening SYNs in the diagnostic ledgers before check.",
+  "without_startup_barrier": [
+    {
+      "round": 1,
+      "connections": 15,
+      "matched_syn": 10,
+      "one_sided": 1,
+      "checkpoint": "refused"
+    },
+    {
+      "round": 2,
+      "connections": 14,
+      "matched_syn": 3,
+      "one_sided": 1,
+      "checkpoint": "refused"
+    },
+    {
+      "round": 3,
+      "connections": 14,
+      "matched_syn": 14,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    }
+  ],
+  "with_startup_barrier": [
+    {
+      "round": 1,
+      "connections": 14,
+      "matched_syn": 14,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    },
+    {
+      "round": 2,
+      "connections": 16,
+      "matched_syn": 16,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    },
+    {
+      "round": 3,
+      "connections": 15,
+      "matched_syn": 15,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    },
+    {
+      "round": 4,
+      "connections": 14,
+      "matched_syn": 14,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    },
+    {
+      "round": 5,
+      "connections": 14,
+      "matched_syn": 14,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    },
+    {
+      "round": 6,
+      "connections": 14,
+      "matched_syn": 14,
+      "one_sided": 0,
+      "checkpoint": "consistent"
+    }
+  ]
+}

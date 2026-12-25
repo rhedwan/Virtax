@@ -1,0 +1,13 @@
+iptables: iptables v1.8.11 (nf_tables)
+eth0 mtu: 1450
+flannel.1 mtu: 1400
+conntrack entries: 205
+cgroup: cgroup2fs
+masquerade rules:
+  -A FLANNEL-POSTRTG -s 10.42.0.0/16 ! -d 224.0.0.0/4 -m comment --comment "flanneld masq" -j MASQUERADE --random-fully
+  -A FLANNEL-POSTRTG ! -s 10.42.0.0/16 -d 10.42.0.0/16 -m comment --comment "flanneld masq" -j MASQUERADE --random-fully
+  -A KUBE-EXT-SSH6ZAQUUX6Q7LZP -m comment --comment "masquerade traffic for default/checkout external destinations" -j KUBE-MARK-MASQ
+  -A KUBE-POSTROUTING -m comment --comment "kubernetes service traffic requiring SNAT" -j MASQUERADE --random-fully
+
+tcp4 rows: 73
+tcp6 rows with :6443 established: 18

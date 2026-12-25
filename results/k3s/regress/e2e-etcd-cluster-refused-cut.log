@@ -1,0 +1,17 @@
+=== 1. BOOT UNMODIFIED 3-NODE ETCD RAFT CLUSTER (quay.io/coreos/etcd:v3.5.17) ===
+Booting cluster 'etcd-raft' (branch 'main', 3 nodes) on Virtax...
+Cluster ready in 15543 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - etcd-1     ip=10.64.1.10    id=mch_e38c8e7f0e8fc492c8ba dns=[etcd-1,etcd]
+  - etcd-2     ip=10.64.1.11    id=mch_fdb931451da3aca02d50 dns=[etcd-2,etcd]
+  - etcd-3     ip=10.64.1.12    id=mch_87a0dc9849c39a32c3d9 dns=[etcd-3,etcd]
+=== 2. WRITE GEN-0 BASELINE KEY & VERIFY 3-NODE RAFT QUORUM ===
+OK
+  All 3 etcd nodes serving linearizable quorum reads (genesis=gen0-ok).
+=== 3. COORDINATED CHECKPOINT + LIVE FORK INTO clean-fork & grey-fault ===
+Error: cluster etcd-raft branch main checkpoint 8fd632f9d08d52593eabb0e2dc65288c
+
+Caused by:
+    refusing to publish snap-quorum: INCONSISTENT: 1 violations; first: etcd-1 port 58912 holds 1728492538 bytes from a connection that etcd-2 port 2380 had not sent
+
+=== CLEANUP (etcd-cluster) ===
+Destroyed all Multiverse branches, snapshots, and networks.

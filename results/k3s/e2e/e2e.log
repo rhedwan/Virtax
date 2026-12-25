@@ -1,0 +1,592 @@
+13:59:11 booting the K3s cluster
+$ multiverse up /tmp/mv-k3s-rkqewy0n/topology.toml --branch main
+Booting cluster 'k3s' (branch 'main', 4 nodes) on Virtax...
+Cluster ready in 71963 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - db         ip=10.64.1.20    id=mch_7a01a198678a04d36661 dns=[db,postgres]
+  - k3s-agent-1 ip=10.64.1.11    id=mch_9e9bb462f9b96a5d1a3d dns=[k3s-agent-1]
+  - k3s-agent-2 ip=10.64.1.12    id=mch_f96ff1f6e1c9564ee56b dns=[k3s-agent-2]
+  - k3s-server ip=10.64.1.10    id=mch_0937994c224561914047 dns=[k3s-server]
+
+14:00:23 cluster ready in 72 s
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":44,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":22,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":22,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.7500339999999999,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":22,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":47,"valkey_marker":null,"valkey_rtt_ms":1.828061,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":22,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":50,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":25,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":25,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.823443,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":25,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":46,"valkey_marker":null,"valkey_rtt_ms":1.784716,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":25,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207233 51.87
+
+14:00:33 baseline sessions {'default/checkout-b8ff5884c-nphwd': {'pg_backend_pid': 74, 'pg_reconnects': 0, 'valkey_client_id': 6, 'valkey_reconnects': 0, 'tcp_reconnects': 0}, 'default/checkout-b8ff5884c-vsnd4': {'pg_backend_pid': 73, 'pg_reconnects': 0, 'valkey_client_id': 4, 'valkey_reconnects': 0, 'tcp_reconnects': 0}}
+14:00:33 forking main -> k3s-fork
+$ multiverse fork main --name k3s-fork
+Forking 'main' -> [k3s-fork] (1 parallel cluster)...
+Fork complete in 6596 ms (checkpoint: 4537 ms | snapshot: cut-main-a7b320f8053c72b79550aea28044bcce)
+  * k3s-fork     gen=1 subnet=10.64.2.0/24   wake=2057 ms | db=10.64.2.20 k3s-agent-1=10.64.2.11 k3s-agent-2=10.64.2.12 k3s-server=10.64.2.10
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=5370 MiB | put_away=0 MiB | total=15986 MiB
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c wget -q -T 2 -O - http://127.0.0.1:30080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":51,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":26,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":25,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.9257600000000001,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":25,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":54,"valkey_marker":null,"valkey_rtt_ms":4.799417,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":26,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse status k3s-fork
+
+Branch 'k3s-fork' (gen=1 subnet=10.64.2.0/24 parent=main state=running captures=1/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  db capacity: prefixes 1/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=0
+db         10.64.2.20     1      2      18/25            184/289/0          none           10.64.1.0/24
+  k3s-agent-1 capacity: prefixes 1/256 flows 22/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=1 restored=1 ct_flows=19
+k3s-agent-1 10.64.2.11     1      22     36/24            854/762/0          none           10.64.1.0/24
+  k3s-agent-2 capacity: prefixes 1/256 flows 22/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=1 restored=1 ct_flows=19
+k3s-agent-2 10.64.2.12     1      22     37/23            809/735/0          none           10.64.1.0/24
+  k3s-server capacity: prefixes 1/256 flows 76/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=74
+k3s-server 10.64.2.10     1      76     29/4             1303/1364/0        none           10.64.1.0/24
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=5370 MiB | put_away=0 MiB | total=15986 MiB
+
+14:00:40 fork {'branch': 'k3s-fork', 'snapshot': 'cut-main-a7b320f8053c72b79550aea28044bcce', 'wall_s': 6.6, 'fork_ms': 6596, 'checkpoint_ms': 4537, 'first_checkout_after_fork_s': 0.03, 'cut': {'mode': 'paused', 'consistent': True, 'connections': 14, 'one_sided': 53, 'in_flight_bytes': 0, 'violations': []}, 'nat': {'db': {'saved': 0, 'restored': 0, 'ct_flows': 0}, 'k3s-agent-1': {'saved': 1, 'restored': 1, 'ct_flows': 19}, 'k3s-agent-2': {'saved': 1, 'restored': 1, 'ct_flows': 19}, 'k3s-server': {'saved': 0, 'restored': 0, 'ct_flows': 74}}}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":53,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":27,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":26,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.382876,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":26,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":56,"valkey_marker":null,"valkey_rtt_ms":2.349532,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":27,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":59,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":30,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":29,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.8921210000000002,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":29,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":57,"valkey_marker":null,"valkey_rtt_ms":3.103141,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":30,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207241 54.57
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":67,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":34,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":33,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.7908119999999998,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":33,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":71,"valkey_marker":null,"valkey_rtt_ms":3.57677,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":34,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":73,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":37,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":36,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.3589800000000003,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":36,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":70,"valkey_marker":null,"valkey_rtt_ms":2.627384,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":37,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207241 59.82
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":117,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":59,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":58,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.898925,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":58,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":120,"valkey_marker":null,"valkey_rtt_ms":2.86614,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":59,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":123,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":62,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":61,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.639214,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":61,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":121,"valkey_marker":null,"valkey_rtt_ms":2.126448,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":62,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207257 70.82
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":131,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":66,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":65,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.515249,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":65,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":135,"valkey_marker":null,"valkey_rtt_ms":3.794838,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":66,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":138,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":70,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":68,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":4.402208,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":68,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":136,"valkey_marker":null,"valkey_rtt_ms":4.005944,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":70,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207257 76.00
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":182,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":92,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":90,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.0304569999999997,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":90,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":186,"valkey_marker":null,"valkey_rtt_ms":4.389177,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":92,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":188,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":95,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":93,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.986001,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":93,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":187,"valkey_marker":null,"valkey_rtt_ms":2.349736,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":95,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207273 86.98
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":196,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":99,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":97,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.792544,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":97,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":201,"valkey_marker":null,"valkey_rtt_ms":2.410084,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":99,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":202,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":102,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":100,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.1162020000000004,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":100,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":200,"valkey_marker":null,"valkey_rtt_ms":3.212366,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":102,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207274 92.21
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":246,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":124,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":122,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.9152170000000002,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":122,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":250,"valkey_marker":null,"valkey_rtt_ms":2.8455619999999997,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":124,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":252,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":127,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":125,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":4.144376,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":125,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":251,"valkey_marker":null,"valkey_rtt_ms":2.1949389999999998,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":127,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207289 103.17
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":260,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":131,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":129,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.776397,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":129,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":265,"valkey_marker":null,"valkey_rtt_ms":2.092537,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":131,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":266,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":134,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":132,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.440197,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":132,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":264,"valkey_marker":null,"valkey_rtt_ms":2.609516,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":134,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207290 108.24
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":310,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":156,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":154,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.838331,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":154,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":314,"valkey_marker":null,"valkey_rtt_ms":3.529598,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":156,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":316,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":159,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":157,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.8579130000000001,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":157,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":315,"valkey_marker":null,"valkey_rtt_ms":3.6115209999999998,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":159,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207305 119.15
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":324,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":163,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":161,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.781612,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":161,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":329,"valkey_marker":null,"valkey_rtt_ms":2.983078,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":163,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":330,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":166,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":164,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.590839,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":164,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":328,"valkey_marker":null,"valkey_rtt_ms":1.8528959999999999,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":166,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207306 124.20
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":374,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":188,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":186,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.688527,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":186,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":378,"valkey_marker":null,"valkey_rtt_ms":2.5468539999999997,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":188,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":380,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":191,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":189,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.118275,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":189,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":379,"valkey_marker":null,"valkey_rtt_ms":6.255972,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":191,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207321 135.21
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":388,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":195,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":193,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.677679,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":193,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":393,"valkey_marker":null,"valkey_rtt_ms":3.434352,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":195,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":394,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":198,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":196,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.640676,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":196,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":392,"valkey_marker":null,"valkey_rtt_ms":2.732099,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":198,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207322 140.38
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":438,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":220,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":218,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.892445,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":218,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":442,"valkey_marker":null,"valkey_rtt_ms":2.023684,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":220,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":444,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":223,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":221,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.652522,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":221,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":443,"valkey_marker":null,"valkey_rtt_ms":2.673704,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":223,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207337 151.29
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":452,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":227,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":225,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.5259229999999997,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":225,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":457,"valkey_marker":null,"valkey_rtt_ms":5.07737,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":227,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":458,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":230,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":228,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":3.461016,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":228,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":456,"valkey_marker":null,"valkey_rtt_ms":4.2440430000000005,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":230,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207338 156.33
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":503,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":253,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":250,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.632549,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":250,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":508,"valkey_marker":null,"valkey_rtt_ms":1.336679,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":253,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":509,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":256,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":253,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.9968529999999998,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":253,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":509,"valkey_marker":null,"valkey_rtt_ms":2.10671,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":256,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207354 167.49
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":517,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":260,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":257,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.235088,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":257,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":523,"valkey_marker":null,"valkey_rtt_ms":5.468455,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":260,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":523,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":263,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":260,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":3.3124249999999997,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":260,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":522,"valkey_marker":null,"valkey_rtt_ms":6.066074,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":263,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207354 172.78
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":568,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":285,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":283,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.60602,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":283,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":572,"valkey_marker":null,"valkey_rtt_ms":2.395867,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":285,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":573,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":288,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":285,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.9645560000000002,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":285,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":573,"valkey_marker":null,"valkey_rtt_ms":3.255076,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":288,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-fork k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-fork k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207370 183.73
+
+$ multiverse exec main k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":581,"failed_ops":0,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":292,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-1","progress":289,"healthy":true,"socket":{"local_addr":"10.42.1.2:39820","peer_addr":"10.64.1.20:5432","inode":4340},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":74,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":2.311587,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":289,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":587,"valkey_marker":null,"valkey_rtt_ms":1.585726,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":292,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":2,"tcp_connects":2,"tcp_reconnects":0,"successful_ops":587,"failed_ops":0,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":295,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":292,"healthy":true,"socket":{"local_addr":"10.42.2.2:43854","peer_addr":"10.64.1.20:5432","inode":4289},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":73,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-1","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.6575900000000001,"pg_attempts":1,"pg_connects":1,"pg_reconnects":0,"pg_queries":292,"pg_failures":0,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":586,"valkey_marker":null,"valkey_rtt_ms":6.366172,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":295,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec main k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec main k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec main k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207370 188.79
+
+$ multiverse destroy --branch k3s-fork
+Destroyed branch 'k3s-fork'.
+
+$ multiverse destroy --snapshot cut-main-a7b320f8053c72b79550aea28044bcce
+Removed snapshot 'cut-main-a7b320f8053c72b79550aea28044bcce'.
+
+14:02:51 negative control: fork without NAT carry-over
+$ multiverse fork main --name k3s-control
+Forking 'main' -> [k3s-control] (1 parallel cluster)...
+Fork complete in 4956 ms (checkpoint: 2662 ms | snapshot: cut-main-9a46d6bc8aa9138aba82adc325b46087)
+  * k3s-control  gen=1 subnet=10.64.3.0/24   wake=2292 ms | db=10.64.3.20 k3s-agent-1=10.64.3.11 k3s-agent-2=10.64.3.12 k3s-server=10.64.3.10
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=6689 MiB | put_away=0 MiB | total=15986 MiB
+
+$ multiverse exec k3s-control k3s-agent-1 -- /bin/sh -c wget -q -T 2 -O - http://127.0.0.1:30080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":3,"tcp_connects":3,"tcp_reconnects":1,"successful_ops":594,"failed_ops":1,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":300,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-2","progress":294,"healthy":true,"socket":{"local_addr":"10.42.2.2:44638","peer_addr":"10.64.1.20:5432","inode":9910},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":91,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-2","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":11.886778000000001,"pg_attempts":2,"pg_connects":2,"pg_reconnects":1,"pg_queries":294,"pg_failures":1,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":597,"valkey_marker":null,"valkey_rtt_ms":1.9943959999999998,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":300,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse status k3s-control
+
+Branch 'k3s-control' (gen=1 subnet=10.64.3.0/24 parent=main state=running captures=2/63 chaos=[])
+------------------------------------------------------------------------------------------------------
+NODE       IP             GEN    FLOWS  EBPF RW(tx/rx)   PKTS(tx/rx/drop)   NETEM          ANCESTRAL
+  db capacity: prefixes 1/256 flows 2/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=0
+db         10.64.3.20     1      2      0/0              1800/2966/0        none           10.64.1.0/24
+  k3s-agent-1 capacity: prefixes 1/256 flows 10/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=0
+k3s-agent-1 10.64.3.11     1      10     44/19            4002/2812/0        none           10.64.1.0/24
+  k3s-agent-2 capacity: prefixes 1/256 flows 10/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=0
+k3s-agent-2 10.64.3.12     1      10     44/19            3951/2782/0        none           10.64.1.0/24
+  k3s-server capacity: prefixes 1/256 flows 16/65536 listeners 0/4096 errors translation=0 parse=0 gated=false nat saved=0 restored=0 ct_flows=0
+k3s-server 10.64.3.10     1      16     44/11            3794/4987/0        none           10.64.1.0/24
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=7936 MiB | host_in_use=6689 MiB | put_away=0 MiB | total=15986 MiB
+
+$ multiverse exec k3s-control k3s-server -- /bin/sh -c kubectl get nodes -o jsonpath='{range .items[*]}N|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}';kubectl get pods -A -o jsonpath='{range .items[*]}P|{.metadata.namespace}/{.metadata.name}|{.metadata.uid}|{.status.containerStatuses[0].restartCount}|{.status.podIP}|{.spec.nodeName}|{.metadata.labels.app}{"\n"}{end}'
+N|k3s-agent-1|True|2026-12-25T14:00:02Z
+N|k3s-agent-2|True|2026-12-25T14:00:02Z
+N|k3s-server|True|2026-12-25T13:59:53Z
+P|default/checkout-b8ff5884c-nphwd|4118e927-8a5f-4dd7-a771-28b6e3ce73a5|0|10.42.1.2|k3s-agent-2|checkout
+P|default/checkout-b8ff5884c-vsnd4|d22f6cf8-baba-497f-bc00-39539f9312d6|0|10.42.2.2|k3s-agent-1|checkout
+P|default/valkey-79dcf455c4-qp6mw|a9ce8abf-9e97-456d-8e36-cf013f58d5fa|0|10.42.0.3|k3s-server|valkey
+P|kube-system/coredns-b665f9f77-7ksnt|0b3492ae-9e4e-4216-a117-ad57bb59dcde|0|10.42.0.2|k3s-server|
+
+$ multiverse exec k3s-control k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.1.2:8080/status
+{"schema_version":1,"node":"k3s-agent-2","boot_branch":null,"instance":"c0d2629e5938cfbec6b6be007b174645","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":3,"tcp_connects":3,"tcp_reconnects":1,"successful_ops":650,"failed_ops":1,"links":{"cache":{"id":"cache-c0d2629e5938cfbec6b6be007b174645-1","progress":328,"healthy":true,"socket":{"local_addr":"10.42.1.2:59682","peer_addr":"10.43.150.66:6379","inode":4364},"peer_instance":null},"db":{"id":"pg-c0d2629e5938cfbec6b6be007b174645-2","progress":322,"healthy":true,"socket":{"local_addr":"10.42.1.2:54036","peer_addr":"10.64.1.20:5432","inode":9842},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":90,"pg_session":"pg-c0d2629e5938cfbec6b6be007b174645-2","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.866849,"pg_attempts":2,"pg_connects":2,"pg_reconnects":1,"pg_queries":322,"pg_failures":1,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":6,"valkey_session":"cache-c0d2629e5938cfbec6b6be007b174645-1","valkey_hits":658,"valkey_marker":null,"valkey_rtt_ms":2.246092,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":328,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-control k3s-server -- /bin/sh -c wget -q -T 3 -O - http://10.42.2.2:8080/status
+{"schema_version":1,"node":"k3s-agent-1","boot_branch":null,"instance":"8df65ee70dc1d512aa5e23a8e9f07360","ready":true,"expected_peers":2,"active_peers":2,"tcp_attempts":3,"tcp_connects":3,"tcp_reconnects":1,"successful_ops":656,"failed_ops":1,"links":{"cache":{"id":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","progress":331,"healthy":true,"socket":{"local_addr":"10.42.2.2:56560","peer_addr":"10.43.150.66:6379","inode":4310},"peer_instance":null},"db":{"id":"pg-8df65ee70dc1d512aa5e23a8e9f07360-2","progress":325,"healthy":true,"socket":{"local_addr":"10.42.2.2:44638","peer_addr":"10.64.1.20:5432","inode":9910},"peer_instance":null}},"pg_ok":true,"pg_backend_pid":91,"pg_session":"pg-8df65ee70dc1d512aa5e23a8e9f07360-2","pg_rows":3,"pg_sum":300,"pg_orders":"gpu-node:100,nvme-pool:100,ebpf-tap:100","pg_rtt_ms":1.770484,"pg_attempts":2,"pg_connects":2,"pg_reconnects":1,"pg_queries":325,"pg_failures":1,"pg_last_err":null,"pg_sqlstate":null,"valkey_ok":true,"valkey_client_id":4,"valkey_session":"cache-8df65ee70dc1d512aa5e23a8e9f07360-1","valkey_hits":659,"valkey_marker":null,"valkey_rtt_ms":1.856956,"valkey_attempts":1,"valkey_connects":1,"valkey_reconnects":0,"valkey_ops":331,"valkey_failures":0,"valkey_last_err":null}
+$ multiverse exec k3s-control k3s-server -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+0
+
+$ multiverse exec k3s-control k3s-agent-1 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-control k3s-agent-2 -- /bin/sh -c grep -c -i -E 'Remotedialer proxy error|reconnecting|connection reset by peer|i/o timeout|broken pipe' /var/log/k3s.log || true
+1
+
+$ multiverse exec k3s-control k3s-server -- /bin/sh -c echo $(date +%s) $(cut -d' ' -f1 /proc/uptime)
+1798207391 207.09
+
+$ multiverse destroy --all
+Destroyed all Multiverse branches, snapshots, and networks.
+
+14:03:12 PASS fork: every node Ready
+14:03:12 PASS fork: no Ready condition changed
+14:03:12 PASS fork: same pod UIDs and restart counts
+14:03:12 PASS fork: checkout PostgreSQL and Valkey sessions unchanged
+14:03:12 PASS fork: no new K3s reconnect lines
+14:03:12 PASS parent: every node Ready
+14:03:12 PASS parent: no Ready condition changed
+14:03:12 PASS parent: same pod UIDs and restart counts
+14:03:12 PASS parent: checkout PostgreSQL and Valkey sessions unchanged
+14:03:12 PASS parent: no new K3s reconnect lines
+14:03:12 PASS control: every node Ready
+14:03:12 PASS control: no Ready condition changed
+14:03:12 PASS control: same pod UIDs and restart counts
+14:03:12 PASS control: NAT'd PostgreSQL sessions reset without NAT carry-over
+14:03:12 PASS

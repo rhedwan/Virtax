@@ -1,0 +1,3804 @@
+{
+ "image": "ttl.sh/mv-k3s-ccb4b685c9b2:24h",
+ "checks": [
+  {
+   "check": "fork: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:52Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:42Z"
+    }
+   }
+  },
+  {
+   "check": "fork: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "fork: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+     "restarts": "0",
+     "ip": "10.42.3.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-4v96j": {
+     "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rgdbm": {
+     "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "fork: checkout sessions preserved and advancing",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 601,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 303,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 298,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.899248,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 298,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 592,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.352959,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 303,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 575,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 289,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 286,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.1328699999999996,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 286,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 591,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.333881,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 289,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "check": "fork: no new K3s reconnect lines",
+   "ok": true,
+   "observed": {
+    "k3s-server": 0,
+    "k3s-agent-1": 0,
+    "k3s-agent-2": 0
+   }
+  },
+  {
+   "check": "parent: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:52Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:42Z"
+    }
+   }
+  },
+  {
+   "check": "parent: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "parent: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+     "restarts": "0",
+     "ip": "10.42.3.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-4v96j": {
+     "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rgdbm": {
+     "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "parent: checkout sessions preserved and advancing",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 617,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 311,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 306,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.200536,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 306,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 607,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.011754,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 311,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 590,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 296,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 294,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 1.627175,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 294,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 606,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.244273,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 296,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "check": "parent: no new K3s reconnect lines",
+   "ok": true,
+   "observed": {
+    "k3s-server": 0,
+    "k3s-agent-1": 0,
+    "k3s-agent-2": 0
+   }
+  },
+  {
+   "check": "control: every node Ready",
+   "ok": true,
+   "observed": {
+    "k3s-agent-1": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:48Z"
+    },
+    "k3s-agent-2": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:52Z"
+    },
+    "k3s-server": {
+     "ready": "True",
+     "since": "2026-12-25T16:29:42Z"
+    }
+   }
+  },
+  {
+   "check": "control: no Ready condition changed",
+   "ok": true,
+   "observed": []
+  },
+  {
+   "check": "control: same pod UIDs and restart counts",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+     "restarts": "0",
+     "ip": "10.42.2.2",
+     "node": "k3s-agent-1",
+     "app": "checkout"
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+     "restarts": "0",
+     "ip": "10.42.3.2",
+     "node": "k3s-agent-2",
+     "app": "checkout"
+    },
+    "default/valkey-79dcf455c4-4v96j": {
+     "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+     "restarts": "0",
+     "ip": "10.42.0.3",
+     "node": "k3s-server",
+     "app": "valkey"
+    },
+    "kube-system/coredns-b665f9f77-rgdbm": {
+     "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+     "restarts": "0",
+     "ip": "10.42.0.2",
+     "node": "k3s-server",
+     "app": ""
+    }
+   }
+  },
+  {
+   "check": "control: NAT'd PostgreSQL sessions reset without NAT carry-over",
+   "ok": true,
+   "observed": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 3,
+     "tcp_connects": 3,
+     "tcp_reconnects": 1,
+     "successful_ops": 687,
+     "failed_ops": 2,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 347,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-2",
+       "progress": 340,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:56216",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 9813
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 92,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-2",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.5223649999999997,
+     "pg_attempts": 2,
+     "pg_connects": 2,
+     "pg_reconnects": 1,
+     "pg_queries": 340,
+     "pg_failures": 2,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 680,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 5.609865,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 347,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 3,
+     "tcp_connects": 3,
+     "tcp_reconnects": 1,
+     "successful_ops": 661,
+     "failed_ops": 2,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 333,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-2",
+       "progress": 328,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:39880",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 10100
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 91,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-2",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.420329,
+     "pg_attempts": 2,
+     "pg_connects": 2,
+     "pg_reconnects": 1,
+     "pg_queries": 328,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 679,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.76419,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 333,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  }
+ ],
+ "boot_s": 63.1,
+ "baseline": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:52Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:42Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+    "restarts": "0",
+    "ip": "10.42.3.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-4v96j": {
+    "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rgdbm": {
+    "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "schema_version": 1,
+    "node": "k3s-agent-1",
+    "boot_branch": null,
+    "instance": "0117022f1b7119f0f2589011014d41df",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 70,
+    "failed_ops": 0,
+    "links": {
+     "cache": {
+      "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 35,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:36654",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4064
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 35,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:58910",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4031
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 73,
+    "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.052185,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 35,
+    "pg_failures": 0,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 6,
+    "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+    "valkey_hits": 56,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 2.855581,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 35,
+    "valkey_failures": 0,
+    "valkey_last_err": null
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "schema_version": 1,
+    "node": "k3s-agent-2",
+    "boot_branch": null,
+    "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 44,
+    "failed_ops": 0,
+    "links": {
+     "cache": {
+      "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 22,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:36094",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4507
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 22,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:59750",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4486
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 74,
+    "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.460888,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 22,
+    "pg_failures": 0,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 11,
+    "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "valkey_hits": 57,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 2.620183,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 22,
+    "valkey_failures": 0,
+    "valkey_last_err": null
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798216222",
+   "52.36"
+  ]
+ },
+ "fork": {
+  "branch": "k3s-fork",
+  "snapshot": "cut-main-905d5c44e98f788d7bd847a55e7898a3",
+  "wall_s": 9.4,
+  "fork_ms": 9421,
+  "checkpoint_ms": 6792,
+  "first_checkout_after_fork_s": 0.03,
+  "cut": {
+   "mode": "paused",
+   "consistent": true,
+   "connections": 15,
+   "matched_syn": 15,
+   "one_sided": 48,
+   "external": 0,
+   "in_flight_bytes": 0,
+   "violations": [],
+   "unverifiable": [],
+   "digests": {
+    "db": "aaf2f9838dad815ea958113353bc9ab88a7afa272935dfd6191ad80e237008fa",
+    "k3s-agent-1": "d1077bb6d51990286defaab440435c4e6cfbd22209d0f7a9544fff9337ead8cb",
+    "k3s-agent-2": "6a429b3510996f3f97adcbb835af4e19730b9fdfa6b9aaa0488128b1cc11aa77",
+    "k3s-server": "ab3d8d448cde3d15f817dc90f6c173a6b7f1e6e1e055091d82ab6955fb12c795"
+   },
+   "sealed": true
+  },
+  "nat": {
+   "db": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-1": {
+    "saved": 1,
+    "restored": 1,
+    "ct_flows": 19
+   },
+   "k3s-agent-2": {
+    "saved": 1,
+    "restored": 1,
+    "ct_flows": 19
+   },
+   "k3s-server": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 72
+   }
+  }
+ },
+ "samples": [
+  {
+   "t": 2,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 79,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 41,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 38,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.676972,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 38,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 68,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 8.066192999999998,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 41,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 53,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 27,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 26,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.4168800000000004,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 26,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 67,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.956808,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 27,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 96,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 49,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 47,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.810705,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 47,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 83,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.285637,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 49,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 69,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 35,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 34,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.665181,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 34,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 84,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 5.784493,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 35,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 18,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 147,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 75,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 72,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 5.046675,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 72,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 136,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.603785,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 75,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 120,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 61,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 59,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.670103,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 59,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 135,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 5.303314,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 61,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 162,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 82,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 80,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.441187,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 80,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 149,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.864326,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 82,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 135,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 68,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 67,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.858556,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 67,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 150,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.617151,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 68,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 35,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 213,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 108,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 105,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.386832,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 105,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 202,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.809138,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 108,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 186,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 94,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 92,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.518076,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 92,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 201,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.094977,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 94,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 229,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 116,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 113,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.266675,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 113,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 217,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 6.6104270000000005,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 116,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 202,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 102,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 100,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.902727,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 100,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 218,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.91716,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 102,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 51,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 278,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 141,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 137,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.0092019999999997,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 137,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 268,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.329905,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 141,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 252,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 127,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 125,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.337514,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 125,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 267,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.590868,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 127,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 293,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 148,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 145,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.063775,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 145,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 281,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 6.109745,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 148,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 267,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 134,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 133,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.265145,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 133,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 282,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.582142,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 134,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 68,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 343,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 173,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 170,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.0500000000000003,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 170,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 332,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.3182340000000003,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 173,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 316,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 159,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 157,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 3.4814109999999996,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 157,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 331,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.847351,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 159,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 359,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 181,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 178,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 4.134289,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 178,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 347,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 13.134741,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 181,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 332,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 167,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 165,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 4.348803,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 165,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 348,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.857335,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 167,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 84,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 408,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 206,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 202,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.962791,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 202,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 398,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 5.333837,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 206,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 382,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 192,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 190,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 5.372445,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 190,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 397,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.018944,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 192,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 423,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 213,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 210,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 1.784493,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 210,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 411,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.099265,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 213,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 396,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 199,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 197,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.053617,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 197,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 412,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.824914,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 199,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 100,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 472,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 238,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 234,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.256354,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 234,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 462,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.501448,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 238,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 446,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 224,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 222,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.209381,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 222,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 461,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.331197,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 224,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 488,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 246,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 242,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.859909,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 242,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 477,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.4810980000000002,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 246,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 461,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 232,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 229,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 1.8690390000000001,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 229,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 478,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.122125,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 232,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 116,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 537,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 271,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 266,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.495828,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 266,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 528,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.091141,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 271,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 511,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 257,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 254,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 1.2676,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 254,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 527,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.615696,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 257,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 552,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 278,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 274,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.315624,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 274,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 541,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 1.768848,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 278,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 525,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 264,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 261,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.842458,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 261,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 542,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 6.487176,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 264,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  },
+  {
+   "t": 132,
+   "fork": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 601,
+     "failed_ops": 0,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 303,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 298,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.899248,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 298,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 592,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.352959,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 303,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 575,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 289,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 286,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.1328699999999996,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 286,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 591,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 2.333881,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 289,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   },
+   "main": {
+    "default/checkout-b8ff5884c-d6hkw": {
+     "schema_version": 1,
+     "node": "k3s-agent-1",
+     "boot_branch": null,
+     "instance": "0117022f1b7119f0f2589011014d41df",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 617,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 311,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:36654",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4064
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+       "progress": 306,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.2.2:58910",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4031
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 73,
+     "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 2.200536,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 306,
+     "pg_failures": 1,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 6,
+     "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+     "valkey_hits": 607,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 4.011754,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 311,
+     "valkey_failures": 0,
+     "valkey_last_err": null
+    },
+    "default/checkout-b8ff5884c-qcsw6": {
+     "schema_version": 1,
+     "node": "k3s-agent-2",
+     "boot_branch": null,
+     "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+     "ready": true,
+     "expected_peers": 2,
+     "active_peers": 2,
+     "tcp_attempts": 2,
+     "tcp_connects": 2,
+     "tcp_reconnects": 0,
+     "successful_ops": 590,
+     "failed_ops": 1,
+     "links": {
+      "cache": {
+       "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 296,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:36094",
+        "peer_addr": "10.43.21.231:6379",
+        "inode": 4507
+       },
+       "peer_instance": null
+      },
+      "db": {
+       "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+       "progress": 294,
+       "healthy": true,
+       "socket": {
+        "local_addr": "10.42.3.2:59750",
+        "peer_addr": "10.64.1.20:5432",
+        "inode": 4486
+       },
+       "peer_instance": null
+      }
+     },
+     "pg_ok": true,
+     "pg_backend_pid": 74,
+     "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "pg_rows": 3,
+     "pg_sum": 300,
+     "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+     "pg_rtt_ms": 1.627175,
+     "pg_attempts": 1,
+     "pg_connects": 1,
+     "pg_reconnects": 0,
+     "pg_queries": 294,
+     "pg_failures": 0,
+     "pg_last_err": null,
+     "pg_sqlstate": null,
+     "valkey_ok": true,
+     "valkey_client_id": 11,
+     "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+     "valkey_hits": 606,
+     "valkey_marker": null,
+     "valkey_rtt_ms": 3.244273,
+     "valkey_attempts": 1,
+     "valkey_connects": 1,
+     "valkey_reconnects": 0,
+     "valkey_ops": 296,
+     "valkey_failures": 1,
+     "valkey_last_err": null
+    }
+   }
+  }
+ ],
+ "fork_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:52Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:42Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+    "restarts": "0",
+    "ip": "10.42.3.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-4v96j": {
+    "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rgdbm": {
+    "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "schema_version": 1,
+    "node": "k3s-agent-1",
+    "boot_branch": null,
+    "instance": "0117022f1b7119f0f2589011014d41df",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 601,
+    "failed_ops": 0,
+    "links": {
+     "cache": {
+      "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 303,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:36654",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4064
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 298,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:58910",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4031
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 73,
+    "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.899248,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 298,
+    "pg_failures": 0,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 6,
+    "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+    "valkey_hits": 592,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 2.352959,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 303,
+    "valkey_failures": 0,
+    "valkey_last_err": null
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "schema_version": 1,
+    "node": "k3s-agent-2",
+    "boot_branch": null,
+    "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 575,
+    "failed_ops": 1,
+    "links": {
+     "cache": {
+      "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 289,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:36094",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4507
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 286,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:59750",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4486
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 74,
+    "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.1328699999999996,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 286,
+    "pg_failures": 0,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 11,
+    "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "valkey_hits": 591,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 2.333881,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 289,
+    "valkey_failures": 1,
+    "valkey_last_err": null
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798216363",
+   "186.85"
+  ]
+ },
+ "parent_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:52Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:42Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+    "restarts": "0",
+    "ip": "10.42.3.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-4v96j": {
+    "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rgdbm": {
+    "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "schema_version": 1,
+    "node": "k3s-agent-1",
+    "boot_branch": null,
+    "instance": "0117022f1b7119f0f2589011014d41df",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 617,
+    "failed_ops": 1,
+    "links": {
+     "cache": {
+      "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 311,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:36654",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4064
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 306,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:58910",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4031
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 73,
+    "pg_session": "pg-0117022f1b7119f0f2589011014d41df-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.200536,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 306,
+    "pg_failures": 1,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 6,
+    "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+    "valkey_hits": 607,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 4.011754,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 311,
+    "valkey_failures": 0,
+    "valkey_last_err": null
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "schema_version": 1,
+    "node": "k3s-agent-2",
+    "boot_branch": null,
+    "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 2,
+    "tcp_connects": 2,
+    "tcp_reconnects": 0,
+    "successful_ops": 590,
+    "failed_ops": 1,
+    "links": {
+     "cache": {
+      "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 296,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:36094",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4507
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 294,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:59750",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 4486
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 74,
+    "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 1.627175,
+    "pg_attempts": 1,
+    "pg_connects": 1,
+    "pg_reconnects": 0,
+    "pg_queries": 294,
+    "pg_failures": 0,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 11,
+    "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "valkey_hits": 606,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 3.244273,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 296,
+    "valkey_failures": 1,
+    "valkey_last_err": null
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798216364",
+   "194.12"
+  ]
+ },
+ "control": {
+  "branch": "k3s-control",
+  "snapshot": "cut-main-59b1eb5fecfe52308d4a13a23b7453a4",
+  "wall_s": 5.4,
+  "fork_ms": 5402,
+  "checkpoint_ms": 2999,
+  "first_checkout_after_fork_s": 0.03,
+  "cut": {
+   "mode": "paused",
+   "consistent": true,
+   "connections": 14,
+   "matched_syn": 14,
+   "one_sided": 0,
+   "external": 0,
+   "in_flight_bytes": 0,
+   "violations": [],
+   "unverifiable": [],
+   "digests": {
+    "db": "b1fd13d50d75c511c43ffd1bf1b436b3f0c3e72e04a5171c240cde46961f6d3d",
+    "k3s-agent-1": "90396a44a926a559829f4fb7481c7d5a28d65654de56b20a85b2ea7b6fdc0a21",
+    "k3s-agent-2": "6ebe27d1a3ddcd7409d2017e895655f0d84b309d7e74acb66dbace0d0707c54f",
+    "k3s-server": "bbab61c7bfa7eccd2e5234446503a759c57419b7f05198442b029f12e5e78302"
+   },
+   "sealed": true
+  },
+  "nat": {
+   "db": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-1": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-agent-2": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   },
+   "k3s-server": {
+    "saved": 0,
+    "restored": 0,
+    "ct_flows": 0
+   }
+  }
+ },
+ "control_final": {
+  "nodes": {
+   "k3s-agent-1": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:48Z"
+   },
+   "k3s-agent-2": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:52Z"
+   },
+   "k3s-server": {
+    "ready": "True",
+    "since": "2026-12-25T16:29:42Z"
+   }
+  },
+  "pods": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "uid": "3f76b48f-12d3-4454-aa02-01522b4e239a",
+    "restarts": "0",
+    "ip": "10.42.2.2",
+    "node": "k3s-agent-1",
+    "app": "checkout"
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "uid": "3b922d81-99e5-4093-bc80-bc9b505b9e95",
+    "restarts": "0",
+    "ip": "10.42.3.2",
+    "node": "k3s-agent-2",
+    "app": "checkout"
+   },
+   "default/valkey-79dcf455c4-4v96j": {
+    "uid": "6bf638e1-a900-479b-ac0d-bbc6283eddd9",
+    "restarts": "0",
+    "ip": "10.42.0.3",
+    "node": "k3s-server",
+    "app": "valkey"
+   },
+   "kube-system/coredns-b665f9f77-rgdbm": {
+    "uid": "8e8f9300-f757-4235-ac87-91cfe3d7dadc",
+    "restarts": "0",
+    "ip": "10.42.0.2",
+    "node": "k3s-server",
+    "app": ""
+   }
+  },
+  "sessions": {
+   "default/checkout-b8ff5884c-d6hkw": {
+    "schema_version": 1,
+    "node": "k3s-agent-1",
+    "boot_branch": null,
+    "instance": "0117022f1b7119f0f2589011014d41df",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 3,
+    "tcp_connects": 3,
+    "tcp_reconnects": 1,
+    "successful_ops": 687,
+    "failed_ops": 2,
+    "links": {
+     "cache": {
+      "id": "cache-0117022f1b7119f0f2589011014d41df-1",
+      "progress": 347,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:36654",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4064
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-0117022f1b7119f0f2589011014d41df-2",
+      "progress": 340,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.2.2:56216",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 9813
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 92,
+    "pg_session": "pg-0117022f1b7119f0f2589011014d41df-2",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 2.5223649999999997,
+    "pg_attempts": 2,
+    "pg_connects": 2,
+    "pg_reconnects": 1,
+    "pg_queries": 340,
+    "pg_failures": 2,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 6,
+    "valkey_session": "cache-0117022f1b7119f0f2589011014d41df-1",
+    "valkey_hits": 680,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 5.609865,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 347,
+    "valkey_failures": 0,
+    "valkey_last_err": null
+   },
+   "default/checkout-b8ff5884c-qcsw6": {
+    "schema_version": 1,
+    "node": "k3s-agent-2",
+    "boot_branch": null,
+    "instance": "b2254c0917d8f59fab9c931f4b826ad9",
+    "ready": true,
+    "expected_peers": 2,
+    "active_peers": 2,
+    "tcp_attempts": 3,
+    "tcp_connects": 3,
+    "tcp_reconnects": 1,
+    "successful_ops": 661,
+    "failed_ops": 2,
+    "links": {
+     "cache": {
+      "id": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+      "progress": 333,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:36094",
+       "peer_addr": "10.43.21.231:6379",
+       "inode": 4507
+      },
+      "peer_instance": null
+     },
+     "db": {
+      "id": "pg-b2254c0917d8f59fab9c931f4b826ad9-2",
+      "progress": 328,
+      "healthy": true,
+      "socket": {
+       "local_addr": "10.42.3.2:39880",
+       "peer_addr": "10.64.1.20:5432",
+       "inode": 10100
+      },
+      "peer_instance": null
+     }
+    },
+    "pg_ok": true,
+    "pg_backend_pid": 91,
+    "pg_session": "pg-b2254c0917d8f59fab9c931f4b826ad9-2",
+    "pg_rows": 3,
+    "pg_sum": 300,
+    "pg_orders": "gpu-node:100,nvme-pool:100,ebpf-tap:100",
+    "pg_rtt_ms": 3.420329,
+    "pg_attempts": 2,
+    "pg_connects": 2,
+    "pg_reconnects": 1,
+    "pg_queries": 328,
+    "pg_failures": 1,
+    "pg_last_err": null,
+    "pg_sqlstate": null,
+    "valkey_ok": true,
+    "valkey_client_id": 11,
+    "valkey_session": "cache-b2254c0917d8f59fab9c931f4b826ad9-1",
+    "valkey_hits": 679,
+    "valkey_marker": null,
+    "valkey_rtt_ms": 4.76419,
+    "valkey_attempts": 1,
+    "valkey_connects": 1,
+    "valkey_reconnects": 0,
+    "valkey_ops": 333,
+    "valkey_failures": 1,
+    "valkey_last_err": null
+   }
+  },
+  "reconnects": {
+   "k3s-server": 0,
+   "k3s-agent-1": 1,
+   "k3s-agent-2": 1
+  },
+  "clock": [
+   "1798216386",
+   "212.82"
+  ]
+ },
+ "cleanup": true,
+ "passed": true
+}

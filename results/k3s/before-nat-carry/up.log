@@ -1,0 +1,6 @@
+Booting cluster 'k3s' (branch 'main', 4 nodes) on Virtax...
+Cluster ready in 163040 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - db         ip=10.64.1.20    id=mch_10caf02752405882b4ca dns=[db,postgres]
+  - k3s-agent-1 ip=10.64.1.11    id=mch_e2907873a86871068f1b dns=[k3s-agent-1]
+  - k3s-agent-2 ip=10.64.1.12    id=mch_e145fa29a88926805506 dns=[k3s-agent-2]
+  - k3s-server ip=10.64.1.10    id=mch_61894264a590080b29f1 dns=[k3s-server]

@@ -1,0 +1,72 @@
+=== 1. BOOT UNMODIFIED 3-NODE ETCD RAFT CLUSTER (quay.io/coreos/etcd:v3.5.17) ===
+Booting cluster 'etcd-raft' (branch 'main', 3 nodes) on Virtax...
+Cluster ready in 14285 ms | branch=main subnet=10.64.1.0/24 gen=0
+  - etcd-1     ip=10.64.1.10    id=mch_614c37a85a4f26d19c47 dns=[etcd-1,etcd]
+  - etcd-2     ip=10.64.1.11    id=mch_e5266adbde258f92853a dns=[etcd-2,etcd]
+  - etcd-3     ip=10.64.1.12    id=mch_adb4634e03f7759a9e6d dns=[etcd-3,etcd]
+=== 2. WRITE GEN-0 BASELINE KEY & VERIFY 3-NODE RAFT QUORUM ===
+OK
+  All 3 etcd nodes serving linearizable quorum reads (genesis=gen0-ok).
+=== 3. COORDINATED CHECKPOINT + LIVE FORK INTO clean-fork & grey-fault ===
+Captured coordinated checkpoint 'snap-quorum' from branch 'main' in 1264 ms (3 VMs | fs_sync=3 ms | capture_depth=1/63):
+  - etcd-1     point=pnt_2998176782097ff69ac0
+  - etcd-2     point=pnt_ce3ccb3609c0a8104211
+  - etcd-3     point=pnt_e6b40582a6c4b5857363
+  cut (paused capture, gate window 890 ms): consistent: 16 connections checked, 0 bytes in flight at the cut
+Forking 'main' -> [clean-fork] (1 parallel cluster)...
+Fork complete in 1623 ms (checkpoint: 1264 ms | snapshot: snap-quorum)
+  * clean-fork   gen=1 subnet=10.64.2.0/24   wake=1622 ms | etcd-1=10.64.2.10 etcd-2=10.64.2.11 etcd-3=10.64.2.12
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=1536 MiB | host_in_use=5947 MiB | put_away=0 MiB | total=15986 MiB
+Forking 'main' -> [grey-fault] (1 parallel cluster)...
+Fork complete in 1543 ms (checkpoint: 1264 ms | snapshot: snap-quorum)
+  * grey-fault   gen=1 subnet=10.64.3.0/24   wake=1542 ms | etcd-1=10.64.3.10 etcd-2=10.64.3.11 etcd-3=10.64.3.12
+
+Virtax worker memory (allocation / in-use, worker-wide):
+  worker=worker-0 | allocated=2304 MiB | host_in_use=5947 MiB | put_away=0 MiB | total=15986 MiB
+Verified opening SYNs on both ends of 16 connections and both restores
+=== 4. VERIFY INDEPENDENT QUORUM WRITES ON GEN-0 PEER URLS ACROSS BRANCHES ===
+OK
+OK
+  main/etcd-3=/multiverse/branch -> main-val | clean-fork/etcd-1=/multiverse/branch -> fork-val
+=== 5. SURGICAL PORT-2380 PARTITION & TCP RST ON grey-fault ===
+Injected symmetric partition in 'grey-fault': etcd-1 <-> etcd-2 port=2380
+Injected symmetric partition in 'grey-fault': etcd-1 <-> etcd-3 port=2380
+Armed in-kernel eBPF TCP RST on 'grey-fault/etcd-1' (peer=etcd-2, port=2380, after_pkts=0)
+  grey-fault/etcd-1 write blocked by port-2380 Raft partition (client port 2379 stayed reachable).
+  grey-fault majority (etcd-2 + etcd-3) still commits writes!
+=== 6. REWIND grey-fault BACK TO snap-quorum ===
+Rewinding branch 'grey-fault' back to snapshot 'snap-quorum'...
+Rewound 'grey-fault' in 848 ms -> subnet=10.64.4.0/24 gen=1
+OK
+  grey-fault rewound and restored full 3-node Raft linearizable writes!
+Destroyed branch 'clean-fork'.
+Destroyed branch 'grey-fault'.
+=== 7. AUTOMATED DELTA-DEBUGGING: multiverse bisect faults (2-FAULT QUORUM INTERACTION) ===
+  Live Raft leader on main: etcd-1 (peers: etcd-2, etcd-3)
+Multiverse Fault Delta-Debugger (ddmin) from snapshot 'snap-quorum'
+Candidates (4): [f1-unused-port-9001, f2-raft-2380-peer-a, f3-raft-2380-peer-b, f4-unused-port-9002]
+Invariant : etcd-1: /usr/local/bin/etcdctl --endpoints=http://127.0.0.1:2379 --dial-timeout=2s --command-timeout=2s put /bisect/probe ok
+  [step 01] faults=[<baseline:no-faults>] -> PASS (no repro) (exit=Some(0), 5370 ms)
+  [step 02] faults=[f1-unused-port-9001+f2-raft-2380-peer-a+f3-raft-2380-peer-b+f4-unused-port-9002] -> REPRODUCES FAIL (exit=Some(1), 7555 ms)
+  [step 03] faults=[f1-unused-port-9001+f2-raft-2380-peer-a] -> PASS (no repro) (exit=Some(0), 5299 ms)
+  [step 04] faults=[f3-raft-2380-peer-b+f4-unused-port-9002] -> PASS (no repro) (exit=Some(0), 4596 ms)
+  [step 05] faults=[f1-unused-port-9001] -> PASS (no repro) (exit=Some(0), 5315 ms)
+  [step 06] faults=[f2-raft-2380-peer-a] -> PASS (no repro) (exit=Some(0), 5369 ms)
+  [step 07] faults=[f3-raft-2380-peer-b] -> PASS (no repro) (exit=Some(0), 5338 ms)
+  [step 08] faults=[f4-unused-port-9002] -> PASS (no repro) (exit=Some(0), 5411 ms)
+  [step 09] faults=[f2-raft-2380-peer-a+f3-raft-2380-peer-b+f4-unused-port-9002] -> REPRODUCES FAIL (exit=Some(1), 7432 ms)
+  [step 10] faults=[f2-raft-2380-peer-a+f4-unused-port-9002] -> PASS (no repro) (exit=Some(0), 5316 ms)
+  [step 11] faults=[f2-raft-2380-peer-a+f3-raft-2380-peer-b] -> REPRODUCES FAIL (exit=Some(1), 6591 ms)
+
+====================================================================================
+Minimal Fault Set Isolated (2/4 faults, 11 trials in 63598 ms):
+  * f2-raft-2380-peer-a | kind=partition node=etcd-1 peer=etcd-2 port=Some(2380) asymmetric=false
+  * f3-raft-2380-peer-b | kind=partition node=etcd-1 peer=etcd-3 port=Some(2380) asymmetric=false
+Wrote bisect report to /tmp/mv-etcd-HC59qK/bisect-report.json
+Verified minimal 2-fault quorum culprit set: ['f2-raft-2380-peer-a', 'f3-raft-2380-peer-b']
+
+=== CLEANUP ===
+Destroyed all Multiverse branches, snapshots, and networks.
+PASS: Unmodified 3-node etcd Raft fork, port-2380 chaos, rewind, and ddmin 2-fault isolation verified!

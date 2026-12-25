@@ -1,0 +1,7 @@
+=== e2e-postgres-replication.sh
+e2e-postgres-replication.sh rc=0
+=== e2e-etcd-cluster.sh
+e2e-etcd-cluster.sh rc=1
+=== e2e-postgres-valkey.sh
+e2e-postgres-valkey.sh rc=0
+Original guest service checksum verified

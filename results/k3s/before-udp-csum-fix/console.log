@@ -1,0 +1,22 @@
+13:30:08 booting the K3s cluster
+13:31:09 cluster ready in 61 s
+13:31:19 baseline sessions {'default/checkout-b8ff5884c-sbcp6': {'pg_backend_pid': 75, 'pg_reconnects': 0, 'valkey_client_id': 4, 'valkey_reconnects': 0, 'tcp_reconnects': 0}, 'default/checkout-b8ff5884c-xzpt9': {'pg_backend_pid': 76, 'pg_reconnects': 0, 'valkey_client_id': 5, 'valkey_reconnects': 0, 'tcp_reconnects': 0}}
+13:31:19 forking main -> k3s-fork
+13:31:27 fork {'branch': 'k3s-fork', 'snapshot': 'cut-main-3b09fe7def3c688c37bdffe842dd528e', 'wall_s': 7.8, 'fork_ms': 7763, 'checkpoint_ms': 5601, 'first_checkout_after_fork_s': 0.01, 'cut': {'mode': 'paused', 'consistent': True, 'connections': 13, 'one_sided': 47, 'in_flight_bytes': 0, 'violations': []}, 'nat': {'db': {'saved': 0, 'restored': 0, 'ct_flows': 0}, 'k3s-agent-1': {'saved': 1, 'restored': 1, 'ct_flows': 18}, 'k3s-agent-2': {'saved': 1, 'restored': 1, 'ct_flows': 19}, 'k3s-server': {'saved': 0, 'restored': 0, 'ct_flows': 69}}}
+13:33:47 negative control: fork without NAT carry-over
+13:34:15 PASS fork: every node Ready
+13:34:15 PASS fork: no Ready condition changed
+13:34:15 PASS fork: same pod UIDs and restart counts
+13:34:15 FAIL fork: checkout PostgreSQL and Valkey sessions unchanged
+13:34:15 PASS fork: no new K3s reconnect lines
+13:34:15 PASS parent: every node Ready
+13:34:15 PASS parent: no Ready condition changed
+13:34:15 PASS parent: same pod UIDs and restart counts
+13:34:15 PASS parent: checkout PostgreSQL and Valkey sessions unchanged
+13:34:15 PASS parent: no new K3s reconnect lines
+13:34:15 PASS control: every node Ready
+13:34:15 PASS control: no Ready condition changed
+13:34:15 PASS control: same pod UIDs and restart counts
+13:34:15 PASS control: NAT'd PostgreSQL sessions reset without NAT carry-over
+13:34:15 FAIL
+Original guest service checksum verified

@@ -31,6 +31,23 @@ pub struct ShadowOptions {
     pub timeout_ms: u64,
     pub out: Option<PathBuf>,
     pub fail_on_diff: bool,
+    pub during_cmd: Option<String>,
+    pub during_after: usize,
+}
+
+/// A command run on the shadow branch while mirrored traffic flows, such as
+/// a schema migration. Times are milliseconds since the first request.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DuringOutcome {
+    pub branch: String,
+    pub node: String,
+    pub command: String,
+    pub started_ms: u64,
+    pub finished_ms: u64,
+    pub exit_code: Option<i32>,
+    pub stdout: String,
+    pub stderr: String,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,6 +127,11 @@ pub struct ShadowSummary {
     pub state_probe_diverged: bool,
     pub state_probes: Vec<StateProbeOutcome>,
     pub records: Vec<RequestRecord>,
+    /// When each request was sent, in milliseconds since the first.
+    #[serde(default)]
+    pub sent_ms: Vec<u64>,
+    #[serde(default)]
+    pub during: Option<DuringOutcome>,
 }
 
 #[derive(Clone)]
@@ -122,6 +144,10 @@ pub async fn run(engine: Arc<MultiverseEngine>, opts: ShadowOptions) -> Result<(
     ensure!(
         opts.listen.is_some() ^ opts.requests_file.is_some(),
         "specify exactly one of --listen <addr> or --requests <file.json>"
+    );
+    ensure!(
+        opts.during_cmd.is_none() || opts.requests_file.is_some(),
+        "--during-cmd needs --requests"
     );
 
     let mut shadow_branches = opts.targets.clone();
@@ -174,6 +200,18 @@ pub async fn run(engine: Arc<MultiverseEngine>, opts: ShadowOptions) -> Result<(
     let ignore_set: BTreeSet<String> = opts.ignore_json_fields.iter().cloned().collect();
     let timeout_dur = Duration::from_millis(opts.timeout_ms.max(200));
 
+    let during_target = match &opts.during_cmd {
+        Some(spec) => {
+            let (node, cmd) = parse_node_cmd(spec)?;
+            let target = resolve_target(&state, &shadow_branches[0], node)?;
+            Some((target, node.to_string(), cmd.to_string()))
+        }
+        None => None,
+    };
+    let mut during_task = None;
+    let mut sent_ms = Vec::new();
+    let traffic_start = Instant::now();
+
     let records = Arc::new(Mutex::new(Vec::<RequestRecord>::new()));
     let auto_snaps = Arc::new(Mutex::new(Vec::<String>::new()));
     let snapped_branches = Arc::new(Mutex::new(BTreeSet::<String>::new()));
@@ -194,6 +232,37 @@ pub async fn run(engine: Arc<MultiverseEngine>, opts: ShadowOptions) -> Result<(
         ensure!(!requests.is_empty(), "requests file is empty");
 
         for (idx, req) in requests.iter().enumerate() {
+            if idx == opts.during_after
+                && let Some((target, node, cmd)) = during_target.clone()
+            {
+                println!(
+                    "[during] starting on '{}/{node}' after {idx} requests: {cmd}",
+                    target.branch
+                );
+                let client = engine.client.clone();
+                during_task = Some(tokio::spawn(async move {
+                    let started_ms = traffic_start.elapsed().as_millis() as u64;
+                    let result =
+                        agent::exec_capture(&client, &target.machine_id, probe_args(&cmd)).await;
+                    let finished_ms = traffic_start.elapsed().as_millis() as u64;
+                    let (exit_code, stdout, stderr, error) = match result {
+                        Ok((code, out, err)) => (Some(code), out, err, None),
+                        Err(e) => (None, String::new(), String::new(), Some(format!("{e:#}"))),
+                    };
+                    DuringOutcome {
+                        branch: target.branch,
+                        node,
+                        command: cmd,
+                        started_ms,
+                        finished_ms,
+                        exit_code,
+                        stdout: stdout.trim().to_string(),
+                        stderr: stderr.trim().to_string(),
+                        error,
+                    }
+                }));
+            }
+            sent_ms.push(traffic_start.elapsed().as_millis() as u64);
             let hdrs: Vec<(String, String)> = req
                 .headers
                 .iter()
@@ -345,6 +414,22 @@ pub async fn run(engine: Arc<MultiverseEngine>, opts: ShadowOptions) -> Result<(
         }
     }
 
+    let during = match during_task {
+        Some(task) => {
+            let outcome = task.await.context("during command task")?;
+            println!(
+                "[during] '{}' exited {:?} after {} ms (from {} ms to {} ms into the traffic)",
+                outcome.command,
+                outcome.exit_code,
+                outcome.finished_ms - outcome.started_ms,
+                outcome.started_ms,
+                outcome.finished_ms
+            );
+            Some(outcome)
+        }
+        None => None,
+    };
+
     let mut state_probes = Vec::new();
     let mut state_probe_diverged = false;
     if let Some(probe_spec) = &opts.state_probe {
@@ -422,6 +507,8 @@ pub async fn run(engine: Arc<MultiverseEngine>, opts: ShadowOptions) -> Result<(
         state_probe_diverged,
         state_probes,
         records: recs,
+        sent_ms,
+        during,
     };
 
     print_summary(&summary);

@@ -472,8 +472,47 @@ async fn handle_http(st: &Shared, stream: &mut TcpStream, local: bool) -> Result
         })
         .to_string());
     }
+    // Payments live in a table the demo fills with millions of rows, so that
+    // schema changes on it take long enough to matter (scripts/e2e-migration.sh).
+    if route == "/payment" && method == "GET" {
+        let account = params
+            .get("account")
+            .context("missing account")?
+            .parse::<i32>()?;
+        let guard = st.pg.lock().await;
+        let client = guard.as_ref().context("no PostgreSQL connection")?;
+        let row = client
+            .query_one(
+                "SELECT count(*), coalesce(sum(amount), 0)::bigint FROM public.payments WHERE account = $1",
+                &[&account],
+            )
+            .await?;
+        let count: i64 = row.try_get(0)?;
+        let sum: i64 = row.try_get(1)?;
+        return Ok(serde_json::json!({"account": account, "count": count, "sum": sum}).to_string());
+    }
     ensure!(method == "POST", "expected POST");
     match route {
+        "/payment" => {
+            let account = params
+                .get("account")
+                .context("missing account")?
+                .parse::<i32>()?;
+            let amount = params
+                .get("amount")
+                .context("missing amount")?
+                .parse::<i32>()?;
+            let guard = st.pg.lock().await;
+            let client = guard.as_ref().context("no PostgreSQL connection")?;
+            let rows = client
+                .execute(
+                    "INSERT INTO public.payments (account, amount) VALUES ($1, $2)",
+                    &[&account, &amount],
+                )
+                .await?;
+            ensure!(rows == 1, "payment not inserted");
+            Ok(serde_json::json!({"ok": true, "account": account, "amount": amount}).to_string())
+        }
         "/order" => {
             let item = token(params.get("item").context("missing item")?)?;
             let amount = params

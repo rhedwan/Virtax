@@ -1,0 +1,5646 @@
+{
+  "primary": "main",
+  "shadows": [
+    "index-concurrent"
+  ],
+  "node": "webapp",
+  "port": 8080,
+  "total_requests": 160,
+  "matched_requests": 160,
+  "diverged_requests": 0,
+  "auto_snapshots": [],
+  "state_probe_diverged": true,
+  "state_probes": [
+    {
+      "branch": "main",
+      "node": "db",
+      "exit_code": 0,
+      "stdout": "none",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "branch": "index-concurrent",
+      "node": "db",
+      "exit_code": 0,
+      "stdout": "payments_account_idx",
+      "stderr": "",
+      "error": null
+    }
+  ],
+  "records": [
+    {
+      "seq": 1,
+      "method": "POST",
+      "path": "/payment?account=21223&amount=1",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 16.712609999999998,
+        "body_preview": "{\"account\":21223,\"amount\":1,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 11.811032,
+          "body_preview": "{\"account\":21223,\"amount\":1,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -4.901577999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 2,
+      "method": "GET",
+      "path": "/payment?account=9887",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 1062.668872,
+        "body_preview": "{\"account\":9887,\"count\":60,\"sum\":29223}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 1109.676481,
+          "body_preview": "{\"account\":9887,\"count\":60,\"sum\":29223}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 47.007609,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 3,
+      "method": "POST",
+      "path": "/payment?account=25876&amount=3",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 13.221507,
+        "body_preview": "{\"account\":25876,\"amount\":3,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 10.309115,
+          "body_preview": "{\"account\":25876,\"amount\":3,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.9123920000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 4,
+      "method": "GET",
+      "path": "/payment?account=42660",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 266.69160899999997,
+        "body_preview": "{\"account\":42660,\"count\":60,\"sum\":29136}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 221.368449,
+          "body_preview": "{\"account\":42660,\"count\":60,\"sum\":29136}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -45.32315999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 5,
+      "method": "POST",
+      "path": "/payment?account=3165&amount=5",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.89804,
+        "body_preview": "{\"account\":3165,\"amount\":5,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.667832,
+          "body_preview": "{\"account\":3165,\"amount\":5,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.2302079999999993,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 6,
+      "method": "GET",
+      "path": "/payment?account=4748",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 191.378787,
+        "body_preview": "{\"account\":4748,\"count\":60,\"sum\":29931}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 170.603265,
+          "body_preview": "{\"account\":4748,\"count\":60,\"sum\":29931}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -20.775521999999995,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 7,
+      "method": "POST",
+      "path": "/payment?account=35120&amount=7",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.865027,
+        "body_preview": "{\"account\":35120,\"amount\":7,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.191323000000001,
+          "body_preview": "{\"account\":35120,\"amount\":7,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.673703999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 8,
+      "method": "GET",
+      "path": "/payment?account=6169",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 204.997164,
+        "body_preview": "{\"account\":6169,\"count\":60,\"sum\":30389}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 259.491729,
+          "body_preview": "{\"account\":6169,\"count\":60,\"sum\":30389}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 54.49456500000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 9,
+      "method": "POST",
+      "path": "/payment?account=23966&amount=9",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 18.593943000000003,
+        "body_preview": "{\"account\":23966,\"amount\":9,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 14.42965,
+          "body_preview": "{\"account\":23966,\"amount\":9,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -4.1642930000000025,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 10,
+      "method": "GET",
+      "path": "/payment?account=38194",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 357.630696,
+        "body_preview": "{\"account\":38194,\"count\":60,\"sum\":30495}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 244.368752,
+          "body_preview": "{\"account\":38194,\"count\":60,\"sum\":30495}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -113.261944,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 11,
+      "method": "POST",
+      "path": "/payment?account=3802&amount=11",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 15.195571,
+        "body_preview": "{\"account\":3802,\"amount\":11,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.484319000000001,
+          "body_preview": "{\"account\":3802,\"amount\":11,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -6.711251999999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 12,
+      "method": "GET",
+      "path": "/payment?account=33256",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 251.90161700000002,
+        "body_preview": "{\"account\":33256,\"count\":60,\"sum\":30573}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 285.628612,
+          "body_preview": "{\"account\":33256,\"count\":60,\"sum\":30573}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 33.72699499999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 13,
+      "method": "POST",
+      "path": "/payment?account=14071&amount=13",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 18.999087000000003,
+        "body_preview": "{\"account\":14071,\"amount\":13,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 37.911062,
+          "body_preview": "{\"account\":14071,\"amount\":13,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 18.911974999999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 14,
+      "method": "GET",
+      "path": "/payment?account=2458",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 319.98359700000003,
+        "body_preview": "{\"account\":2458,\"count\":60,\"sum\":30028}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 412.875593,
+          "body_preview": "{\"account\":2458,\"count\":60,\"sum\":30028}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 92.89199599999995,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 15,
+      "method": "POST",
+      "path": "/payment?account=5633&amount=15",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.584658,
+        "body_preview": "{\"account\":5633,\"amount\":15,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.503305,
+          "body_preview": "{\"account\":5633,\"amount\":15,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.918646999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 16,
+      "method": "GET",
+      "path": "/payment?account=28420",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 182.694102,
+        "body_preview": "{\"account\":28420,\"count\":60,\"sum\":28725}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 371.034643,
+          "body_preview": "{\"account\":28420,\"count\":60,\"sum\":28725}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 188.34054100000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 17,
+      "method": "POST",
+      "path": "/payment?account=27406&amount=17",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.616341,
+        "body_preview": "{\"account\":27406,\"amount\":17,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.688517000000001,
+          "body_preview": "{\"account\":27406,\"amount\":17,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.0721760000000007,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 18,
+      "method": "GET",
+      "path": "/payment?account=4579",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 180.146019,
+        "body_preview": "{\"account\":4579,\"count\":60,\"sum\":29058}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 367.37032200000004,
+          "body_preview": "{\"account\":4579,\"count\":60,\"sum\":29058}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 187.22430300000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 19,
+      "method": "POST",
+      "path": "/payment?account=15773&amount=19",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 13.073571000000001,
+        "body_preview": "{\"account\":15773,\"amount\":19,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.031784,
+          "body_preview": "{\"account\":15773,\"amount\":19,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -5.041787000000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 20,
+      "method": "GET",
+      "path": "/payment?account=5945",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 276.804863,
+        "body_preview": "{\"account\":5945,\"count\":60,\"sum\":29808}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 490.68985799999996,
+          "body_preview": "{\"account\":5945,\"count\":60,\"sum\":29808}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 213.88499499999995,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 21,
+      "method": "POST",
+      "path": "/payment?account=36114&amount=21",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 10.430029000000001,
+        "body_preview": "{\"account\":36114,\"amount\":21,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.581638,
+          "body_preview": "{\"account\":36114,\"amount\":21,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.1516089999999988,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 22,
+      "method": "GET",
+      "path": "/payment?account=27822",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 173.12964,
+        "body_preview": "{\"account\":27822,\"count\":60,\"sum\":30221}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 466.56007300000005,
+          "body_preview": "{\"account\":27822,\"count\":60,\"sum\":30221}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 293.43043300000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 23,
+      "method": "POST",
+      "path": "/payment?account=3874&amount=23",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 22.684555,
+        "body_preview": "{\"account\":3874,\"amount\":23,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 22.647659,
+          "body_preview": "{\"account\":3874,\"amount\":23,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -0.03689599999999871,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 24,
+      "method": "GET",
+      "path": "/payment?account=37058",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 204.19256199999998,
+        "body_preview": "{\"account\":37058,\"count\":60,\"sum\":30861}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 389.45000600000003,
+          "body_preview": "{\"account\":37058,\"count\":60,\"sum\":30861}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 185.25744400000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 25,
+      "method": "POST",
+      "path": "/payment?account=8114&amount=25",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.198592,
+        "body_preview": "{\"account\":8114,\"amount\":25,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.239951999999999,
+          "body_preview": "{\"account\":8114,\"amount\":25,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 5.041359999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 26,
+      "method": "GET",
+      "path": "/payment?account=14631",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 277.88541100000003,
+        "body_preview": "{\"account\":14631,\"count\":60,\"sum\":30215}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 386.972254,
+          "body_preview": "{\"account\":14631,\"count\":60,\"sum\":30215}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 109.08684299999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 27,
+      "method": "POST",
+      "path": "/payment?account=41329&amount=27",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.365415,
+        "body_preview": "{\"account\":41329,\"amount\":27,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.350543,
+          "body_preview": "{\"account\":41329,\"amount\":27,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.9851279999999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 28,
+      "method": "GET",
+      "path": "/payment?account=41120",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 186.906542,
+        "body_preview": "{\"account\":41120,\"count\":60,\"sum\":29901}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 296.79706,
+          "body_preview": "{\"account\":41120,\"count\":60,\"sum\":29901}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 109.89051799999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 29,
+      "method": "POST",
+      "path": "/payment?account=38208&amount=29",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.845544,
+        "body_preview": "{\"account\":38208,\"amount\":29,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 10.534459,
+          "body_preview": "{\"account\":38208,\"amount\":29,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.6889149999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 30,
+      "method": "GET",
+      "path": "/payment?account=4055",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 290.452524,
+        "body_preview": "{\"account\":4055,\"count\":60,\"sum\":29832}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 407.724399,
+          "body_preview": "{\"account\":4055,\"count\":60,\"sum\":29832}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 117.27187500000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 31,
+      "method": "POST",
+      "path": "/payment?account=37822&amount=31",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.681684,
+        "body_preview": "{\"account\":37822,\"amount\":31,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.649192,
+          "body_preview": "{\"account\":37822,\"amount\":31,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.9675079999999987,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 32,
+      "method": "GET",
+      "path": "/payment?account=38375",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 174.827125,
+        "body_preview": "{\"account\":38375,\"count\":60,\"sum\":30417}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 351.309353,
+          "body_preview": "{\"account\":38375,\"count\":60,\"sum\":30417}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 176.482228,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 33,
+      "method": "POST",
+      "path": "/payment?account=25997&amount=33",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.807611,
+        "body_preview": "{\"account\":25997,\"amount\":33,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.305345,
+          "body_preview": "{\"account\":25997,\"amount\":33,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.4977340000000012,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 34,
+      "method": "GET",
+      "path": "/payment?account=3250",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 326.092015,
+        "body_preview": "{\"account\":3250,\"count\":60,\"sum\":30426}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 441.26550599999996,
+          "body_preview": "{\"account\":3250,\"count\":60,\"sum\":30426}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 115.17349099999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 35,
+      "method": "POST",
+      "path": "/payment?account=14489&amount=35",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.861963000000001,
+        "body_preview": "{\"account\":14489,\"amount\":35,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.615729,
+          "body_preview": "{\"account\":14489,\"amount\":35,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.7537659999999988,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 36,
+      "method": "GET",
+      "path": "/payment?account=3053",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 195.82656500000002,
+        "body_preview": "{\"account\":3053,\"count\":60,\"sum\":29760}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 353.59484000000003,
+          "body_preview": "{\"account\":3053,\"count\":60,\"sum\":29760}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 157.76827500000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 37,
+      "method": "POST",
+      "path": "/payment?account=36482&amount=37",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 28.470951000000003,
+        "body_preview": "{\"account\":36482,\"amount\":37,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 15.658084999999998,
+          "body_preview": "{\"account\":36482,\"amount\":37,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -12.812866000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 38,
+      "method": "GET",
+      "path": "/payment?account=8728",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 301.16679600000003,
+        "body_preview": "{\"account\":8728,\"count\":60,\"sum\":30345}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 384.37453500000004,
+          "body_preview": "{\"account\":8728,\"count\":60,\"sum\":30345}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 83.207739,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 39,
+      "method": "POST",
+      "path": "/payment?account=18980&amount=39",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.641858000000001,
+        "body_preview": "{\"account\":18980,\"amount\":39,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.213704,
+          "body_preview": "{\"account\":18980,\"amount\":39,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.571845999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 40,
+      "method": "GET",
+      "path": "/payment?account=27469",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 180.123393,
+        "body_preview": "{\"account\":27469,\"count\":60,\"sum\":30681}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 321.02865,
+          "body_preview": "{\"account\":27469,\"count\":60,\"sum\":30681}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 140.90525700000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 41,
+      "method": "POST",
+      "path": "/payment?account=9454&amount=41",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 27.683699,
+        "body_preview": "{\"account\":9454,\"amount\":41,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 30.638052,
+          "body_preview": "{\"account\":9454,\"amount\":41,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.9543529999999976,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 42,
+      "method": "GET",
+      "path": "/payment?account=35435",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 274.21351,
+        "body_preview": "{\"account\":35435,\"count\":60,\"sum\":30077}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 329.12111100000004,
+          "body_preview": "{\"account\":35435,\"count\":60,\"sum\":30077}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 54.90760100000006,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 43,
+      "method": "POST",
+      "path": "/payment?account=7720&amount=43",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.26953,
+        "body_preview": "{\"account\":7720,\"amount\":43,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.603845999999999,
+          "body_preview": "{\"account\":7720,\"amount\":43,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 4.334315999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 44,
+      "method": "GET",
+      "path": "/payment?account=37416",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 184.086365,
+        "body_preview": "{\"account\":37416,\"count\":60,\"sum\":30007}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 300.91899700000005,
+          "body_preview": "{\"account\":37416,\"count\":60,\"sum\":30007}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 116.83263200000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 45,
+      "method": "POST",
+      "path": "/payment?account=20217&amount=45",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.620182,
+        "body_preview": "{\"account\":20217,\"amount\":45,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.382315,
+          "body_preview": "{\"account\":20217,\"amount\":45,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.2378669999999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 46,
+      "method": "GET",
+      "path": "/payment?account=36718",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 317.916787,
+        "body_preview": "{\"account\":36718,\"count\":60,\"sum\":30302}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 424.146505,
+          "body_preview": "{\"account\":36718,\"count\":60,\"sum\":30302}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 106.22971799999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 47,
+      "method": "POST",
+      "path": "/payment?account=44696&amount=47",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.873295000000001,
+        "body_preview": "{\"account\":44696,\"amount\":47,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.249392,
+          "body_preview": "{\"account\":44696,\"amount\":47,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.3760969999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 48,
+      "method": "GET",
+      "path": "/payment?account=11845",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 184.20896000000002,
+        "body_preview": "{\"account\":11845,\"count\":60,\"sum\":29909}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 357.571231,
+          "body_preview": "{\"account\":11845,\"count\":60,\"sum\":29909}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 173.362271,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 49,
+      "method": "POST",
+      "path": "/payment?account=6754&amount=49",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 33.922421,
+        "body_preview": "{\"account\":6754,\"amount\":49,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 29.02995,
+          "body_preview": "{\"account\":6754,\"amount\":49,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -4.8924710000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 50,
+      "method": "GET",
+      "path": "/payment?account=38116",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 262.37235599999997,
+        "body_preview": "{\"account\":38116,\"count\":60,\"sum\":30546}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 466.802052,
+          "body_preview": "{\"account\":38116,\"count\":60,\"sum\":30546}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 204.42969600000004,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 51,
+      "method": "POST",
+      "path": "/payment?account=37435&amount=51",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.079974999999999,
+        "body_preview": "{\"account\":37435,\"amount\":51,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 10.887524,
+          "body_preview": "{\"account\":37435,\"amount\":51,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.8075490000000016,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 52,
+      "method": "GET",
+      "path": "/payment?account=41872",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 291.418548,
+        "body_preview": "{\"account\":41872,\"count\":60,\"sum\":29409}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 352.530343,
+          "body_preview": "{\"account\":41872,\"count\":60,\"sum\":29409}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 61.11179500000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 53,
+      "method": "POST",
+      "path": "/payment?account=12313&amount=53",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.349241,
+        "body_preview": "{\"account\":12313,\"amount\":53,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 15.8943,
+          "body_preview": "{\"account\":12313,\"amount\":53,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 8.545058999999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 54,
+      "method": "GET",
+      "path": "/payment?account=24406",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 215.079197,
+        "body_preview": "{\"account\":24406,\"count\":60,\"sum\":28926}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 547.977482,
+          "body_preview": "{\"account\":24406,\"count\":60,\"sum\":28926}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 332.898285,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 55,
+      "method": "POST",
+      "path": "/payment?account=6386&amount=55",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 49.75022,
+        "body_preview": "{\"account\":6386,\"amount\":55,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 49.174665,
+          "body_preview": "{\"account\":6386,\"amount\":55,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -0.5755550000000014,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 56,
+      "method": "GET",
+      "path": "/payment?account=35897",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 275.19279600000004,
+        "body_preview": "{\"account\":35897,\"count\":60,\"sum\":29155}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 441.05642900000004,
+          "body_preview": "{\"account\":35897,\"count\":60,\"sum\":29155}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 165.863633,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 57,
+      "method": "POST",
+      "path": "/payment?account=46669&amount=57",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.618236000000001,
+        "body_preview": "{\"account\":46669,\"amount\":57,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.273342,
+          "body_preview": "{\"account\":46669,\"amount\":57,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.3448940000000018,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 58,
+      "method": "GET",
+      "path": "/payment?account=4115",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 226.905021,
+        "body_preview": "{\"account\":4115,\"count\":60,\"sum\":30170}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 305.76863399999996,
+          "body_preview": "{\"account\":4115,\"count\":60,\"sum\":30170}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 78.86361299999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 59,
+      "method": "POST",
+      "path": "/payment?account=36987&amount=59",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 14.002086,
+        "body_preview": "{\"account\":36987,\"amount\":59,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 21.576814,
+          "body_preview": "{\"account\":36987,\"amount\":59,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 7.574727999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 60,
+      "method": "GET",
+      "path": "/payment?account=3907",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 239.23470899999998,
+        "body_preview": "{\"account\":3907,\"count\":60,\"sum\":30333}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 300.560298,
+          "body_preview": "{\"account\":3907,\"count\":60,\"sum\":30333}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 61.32558900000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 61,
+      "method": "POST",
+      "path": "/payment?account=40568&amount=61",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 12.821139,
+        "body_preview": "{\"account\":40568,\"amount\":61,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 10.435236,
+          "body_preview": "{\"account\":40568,\"amount\":61,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.3859030000000008,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 62,
+      "method": "GET",
+      "path": "/payment?account=13498",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 223.603349,
+        "body_preview": "{\"account\":13498,\"count\":60,\"sum\":30350}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 325.67557200000005,
+          "body_preview": "{\"account\":13498,\"count\":60,\"sum\":30350}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 102.07222300000004,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 63,
+      "method": "POST",
+      "path": "/payment?account=32534&amount=63",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 12.869102,
+        "body_preview": "{\"account\":32534,\"amount\":63,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 11.263831,
+          "body_preview": "{\"account\":32534,\"amount\":63,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.6052710000000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 64,
+      "method": "GET",
+      "path": "/payment?account=44591",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 254.984816,
+        "body_preview": "{\"account\":44591,\"count\":60,\"sum\":29934}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 313.427045,
+          "body_preview": "{\"account\":44591,\"count\":60,\"sum\":29934}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 58.442229000000026,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 65,
+      "method": "POST",
+      "path": "/payment?account=34847&amount=65",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 5.839843,
+        "body_preview": "{\"account\":34847,\"amount\":65,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.567423,
+          "body_preview": "{\"account\":34847,\"amount\":65,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.7275799999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 66,
+      "method": "GET",
+      "path": "/payment?account=28023",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 182.77356699999999,
+        "body_preview": "{\"account\":28023,\"count\":60,\"sum\":30588}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 322.06264,
+          "body_preview": "{\"account\":28023,\"count\":60,\"sum\":30588}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 139.289073,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 67,
+      "method": "POST",
+      "path": "/payment?account=20588&amount=67",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 14.76645,
+        "body_preview": "{\"account\":20588,\"amount\":67,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 23.594315,
+          "body_preview": "{\"account\":20588,\"amount\":67,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 8.827865000000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 68,
+      "method": "GET",
+      "path": "/payment?account=30514",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 256.22011,
+        "body_preview": "{\"account\":30514,\"count\":60,\"sum\":29834}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 330.998495,
+          "body_preview": "{\"account\":30514,\"count\":60,\"sum\":29834}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 74.77838500000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 69,
+      "method": "POST",
+      "path": "/payment?account=38376&amount=69",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 16.784943,
+        "body_preview": "{\"account\":38376,\"amount\":69,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 11.54228,
+          "body_preview": "{\"account\":38376,\"amount\":69,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -5.2426629999999985,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 70,
+      "method": "GET",
+      "path": "/payment?account=29700",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 189.14568200000002,
+        "body_preview": "{\"account\":29700,\"count\":60,\"sum\":29154}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 270.788499,
+          "body_preview": "{\"account\":29700,\"count\":60,\"sum\":29154}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 81.64281699999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 71,
+      "method": "POST",
+      "path": "/payment?account=23697&amount=71",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 37.180763,
+        "body_preview": "{\"account\":23697,\"amount\":71,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 53.397265,
+          "body_preview": "{\"account\":23697,\"amount\":71,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 16.216502,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 72,
+      "method": "GET",
+      "path": "/payment?account=19646",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 249.582063,
+        "body_preview": "{\"account\":19646,\"count\":60,\"sum\":29157}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 348.746173,
+          "body_preview": "{\"account\":19646,\"count\":60,\"sum\":29157}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 99.16411,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 73,
+      "method": "POST",
+      "path": "/payment?account=16281&amount=73",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.202551,
+        "body_preview": "{\"account\":16281,\"amount\":73,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 39.515698,
+          "body_preview": "{\"account\":16281,\"amount\":73,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 33.313147,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 74,
+      "method": "GET",
+      "path": "/payment?account=11782",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 181.053129,
+        "body_preview": "{\"account\":11782,\"count\":60,\"sum\":29829}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 281.15907200000004,
+          "body_preview": "{\"account\":11782,\"count\":60,\"sum\":29829}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 100.10594300000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 75,
+      "method": "POST",
+      "path": "/payment?account=45810&amount=75",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 18.062191,
+        "body_preview": "{\"account\":45810,\"amount\":75,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 228.075448,
+          "body_preview": "{\"account\":45810,\"amount\":75,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 210.013257,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 76,
+      "method": "GET",
+      "path": "/payment?account=15998",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 200.120177,
+        "body_preview": "{\"account\":15998,\"count\":60,\"sum\":29900}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 287.338788,
+          "body_preview": "{\"account\":15998,\"count\":60,\"sum\":29900}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 87.21861100000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 77,
+      "method": "POST",
+      "path": "/payment?account=5365&amount=77",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.602964,
+        "body_preview": "{\"account\":5365,\"amount\":77,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.97072,
+          "body_preview": "{\"account\":5365,\"amount\":77,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.367756,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 78,
+      "method": "GET",
+      "path": "/payment?account=37646",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 257.42607499999997,
+        "body_preview": "{\"account\":37646,\"count\":60,\"sum\":30126}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 242.605357,
+          "body_preview": "{\"account\":37646,\"count\":60,\"sum\":30126}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -14.820717999999971,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 79,
+      "method": "POST",
+      "path": "/payment?account=19678&amount=79",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 25.900908,
+        "body_preview": "{\"account\":19678,\"amount\":79,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 20.508476,
+          "body_preview": "{\"account\":19678,\"amount\":79,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -5.3924319999999994,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 80,
+      "method": "GET",
+      "path": "/payment?account=34420",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 229.166415,
+        "body_preview": "{\"account\":34420,\"count\":60,\"sum\":30027}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 300.728449,
+          "body_preview": "{\"account\":34420,\"count\":60,\"sum\":30027}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 71.56203400000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 81,
+      "method": "POST",
+      "path": "/payment?account=32448&amount=81",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.793668,
+        "body_preview": "{\"account\":32448,\"amount\":81,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.031186,
+          "body_preview": "{\"account\":32448,\"amount\":81,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.2375179999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 82,
+      "method": "GET",
+      "path": "/payment?account=22511",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 184.54652199999998,
+        "body_preview": "{\"account\":22511,\"count\":60,\"sum\":29317}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 254.926091,
+          "body_preview": "{\"account\":22511,\"count\":60,\"sum\":29317}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 70.37956900000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 83,
+      "method": "POST",
+      "path": "/payment?account=47805&amount=83",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.130899000000001,
+        "body_preview": "{\"account\":47805,\"amount\":83,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.728737,
+          "body_preview": "{\"account\":47805,\"amount\":83,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.5978379999999994,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 84,
+      "method": "GET",
+      "path": "/payment?account=29415",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 252.331171,
+        "body_preview": "{\"account\":29415,\"count\":60,\"sum\":30324}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 360.61530000000005,
+          "body_preview": "{\"account\":29415,\"count\":60,\"sum\":30324}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 108.28412900000004,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 85,
+      "method": "POST",
+      "path": "/payment?account=18871&amount=85",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.347990000000001,
+        "body_preview": "{\"account\":18871,\"amount\":85,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.372856,
+          "body_preview": "{\"account\":18871,\"amount\":85,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.9751340000000006,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 86,
+      "method": "GET",
+      "path": "/payment?account=39909",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 197.640448,
+        "body_preview": "{\"account\":39909,\"count\":60,\"sum\":30087}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 231.835287,
+          "body_preview": "{\"account\":39909,\"count\":60,\"sum\":30087}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 34.194839,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 87,
+      "method": "POST",
+      "path": "/payment?account=4798&amount=87",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.860151,
+        "body_preview": "{\"account\":4798,\"amount\":87,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.421804,
+          "body_preview": "{\"account\":4798,\"amount\":87,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.5616529999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 88,
+      "method": "GET",
+      "path": "/payment?account=7738",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 193.421746,
+        "body_preview": "{\"account\":7738,\"count\":60,\"sum\":29349}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 295.168459,
+          "body_preview": "{\"account\":7738,\"count\":60,\"sum\":29349}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 101.74671299999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 89,
+      "method": "POST",
+      "path": "/payment?account=33551&amount=89",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 10.290119,
+        "body_preview": "{\"account\":33551,\"amount\":89,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.105383,
+          "body_preview": "{\"account\":33551,\"amount\":89,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.815263999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 90,
+      "method": "GET",
+      "path": "/payment?account=27403",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 176.071902,
+        "body_preview": "{\"account\":27403,\"count\":60,\"sum\":29808}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 235.37197700000002,
+          "body_preview": "{\"account\":27403,\"count\":60,\"sum\":29808}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 59.30007500000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 91,
+      "method": "POST",
+      "path": "/payment?account=10811&amount=91",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.537838,
+        "body_preview": "{\"account\":10811,\"amount\":91,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.946417000000001,
+          "body_preview": "{\"account\":10811,\"amount\":91,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -0.5914209999999995,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 92,
+      "method": "GET",
+      "path": "/payment?account=49620",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 195.706919,
+        "body_preview": "{\"account\":49620,\"count\":60,\"sum\":30780}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 233.562843,
+          "body_preview": "{\"account\":49620,\"count\":60,\"sum\":30780}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 37.85592399999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 93,
+      "method": "POST",
+      "path": "/payment?account=22417&amount=93",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 33.036648,
+        "body_preview": "{\"account\":22417,\"amount\":93,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 71.35222200000001,
+          "body_preview": "{\"account\":22417,\"amount\":93,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 38.31557400000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 94,
+      "method": "GET",
+      "path": "/payment?account=9961",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 312.932832,
+        "body_preview": "{\"account\":9961,\"count\":60,\"sum\":30441}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 316.42523700000004,
+          "body_preview": "{\"account\":9961,\"count\":60,\"sum\":30441}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.4924050000000193,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 95,
+      "method": "POST",
+      "path": "/payment?account=32045&amount=95",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.397587999999999,
+        "body_preview": "{\"account\":32045,\"amount\":95,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.715442,
+          "body_preview": "{\"account\":32045,\"amount\":95,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.3178540000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 96,
+      "method": "GET",
+      "path": "/payment?account=27637",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 183.451983,
+        "body_preview": "{\"account\":27637,\"count\":60,\"sum\":29628}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 225.992154,
+          "body_preview": "{\"account\":27637,\"count\":60,\"sum\":29628}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 42.54017099999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 97,
+      "method": "POST",
+      "path": "/payment?account=2570&amount=97",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.248105000000001,
+        "body_preview": "{\"account\":2570,\"amount\":97,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.852589,
+          "body_preview": "{\"account\":2570,\"amount\":97,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.6044839999999994,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 98,
+      "method": "GET",
+      "path": "/payment?account=43793",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 270.256936,
+        "body_preview": "{\"account\":43793,\"count\":60,\"sum\":29001}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 265.29492500000003,
+          "body_preview": "{\"account\":43793,\"count\":60,\"sum\":29001}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -4.962010999999961,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 99,
+      "method": "POST",
+      "path": "/payment?account=5087&amount=99",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 16.131535,
+        "body_preview": "{\"account\":5087,\"amount\":99,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.685158,
+          "body_preview": "{\"account\":5087,\"amount\":99,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -3.446377,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 100,
+      "method": "GET",
+      "path": "/payment?account=36575",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 190.616342,
+        "body_preview": "{\"account\":36575,\"count\":60,\"sum\":29412}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 287.661029,
+          "body_preview": "{\"account\":36575,\"count\":60,\"sum\":29412}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 97.04468699999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 101,
+      "method": "POST",
+      "path": "/payment?account=37554&amount=101",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 12.630827,
+        "body_preview": "{\"account\":37554,\"amount\":101,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.086803,
+          "body_preview": "{\"account\":37554,\"amount\":101,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -3.5440240000000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 102,
+      "method": "GET",
+      "path": "/payment?account=20562",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 189.28784000000002,
+        "body_preview": "{\"account\":20562,\"count\":60,\"sum\":29905}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 250.592453,
+          "body_preview": "{\"account\":20562,\"count\":60,\"sum\":29905}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 61.30461299999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 103,
+      "method": "POST",
+      "path": "/payment?account=22291&amount=103",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 29.158347000000003,
+        "body_preview": "{\"account\":22291,\"amount\":103,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 39.259761999999995,
+          "body_preview": "{\"account\":22291,\"amount\":103,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 10.101414999999992,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 104,
+      "method": "GET",
+      "path": "/payment?account=45567",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 306.853519,
+        "body_preview": "{\"account\":45567,\"count\":60,\"sum\":30023}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 322.83727899999997,
+          "body_preview": "{\"account\":45567,\"count\":60,\"sum\":30023}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 15.983759999999961,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 105,
+      "method": "POST",
+      "path": "/payment?account=22950&amount=105",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.603745,
+        "body_preview": "{\"account\":22950,\"amount\":105,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.241434,
+          "body_preview": "{\"account\":22950,\"amount\":105,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.637689,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 106,
+      "method": "GET",
+      "path": "/payment?account=38953",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 171.650943,
+        "body_preview": "{\"account\":38953,\"count\":60,\"sum\":30443}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.0649750000000004,
+          "body_preview": "{\"account\":38953,\"count\":60,\"sum\":30443}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -165.585968,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 107,
+      "method": "POST",
+      "path": "/payment?account=32551&amount=107",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.2016,
+        "body_preview": "{\"account\":32551,\"amount\":107,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.31685,
+          "body_preview": "{\"account\":32551,\"amount\":107,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.1152500000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 108,
+      "method": "GET",
+      "path": "/payment?account=38005",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 177.289873,
+        "body_preview": "{\"account\":38005,\"count\":60,\"sum\":30201}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.3615390000000005,
+          "body_preview": "{\"account\":38005,\"count\":60,\"sum\":30201}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -170.928334,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 109,
+      "method": "POST",
+      "path": "/payment?account=29898&amount=109",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.941283,
+        "body_preview": "{\"account\":29898,\"amount\":109,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 11.867617000000001,
+          "body_preview": "{\"account\":29898,\"amount\":109,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 4.926334000000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 110,
+      "method": "GET",
+      "path": "/payment?account=4507",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 187.547688,
+        "body_preview": "{\"account\":4507,\"count\":60,\"sum\":29671}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.64606,
+          "body_preview": "{\"account\":4507,\"count\":60,\"sum\":29671}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -174.901628,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 111,
+      "method": "POST",
+      "path": "/payment?account=6134&amount=111",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.327811,
+        "body_preview": "{\"account\":6134,\"amount\":111,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.273969,
+          "body_preview": "{\"account\":6134,\"amount\":111,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.9461579999999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 112,
+      "method": "GET",
+      "path": "/payment?account=17691",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 173.82198300000002,
+        "body_preview": "{\"account\":17691,\"count\":60,\"sum\":30207}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.1617939999999995,
+          "body_preview": "{\"account\":17691,\"count\":60,\"sum\":30207}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -168.66018900000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 113,
+      "method": "POST",
+      "path": "/payment?account=31071&amount=113",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.014241,
+        "body_preview": "{\"account\":31071,\"amount\":113,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.524845,
+          "body_preview": "{\"account\":31071,\"amount\":113,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.510603999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 114,
+      "method": "GET",
+      "path": "/payment?account=45682",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 167.95586600000001,
+        "body_preview": "{\"account\":45682,\"count\":60,\"sum\":30069}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.368035,
+          "body_preview": "{\"account\":45682,\"count\":60,\"sum\":30069}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -162.58783100000002,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 115,
+      "method": "POST",
+      "path": "/payment?account=43526&amount=115",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 4.9400260000000005,
+        "body_preview": "{\"account\":43526,\"amount\":115,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.675129999999999,
+          "body_preview": "{\"account\":43526,\"amount\":115,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.7351039999999989,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 116,
+      "method": "GET",
+      "path": "/payment?account=4260",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 171.16754600000002,
+        "body_preview": "{\"account\":4260,\"count\":60,\"sum\":29873}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 4.3653010000000005,
+          "body_preview": "{\"account\":4260,\"count\":60,\"sum\":29873}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -166.80224500000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 117,
+      "method": "POST",
+      "path": "/payment?account=3977&amount=117",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.196618,
+        "body_preview": "{\"account\":3977,\"amount\":117,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 10.534204,
+          "body_preview": "{\"account\":3977,\"amount\":117,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.337586,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 118,
+      "method": "GET",
+      "path": "/payment?account=47918",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 181.586672,
+        "body_preview": "{\"account\":47918,\"count\":60,\"sum\":29172}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.970880999999999,
+          "body_preview": "{\"account\":47918,\"count\":60,\"sum\":29172}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -171.615791,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 119,
+      "method": "POST",
+      "path": "/payment?account=45973&amount=119",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.698767,
+        "body_preview": "{\"account\":45973,\"amount\":119,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.798172,
+          "body_preview": "{\"account\":45973,\"amount\":119,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -3.900595,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 120,
+      "method": "GET",
+      "path": "/payment?account=20291",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 174.579483,
+        "body_preview": "{\"account\":20291,\"count\":60,\"sum\":29988}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.44691,
+          "body_preview": "{\"account\":20291,\"count\":60,\"sum\":29988}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -167.132573,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 121,
+      "method": "POST",
+      "path": "/payment?account=42411&amount=121",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.730512,
+        "body_preview": "{\"account\":42411,\"amount\":121,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.702364999999999,
+          "body_preview": "{\"account\":42411,\"amount\":121,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.9718529999999985,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 122,
+      "method": "GET",
+      "path": "/payment?account=37877",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 172.18882299999999,
+        "body_preview": "{\"account\":37877,\"count\":60,\"sum\":30150}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.82413,
+          "body_preview": "{\"account\":37877,\"count\":60,\"sum\":30150}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -166.364693,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 123,
+      "method": "POST",
+      "path": "/payment?account=44646&amount=123",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 5.265753,
+        "body_preview": "{\"account\":44646,\"amount\":123,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.143244,
+          "body_preview": "{\"account\":44646,\"amount\":123,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.877491,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 124,
+      "method": "GET",
+      "path": "/payment?account=29206",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 174.80442299999999,
+        "body_preview": "{\"account\":29206,\"count\":60,\"sum\":30582}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.431897,
+          "body_preview": "{\"account\":29206,\"count\":60,\"sum\":30582}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -168.372526,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 125,
+      "method": "POST",
+      "path": "/payment?account=18652&amount=125",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.604547,
+        "body_preview": "{\"account\":18652,\"amount\":125,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 11.936466,
+          "body_preview": "{\"account\":18652,\"amount\":125,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.3319189999999992,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 126,
+      "method": "GET",
+      "path": "/payment?account=46965",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 195.041023,
+        "body_preview": "{\"account\":46965,\"count\":60,\"sum\":30294}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 13.557322000000001,
+          "body_preview": "{\"account\":46965,\"count\":60,\"sum\":30294}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -181.483701,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 127,
+      "method": "POST",
+      "path": "/payment?account=25284&amount=127",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.56068,
+        "body_preview": "{\"account\":25284,\"amount\":127,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.083475,
+          "body_preview": "{\"account\":25284,\"amount\":127,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.4772049999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 128,
+      "method": "GET",
+      "path": "/payment?account=43821",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 198.001606,
+        "body_preview": "{\"account\":43821,\"count\":60,\"sum\":29818}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.275746,
+          "body_preview": "{\"account\":43821,\"count\":60,\"sum\":29818}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -191.72586,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 129,
+      "method": "POST",
+      "path": "/payment?account=22742&amount=129",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.2744089999999995,
+        "body_preview": "{\"account\":22742,\"amount\":129,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.683158,
+          "body_preview": "{\"account\":22742,\"amount\":129,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.408749000000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 130,
+      "method": "GET",
+      "path": "/payment?account=1479",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 175.366566,
+        "body_preview": "{\"account\":1479,\"count\":60,\"sum\":30197}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 4.853952,
+          "body_preview": "{\"account\":1479,\"count\":60,\"sum\":30197}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -170.512614,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 131,
+      "method": "POST",
+      "path": "/payment?account=30258&amount=131",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 15.493819,
+        "body_preview": "{\"account\":30258,\"amount\":131,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 14.340323,
+          "body_preview": "{\"account\":30258,\"amount\":131,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -1.1534960000000005,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 132,
+      "method": "GET",
+      "path": "/payment?account=23296",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 216.93595399999998,
+        "body_preview": "{\"account\":23296,\"count\":60,\"sum\":29275}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.828166,
+          "body_preview": "{\"account\":23296,\"count\":60,\"sum\":29275}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -207.10778799999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 133,
+      "method": "POST",
+      "path": "/payment?account=11014&amount=133",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.020283,
+        "body_preview": "{\"account\":11014,\"amount\":133,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.786234,
+          "body_preview": "{\"account\":11014,\"amount\":133,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.7659510000000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 134,
+      "method": "GET",
+      "path": "/payment?account=40038",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 163.19192099999998,
+        "body_preview": "{\"account\":40038,\"count\":60,\"sum\":29073}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.873998,
+          "body_preview": "{\"account\":40038,\"count\":60,\"sum\":29073}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -153.31792299999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 135,
+      "method": "POST",
+      "path": "/payment?account=7674&amount=135",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.227868,
+        "body_preview": "{\"account\":7674,\"amount\":135,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.141021,
+          "body_preview": "{\"account\":7674,\"amount\":135,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.9131530000000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 136,
+      "method": "GET",
+      "path": "/payment?account=32355",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 164.686957,
+        "body_preview": "{\"account\":32355,\"count\":60,\"sum\":29640}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 4.552528000000001,
+          "body_preview": "{\"account\":32355,\"count\":60,\"sum\":29640}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -160.134429,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 137,
+      "method": "POST",
+      "path": "/payment?account=3864&amount=137",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 7.441142,
+        "body_preview": "{\"account\":3864,\"amount\":137,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.405639,
+          "body_preview": "{\"account\":3864,\"amount\":137,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.9644970000000006,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 138,
+      "method": "GET",
+      "path": "/payment?account=14301",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 178.420498,
+        "body_preview": "{\"account\":14301,\"count\":60,\"sum\":29892}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.011766,
+          "body_preview": "{\"account\":14301,\"count\":60,\"sum\":29892}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -172.40873200000001,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 139,
+      "method": "POST",
+      "path": "/payment?account=18838&amount=139",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.443623,
+        "body_preview": "{\"account\":18838,\"amount\":139,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 15.286131999999998,
+          "body_preview": "{\"account\":18838,\"amount\":139,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 3.842508999999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 140,
+      "method": "GET",
+      "path": "/payment?account=8477",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 224.122843,
+        "body_preview": "{\"account\":8477,\"count\":60,\"sum\":30873}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 9.482167,
+          "body_preview": "{\"account\":8477,\"count\":60,\"sum\":30873}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -214.64067599999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 141,
+      "method": "POST",
+      "path": "/payment?account=48390&amount=141",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.349994,
+        "body_preview": "{\"account\":48390,\"amount\":141,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.486156,
+          "body_preview": "{\"account\":48390,\"amount\":141,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.8638380000000003,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 142,
+      "method": "GET",
+      "path": "/payment?account=16228",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 167.723137,
+        "body_preview": "{\"account\":16228,\"count\":60,\"sum\":29022}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.293077,
+          "body_preview": "{\"account\":16228,\"count\":60,\"sum\":29022}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -162.43006,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 143,
+      "method": "POST",
+      "path": "/payment?account=26077&amount=143",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.238629000000001,
+        "body_preview": "{\"account\":26077,\"amount\":143,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.166048,
+          "body_preview": "{\"account\":26077,\"amount\":143,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.0725810000000013,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 144,
+      "method": "GET",
+      "path": "/payment?account=25622",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 178.652802,
+        "body_preview": "{\"account\":25622,\"count\":60,\"sum\":29343}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.166181,
+          "body_preview": "{\"account\":25622,\"count\":60,\"sum\":29343}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -172.486621,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 145,
+      "method": "POST",
+      "path": "/payment?account=32540&amount=145",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 9.43137,
+        "body_preview": "{\"account\":32540,\"amount\":145,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.377457,
+          "body_preview": "{\"account\":32540,\"amount\":145,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -2.0539129999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 146,
+      "method": "GET",
+      "path": "/payment?account=5281",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 183.89060099999998,
+        "body_preview": "{\"account\":5281,\"count\":60,\"sum\":30458}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 4.832316,
+          "body_preview": "{\"account\":5281,\"count\":60,\"sum\":30458}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -179.05828499999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 147,
+      "method": "POST",
+      "path": "/payment?account=10903&amount=147",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 11.782646000000002,
+        "body_preview": "{\"account\":10903,\"amount\":147,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.818737,
+          "body_preview": "{\"account\":10903,\"amount\":147,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 1.036090999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 148,
+      "method": "GET",
+      "path": "/payment?account=29438",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 174.193883,
+        "body_preview": "{\"account\":29438,\"count\":60,\"sum\":29541}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.366361,
+          "body_preview": "{\"account\":29438,\"count\":60,\"sum\":29541}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -168.827522,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 149,
+      "method": "POST",
+      "path": "/payment?account=26323&amount=149",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.127795,
+        "body_preview": "{\"account\":26323,\"amount\":149,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.141183,
+          "body_preview": "{\"account\":26323,\"amount\":149,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.013388,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 150,
+      "method": "GET",
+      "path": "/payment?account=36009",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 170.81384899999998,
+        "body_preview": "{\"account\":36009,\"count\":60,\"sum\":30429}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.398516,
+          "body_preview": "{\"account\":36009,\"count\":60,\"sum\":30429}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -164.41533299999998,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 151,
+      "method": "POST",
+      "path": "/payment?account=18209&amount=151",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.075077,
+        "body_preview": "{\"account\":18209,\"amount\":151,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.251709,
+          "body_preview": "{\"account\":18209,\"amount\":151,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 2.1766319999999997,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 152,
+      "method": "GET",
+      "path": "/payment?account=8974",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 176.288949,
+        "body_preview": "{\"account\":8974,\"count\":60,\"sum\":29214}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.419092,
+          "body_preview": "{\"account\":8974,\"count\":60,\"sum\":29214}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -169.869857,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 153,
+      "method": "POST",
+      "path": "/payment?account=28215&amount=153",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.970997,
+        "body_preview": "{\"account\":28215,\"amount\":153,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 14.873899,
+          "body_preview": "{\"account\":28215,\"amount\":153,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 7.902902,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 154,
+      "method": "GET",
+      "path": "/payment?account=36060",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 192.811355,
+        "body_preview": "{\"account\":36060,\"count\":60,\"sum\":29466}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 12.447843,
+          "body_preview": "{\"account\":36060,\"count\":60,\"sum\":29466}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -180.363512,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 155,
+      "method": "POST",
+      "path": "/payment?account=18247&amount=155",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 8.829666999999999,
+        "body_preview": "{\"account\":18247,\"amount\":155,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 8.000290999999999,
+          "body_preview": "{\"account\":18247,\"amount\":155,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -0.8293759999999999,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 156,
+      "method": "GET",
+      "path": "/payment?account=46295",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 192.064231,
+        "body_preview": "{\"account\":46295,\"count\":60,\"sum\":29412}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.837674,
+          "body_preview": "{\"account\":46295,\"count\":60,\"sum\":29412}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -186.226557,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 157,
+      "method": "POST",
+      "path": "/payment?account=27217&amount=157",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.360496,
+        "body_preview": "{\"account\":27217,\"amount\":157,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 6.4293960000000006,
+          "body_preview": "{\"account\":27217,\"amount\":157,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.06890000000000018,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 158,
+      "method": "GET",
+      "path": "/payment?account=23513",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 173.405587,
+        "body_preview": "{\"account\":23513,\"count\":60,\"sum\":29389}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 5.63627,
+          "body_preview": "{\"account\":23513,\"count\":60,\"sum\":29389}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -167.769317,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 159,
+      "method": "POST",
+      "path": "/payment?account=44743&amount=159",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 6.302498,
+        "body_preview": "{\"account\":44743,\"amount\":159,\"ok\":true}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.167119,
+          "body_preview": "{\"account\":44743,\"amount\":159,\"ok\":true}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": 0.8646209999999996,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    },
+    {
+      "seq": 160,
+      "method": "GET",
+      "path": "/payment?account=24933",
+      "primary": {
+        "branch": "main",
+        "status": 200,
+        "latency_ms": 169.856209,
+        "body_preview": "{\"account\":24933,\"count\":60,\"sum\":29942}",
+        "error": null
+      },
+      "shadows": [
+        {
+          "branch": "index-concurrent",
+          "status": 200,
+          "latency_ms": 7.209459,
+          "body_preview": "{\"account\":24933,\"count\":60,\"sum\":29942}",
+          "error": null
+        }
+      ],
+      "diffs": [
+        {
+          "shadow_branch": "index-concurrent",
+          "diverged": false,
+          "kind": "match",
+          "primary_status": 200,
+          "shadow_status": 200,
+          "latency_delta_ms": -162.64675,
+          "field_diffs": [],
+          "detail": null
+        }
+      ],
+      "auto_snapshot": null
+    }
+  ],
+  "sent_ms": [
+    0,
+    16,
+    1126,
+    1139,
+    1406,
+    1416,
+    1608,
+    1616,
+    1876,
+    1895,
+    2253,
+    2268,
+    2554,
+    2592,
+    3005,
+    3015,
+    3386,
+    3396,
+    3763,
+    3776,
+    4267,
+    4281,
+    4748,
+    4770,
+    5160,
+    5174,
+    5561,
+    5573,
+    5870,
+    5881,
+    6289,
+    6299,
+    6650,
+    6662,
+    7104,
+    7114,
+    7467,
+    7496,
+    7881,
+    7893,
+    8214,
+    8245,
+    8574,
+    8588,
+    8889,
+    8899,
+    9323,
+    9333,
+    9691,
+    9725,
+    10192,
+    10203,
+    10556,
+    10572,
+    11120,
+    11170,
+    11611,
+    11621,
+    11927,
+    11949,
+    12249,
+    12262,
+    12588,
+    12601,
+    12915,
+    12923,
+    13245,
+    13270,
+    13601,
+    13618,
+    13889,
+    13942,
+    14291,
+    14331,
+    14612,
+    14841,
+    15129,
+    15139,
+    15396,
+    15422,
+    15723,
+    15732,
+    15987,
+    15996,
+    16357,
+    16368,
+    16600,
+    16614,
+    16909,
+    16922,
+    17158,
+    17166,
+    17400,
+    17471,
+    17788,
+    17798,
+    18024,
+    18034,
+    18304,
+    18321,
+    18608,
+    18621,
+    18872,
+    18911,
+    19234,
+    19244,
+    19416,
+    19425,
+    19602,
+    19615,
+    19802,
+    19812,
+    19986,
+    19995,
+    20163,
+    20170,
+    20341,
+    20352,
+    20533,
+    20545,
+    20720,
+    20730,
+    20902,
+    20909,
+    21084,
+    21096,
+    21291,
+    21300,
+    21498,
+    21507,
+    21682,
+    21698,
+    21915,
+    21923,
+    22086,
+    22094,
+    22259,
+    22268,
+    22447,
+    22462,
+    22686,
+    22696,
+    22864,
+    22872,
+    23051,
+    23060,
+    23244,
+    23257,
+    23431,
+    23440,
+    23611,
+    23619,
+    23796,
+    23811,
+    24003,
+    24012,
+    24204,
+    24211,
+    24384,
+    24392
+  ],
+  "during": {
+    "branch": "index-concurrent",
+    "node": "db",
+    "command": "psql -v ON_ERROR_STOP=1 -U app -d shop -c \"CREATE INDEX CONCURRENTLY payments_account_idx ON public.payments (account)\"",
+    "started_ms": 2253,
+    "finished_ms": 19174,
+    "exit_code": 0,
+    "stdout": "CREATE INDEX",
+    "stderr": "",
+    "error": null
+  }
+}

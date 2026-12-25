@@ -1,0 +1,15 @@
+Booting cluster 'shop-stack' (branch 'main', 3 nodes) on Virtax...
+Cluster ready in 10925 ms | branch=main subnet=10.87.112.0/24 gen=0
+  - cache      ip=10.87.112.11  id=mch_ef12cdec6aa056113423 dns=[cache,valkey,redis]
+  - db         ip=10.87.112.10  id=mch_d4722b2ac7e2a9a51f15 dns=[db,postgres]
+  - webapp     ip=10.87.112.12  id=mch_36e228edf7b5ce77af27 dns=[webapp,app]
+=== Seeding public.payments with 3000000 rows on main ===
+CREATE TABLE
+INSERT 0 3000000
+ANALYZE
+seeded in 6 s
+=== Shadow: CREATE INDEX payments_account_idx ON public.payments (account) ===
+=== Shadow: CREATE INDEX CONCURRENTLY payments_account_idx ON public.payments (account) ===
+     plain: migration 4998 ms (exit 0), 2 shadow writes in flight during it (0 failed, 1 over 1 s), slowest shadow write 4596.7 ms vs production 12.7 ms, lookups after: shadow 9.9 ms vs production 217.8 ms, indexes {'main': 'none', 'index-plain': 'payments_account_idx'}
+concurrent: migration 16921 ms (exit 0), 47 shadow writes in flight during it (0 failed, 0 over 1 s), slowest shadow write 228.1 ms vs production 49.8 ms, lookups after: shadow 6.2 ms vs production 175.1 ms, indexes {'main': 'none', 'index-concurrent': 'payments_account_idx'}
+Original guest service checksum verified

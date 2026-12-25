@@ -162,6 +162,13 @@ enum Commands {
         /// Exit non-zero if any shadow response or state probe diverged
         #[arg(long)]
         fail_on_diff: bool,
+        /// '<node>:<cmd>' to run on the (first) shadow branch while the
+        /// requests are mirrored, such as a schema migration
+        #[arg(long)]
+        during_cmd: Option<String>,
+        /// Start --during-cmd after this many mirrored requests
+        #[arg(long, default_value_t = 0)]
+        during_after: usize,
     },
     /// Automated counterfactual debugging: binary-search timelines or delta-debug minimal faults
     Bisect {
@@ -734,6 +741,8 @@ async fn main() -> Result<()> {
             timeout_ms,
             out,
             fail_on_diff,
+            during_cmd,
+            during_after,
         } => {
             shadow::run(
                 Arc::new(engine),
@@ -753,6 +762,8 @@ async fn main() -> Result<()> {
                     timeout_ms,
                     out,
                     fail_on_diff,
+                    during_cmd,
+                    during_after,
                 },
             )
             .await?;

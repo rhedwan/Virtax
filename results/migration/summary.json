@@ -1,0 +1,2934 @@
+{
+  "plain": {
+    "migration": "psql -v ON_ERROR_STOP=1 -U app -d shop -c \"CREATE INDEX payments_account_idx ON public.payments (account)\"",
+    "migration_exit": 0,
+    "migration_ms": 4998,
+    "writes_during_migration": 2,
+    "shadow_writes_failed_during": 0,
+    "shadow_write_max_ms_during": 4596.7,
+    "primary_write_max_ms_during": 12.7,
+    "shadow_writes_over_1s_during": 1,
+    "shadow_failures_total": 0,
+    "primary_failures_total": 0,
+    "lookup_median_ms_before": {
+      "primary": 211.8,
+      "shadow": 206.5
+    },
+    "lookup_median_ms_after": {
+      "primary": 217.8,
+      "shadow": 9.9
+    },
+    "indexes": {
+      "main": "none",
+      "index-plain": "payments_account_idx"
+    },
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 35.6,
+        "shadow_status": 200,
+        "shadow_ms": 24.8,
+        "during": false
+      },
+      {
+        "at_ms": 35,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 3413.2,
+        "shadow_status": 200,
+        "shadow_ms": 3474.6,
+        "during": false
+      },
+      {
+        "at_ms": 3510,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.1,
+        "shadow_status": 200,
+        "shadow_ms": 9.4,
+        "during": false
+      },
+      {
+        "at_ms": 3520,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 211.8,
+        "shadow_status": 200,
+        "shadow_ms": 206.5,
+        "during": false
+      },
+      {
+        "at_ms": 3731,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.3,
+        "shadow_status": 200,
+        "shadow_ms": 5.8,
+        "during": false
+      },
+      {
+        "at_ms": 3739,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 224.3,
+        "shadow_status": 200,
+        "shadow_ms": 299.3,
+        "during": false
+      },
+      {
+        "at_ms": 4038,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.7,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": false
+      },
+      {
+        "at_ms": 4047,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 208.6,
+        "shadow_status": 200,
+        "shadow_ms": 205.5,
+        "during": false
+      },
+      {
+        "at_ms": 4255,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.7,
+        "shadow_status": 200,
+        "shadow_ms": 6.6,
+        "during": false
+      },
+      {
+        "at_ms": 4263,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 207.1,
+        "shadow_status": 200,
+        "shadow_ms": 205.9,
+        "during": false
+      },
+      {
+        "at_ms": 4470,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.7,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": true
+      },
+      {
+        "at_ms": 4483,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 346.8,
+        "shadow_status": 200,
+        "shadow_ms": 398.8,
+        "during": true
+      },
+      {
+        "at_ms": 4882,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.0,
+        "shadow_status": 200,
+        "shadow_ms": 4596.7,
+        "during": true
+      },
+      {
+        "at_ms": 9479,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 265.5,
+        "shadow_status": 200,
+        "shadow_ms": 27.1,
+        "during": false
+      },
+      {
+        "at_ms": 9745,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.6,
+        "shadow_status": 200,
+        "shadow_ms": 11.4,
+        "during": false
+      },
+      {
+        "at_ms": 9756,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 203.1,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 9959,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.7,
+        "shadow_status": 200,
+        "shadow_ms": 10.7,
+        "during": false
+      },
+      {
+        "at_ms": 9970,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 206.5,
+        "shadow_status": 200,
+        "shadow_ms": 7.9,
+        "during": false
+      },
+      {
+        "at_ms": 10177,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 5.9,
+        "shadow_status": 200,
+        "shadow_ms": 9.0,
+        "during": false
+      },
+      {
+        "at_ms": 10186,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 209.0,
+        "shadow_status": 200,
+        "shadow_ms": 7.3,
+        "during": false
+      },
+      {
+        "at_ms": 10395,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 24.9,
+        "shadow_status": 200,
+        "shadow_ms": 29.5,
+        "during": false
+      },
+      {
+        "at_ms": 10425,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 217.4,
+        "shadow_status": 200,
+        "shadow_ms": 18.1,
+        "during": false
+      },
+      {
+        "at_ms": 10642,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.3,
+        "during": false
+      },
+      {
+        "at_ms": 10651,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 207.6,
+        "shadow_status": 200,
+        "shadow_ms": 6.2,
+        "during": false
+      },
+      {
+        "at_ms": 10858,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.5,
+        "shadow_status": 200,
+        "shadow_ms": 10.0,
+        "during": false
+      },
+      {
+        "at_ms": 10868,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 220.5,
+        "shadow_status": 200,
+        "shadow_ms": 6.6,
+        "during": false
+      },
+      {
+        "at_ms": 11089,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.4,
+        "shadow_status": 200,
+        "shadow_ms": 16.7,
+        "during": false
+      },
+      {
+        "at_ms": 11106,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 222.1,
+        "shadow_status": 200,
+        "shadow_ms": 12.8,
+        "during": false
+      },
+      {
+        "at_ms": 11328,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.1,
+        "shadow_status": 200,
+        "shadow_ms": 9.9,
+        "during": false
+      },
+      {
+        "at_ms": 11339,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 219.7,
+        "shadow_status": 200,
+        "shadow_ms": 7.3,
+        "during": false
+      },
+      {
+        "at_ms": 11559,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.5,
+        "shadow_status": 200,
+        "shadow_ms": 8.0,
+        "during": false
+      },
+      {
+        "at_ms": 11567,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 215.0,
+        "shadow_status": 200,
+        "shadow_ms": 7.5,
+        "during": false
+      },
+      {
+        "at_ms": 11782,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.2,
+        "shadow_status": 200,
+        "shadow_ms": 13.6,
+        "during": false
+      },
+      {
+        "at_ms": 11796,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 227.8,
+        "shadow_status": 200,
+        "shadow_ms": 13.5,
+        "during": false
+      },
+      {
+        "at_ms": 12024,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.0,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      },
+      {
+        "at_ms": 12032,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 197.6,
+        "shadow_status": 200,
+        "shadow_ms": 6.7,
+        "during": false
+      },
+      {
+        "at_ms": 12229,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.0,
+        "during": false
+      },
+      {
+        "at_ms": 12237,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 206.2,
+        "shadow_status": 200,
+        "shadow_ms": 7.4,
+        "during": false
+      },
+      {
+        "at_ms": 12444,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.4,
+        "shadow_status": 200,
+        "shadow_ms": 16.1,
+        "during": false
+      },
+      {
+        "at_ms": 12460,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 219.8,
+        "shadow_status": 200,
+        "shadow_ms": 15.9,
+        "during": false
+      },
+      {
+        "at_ms": 12680,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.9,
+        "shadow_status": 200,
+        "shadow_ms": 8.1,
+        "during": false
+      },
+      {
+        "at_ms": 12688,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 217.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.0,
+        "during": false
+      },
+      {
+        "at_ms": 12905,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.7,
+        "shadow_status": 200,
+        "shadow_ms": 8.6,
+        "during": false
+      },
+      {
+        "at_ms": 12914,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 203.6,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 13118,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.0,
+        "shadow_status": 200,
+        "shadow_ms": 18.1,
+        "during": false
+      },
+      {
+        "at_ms": 13136,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 261.1,
+        "shadow_status": 200,
+        "shadow_ms": 10.5,
+        "during": false
+      },
+      {
+        "at_ms": 13397,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.1,
+        "during": false
+      },
+      {
+        "at_ms": 13405,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 214.3,
+        "shadow_status": 200,
+        "shadow_ms": 8.8,
+        "during": false
+      },
+      {
+        "at_ms": 13620,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.6,
+        "during": false
+      },
+      {
+        "at_ms": 13629,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 209.4,
+        "shadow_status": 200,
+        "shadow_ms": 5.7,
+        "during": false
+      },
+      {
+        "at_ms": 13839,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.6,
+        "shadow_status": 200,
+        "shadow_ms": 13.2,
+        "during": false
+      },
+      {
+        "at_ms": 13852,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 206.8,
+        "shadow_status": 200,
+        "shadow_ms": 10.1,
+        "during": false
+      },
+      {
+        "at_ms": 14059,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.3,
+        "shadow_status": 200,
+        "shadow_ms": 8.6,
+        "during": false
+      },
+      {
+        "at_ms": 14068,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 211.5,
+        "shadow_status": 200,
+        "shadow_ms": 6.8,
+        "during": false
+      },
+      {
+        "at_ms": 14280,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.1,
+        "shadow_status": 200,
+        "shadow_ms": 10.1,
+        "during": false
+      },
+      {
+        "at_ms": 14290,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 206.9,
+        "shadow_status": 200,
+        "shadow_ms": 8.2,
+        "during": false
+      },
+      {
+        "at_ms": 14497,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 13.6,
+        "shadow_status": 200,
+        "shadow_ms": 13.6,
+        "during": false
+      },
+      {
+        "at_ms": 14510,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 230.7,
+        "shadow_status": 200,
+        "shadow_ms": 28.7,
+        "during": false
+      },
+      {
+        "at_ms": 14741,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.5,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": false
+      },
+      {
+        "at_ms": 14750,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 200.3,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      },
+      {
+        "at_ms": 14950,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.3,
+        "shadow_status": 200,
+        "shadow_ms": 7.2,
+        "during": false
+      },
+      {
+        "at_ms": 14960,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 218.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.5,
+        "during": false
+      },
+      {
+        "at_ms": 15178,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 16.5,
+        "shadow_status": 200,
+        "shadow_ms": 12.8,
+        "during": false
+      },
+      {
+        "at_ms": 15194,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 269.8,
+        "shadow_status": 200,
+        "shadow_ms": 11.5,
+        "during": false
+      },
+      {
+        "at_ms": 15464,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.8,
+        "shadow_status": 200,
+        "shadow_ms": 16.4,
+        "during": false
+      },
+      {
+        "at_ms": 15481,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 672.5,
+        "shadow_status": 200,
+        "shadow_ms": 16.4,
+        "during": false
+      },
+      {
+        "at_ms": 16154,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 58.5,
+        "shadow_status": 200,
+        "shadow_ms": 54.1,
+        "during": false
+      },
+      {
+        "at_ms": 16212,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 776.0,
+        "shadow_status": 200,
+        "shadow_ms": 92.6,
+        "during": false
+      },
+      {
+        "at_ms": 16988,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 30.4,
+        "shadow_status": 200,
+        "shadow_ms": 21.6,
+        "during": false
+      },
+      {
+        "at_ms": 17019,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 508.2,
+        "shadow_status": 200,
+        "shadow_ms": 37.1,
+        "during": false
+      },
+      {
+        "at_ms": 17527,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 24.1,
+        "shadow_status": 200,
+        "shadow_ms": 17.0,
+        "during": false
+      },
+      {
+        "at_ms": 17551,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 507.7,
+        "shadow_status": 200,
+        "shadow_ms": 17.4,
+        "during": false
+      },
+      {
+        "at_ms": 18059,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 45.5,
+        "shadow_status": 200,
+        "shadow_ms": 32.9,
+        "during": false
+      },
+      {
+        "at_ms": 18104,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 462.3,
+        "shadow_status": 200,
+        "shadow_ms": 25.0,
+        "during": false
+      },
+      {
+        "at_ms": 18567,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 19.9,
+        "shadow_status": 200,
+        "shadow_ms": 24.9,
+        "during": false
+      },
+      {
+        "at_ms": 18592,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 467.6,
+        "shadow_status": 200,
+        "shadow_ms": 19.4,
+        "during": false
+      },
+      {
+        "at_ms": 19060,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 21.7,
+        "shadow_status": 200,
+        "shadow_ms": 13.8,
+        "during": false
+      },
+      {
+        "at_ms": 19081,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 498.5,
+        "shadow_status": 200,
+        "shadow_ms": 11.2,
+        "during": false
+      },
+      {
+        "at_ms": 19580,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 29.0,
+        "shadow_status": 200,
+        "shadow_ms": 32.8,
+        "during": false
+      },
+      {
+        "at_ms": 19614,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 482.9,
+        "shadow_status": 200,
+        "shadow_ms": 23.6,
+        "during": false
+      },
+      {
+        "at_ms": 20097,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.9,
+        "shadow_status": 200,
+        "shadow_ms": 17.8,
+        "during": false
+      },
+      {
+        "at_ms": 20115,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 372.6,
+        "shadow_status": 200,
+        "shadow_ms": 14.5,
+        "during": false
+      },
+      {
+        "at_ms": 20488,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 28.6,
+        "shadow_status": 200,
+        "shadow_ms": 39.1,
+        "during": false
+      },
+      {
+        "at_ms": 20527,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 328.3,
+        "shadow_status": 200,
+        "shadow_ms": 21.4,
+        "during": false
+      },
+      {
+        "at_ms": 20856,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.6,
+        "shadow_status": 200,
+        "shadow_ms": 18.4,
+        "during": false
+      },
+      {
+        "at_ms": 20874,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 296.8,
+        "shadow_status": 200,
+        "shadow_ms": 10.6,
+        "during": false
+      },
+      {
+        "at_ms": 21171,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 15.9,
+        "shadow_status": 200,
+        "shadow_ms": 19.0,
+        "during": false
+      },
+      {
+        "at_ms": 21190,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 232.9,
+        "shadow_status": 200,
+        "shadow_ms": 13.8,
+        "during": false
+      },
+      {
+        "at_ms": 21423,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.2,
+        "during": false
+      },
+      {
+        "at_ms": 21435,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 202.6,
+        "shadow_status": 200,
+        "shadow_ms": 6.8,
+        "during": false
+      },
+      {
+        "at_ms": 21637,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.7,
+        "shadow_status": 200,
+        "shadow_ms": 10.9,
+        "during": false
+      },
+      {
+        "at_ms": 21649,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 197.5,
+        "shadow_status": 200,
+        "shadow_ms": 11.2,
+        "during": false
+      },
+      {
+        "at_ms": 21846,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.9,
+        "shadow_status": 200,
+        "shadow_ms": 11.0,
+        "during": false
+      },
+      {
+        "at_ms": 21857,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 219.4,
+        "shadow_status": 200,
+        "shadow_ms": 7.4,
+        "during": false
+      },
+      {
+        "at_ms": 22077,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.6,
+        "shadow_status": 200,
+        "shadow_ms": 18.1,
+        "during": false
+      },
+      {
+        "at_ms": 22095,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 245.7,
+        "shadow_status": 200,
+        "shadow_ms": 17.1,
+        "during": false
+      },
+      {
+        "at_ms": 22341,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.4,
+        "shadow_status": 200,
+        "shadow_ms": 13.0,
+        "during": false
+      },
+      {
+        "at_ms": 22354,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 194.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 22549,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.3,
+        "shadow_status": 200,
+        "shadow_ms": 15.1,
+        "during": false
+      },
+      {
+        "at_ms": 22564,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 201.8,
+        "shadow_status": 200,
+        "shadow_ms": 12.0,
+        "during": false
+      },
+      {
+        "at_ms": 22766,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 17.2,
+        "shadow_status": 200,
+        "shadow_ms": 17.3,
+        "during": false
+      },
+      {
+        "at_ms": 22783,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 233.6,
+        "shadow_status": 200,
+        "shadow_ms": 13.3,
+        "during": false
+      },
+      {
+        "at_ms": 23017,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.7,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 23028,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 235.3,
+        "shadow_status": 200,
+        "shadow_ms": 6.2,
+        "during": false
+      },
+      {
+        "at_ms": 23263,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 13.5,
+        "shadow_status": 200,
+        "shadow_ms": 14.1,
+        "during": false
+      },
+      {
+        "at_ms": 23278,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 307.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 23586,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 18.1,
+        "shadow_status": 200,
+        "shadow_ms": 13.2,
+        "during": false
+      },
+      {
+        "at_ms": 23604,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 266.6,
+        "shadow_status": 200,
+        "shadow_ms": 10.2,
+        "during": false
+      },
+      {
+        "at_ms": 23871,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.4,
+        "shadow_status": 200,
+        "shadow_ms": 11.3,
+        "during": false
+      },
+      {
+        "at_ms": 23883,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 196.9,
+        "shadow_status": 200,
+        "shadow_ms": 11.5,
+        "during": false
+      },
+      {
+        "at_ms": 24080,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.3,
+        "shadow_status": 200,
+        "shadow_ms": 9.5,
+        "during": false
+      },
+      {
+        "at_ms": 24090,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 198.3,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 24289,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.3,
+        "shadow_status": 200,
+        "shadow_ms": 22.3,
+        "during": false
+      },
+      {
+        "at_ms": 24311,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 317.9,
+        "shadow_status": 200,
+        "shadow_ms": 18.1,
+        "during": false
+      },
+      {
+        "at_ms": 24629,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 17.2,
+        "shadow_status": 200,
+        "shadow_ms": 14.8,
+        "during": false
+      },
+      {
+        "at_ms": 24646,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 222.5,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      },
+      {
+        "at_ms": 24869,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.6,
+        "shadow_status": 200,
+        "shadow_ms": 19.1,
+        "during": false
+      },
+      {
+        "at_ms": 24889,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 220.2,
+        "shadow_status": 200,
+        "shadow_ms": 15.5,
+        "during": false
+      },
+      {
+        "at_ms": 25109,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.1,
+        "shadow_status": 200,
+        "shadow_ms": 17.1,
+        "during": false
+      },
+      {
+        "at_ms": 25127,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 208.7,
+        "shadow_status": 200,
+        "shadow_ms": 13.5,
+        "during": false
+      },
+      {
+        "at_ms": 25335,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.8,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 25348,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 196.7,
+        "shadow_status": 200,
+        "shadow_ms": 7.3,
+        "during": false
+      },
+      {
+        "at_ms": 25545,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.1,
+        "shadow_status": 200,
+        "shadow_ms": 9.2,
+        "during": false
+      },
+      {
+        "at_ms": 25555,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 188.1,
+        "shadow_status": 200,
+        "shadow_ms": 6.6,
+        "during": false
+      },
+      {
+        "at_ms": 25743,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 15.8,
+        "shadow_status": 200,
+        "shadow_ms": 22.6,
+        "during": false
+      },
+      {
+        "at_ms": 25765,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 262.3,
+        "shadow_status": 200,
+        "shadow_ms": 15.8,
+        "during": false
+      },
+      {
+        "at_ms": 26028,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.3,
+        "shadow_status": 200,
+        "shadow_ms": 10.2,
+        "during": false
+      },
+      {
+        "at_ms": 26040,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 204.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.8,
+        "during": false
+      },
+      {
+        "at_ms": 26245,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.2,
+        "shadow_status": 200,
+        "shadow_ms": 10.5,
+        "during": false
+      },
+      {
+        "at_ms": 26256,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 222.7,
+        "shadow_status": 200,
+        "shadow_ms": 8.6,
+        "during": false
+      },
+      {
+        "at_ms": 26478,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 13.7,
+        "shadow_status": 200,
+        "shadow_ms": 11.6,
+        "during": false
+      },
+      {
+        "at_ms": 26492,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 203.8,
+        "shadow_status": 200,
+        "shadow_ms": 16.3,
+        "during": false
+      },
+      {
+        "at_ms": 26696,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.3,
+        "shadow_status": 200,
+        "shadow_ms": 11.1,
+        "during": false
+      },
+      {
+        "at_ms": 26707,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 195.3,
+        "shadow_status": 200,
+        "shadow_ms": 8.1,
+        "during": false
+      },
+      {
+        "at_ms": 26903,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.7,
+        "shadow_status": 200,
+        "shadow_ms": 8.4,
+        "during": false
+      },
+      {
+        "at_ms": 26911,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 185.3,
+        "shadow_status": 200,
+        "shadow_ms": 7.2,
+        "during": false
+      },
+      {
+        "at_ms": 27096,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 15.4,
+        "shadow_status": 200,
+        "shadow_ms": 12.5,
+        "during": false
+      },
+      {
+        "at_ms": 27112,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 228.4,
+        "shadow_status": 200,
+        "shadow_ms": 10.5,
+        "during": false
+      },
+      {
+        "at_ms": 27340,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.9,
+        "shadow_status": 200,
+        "shadow_ms": 11.2,
+        "during": false
+      },
+      {
+        "at_ms": 27352,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 185.3,
+        "shadow_status": 200,
+        "shadow_ms": 6.8,
+        "during": false
+      },
+      {
+        "at_ms": 27537,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.1,
+        "shadow_status": 200,
+        "shadow_ms": 10.0,
+        "during": false
+      },
+      {
+        "at_ms": 27547,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 188.1,
+        "shadow_status": 200,
+        "shadow_ms": 6.8,
+        "during": false
+      },
+      {
+        "at_ms": 27735,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.6,
+        "shadow_status": 200,
+        "shadow_ms": 10.1,
+        "during": false
+      },
+      {
+        "at_ms": 27746,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 189.2,
+        "shadow_status": 200,
+        "shadow_ms": 8.6,
+        "during": false
+      },
+      {
+        "at_ms": 27935,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 16.3,
+        "shadow_status": 200,
+        "shadow_ms": 21.1,
+        "during": false
+      },
+      {
+        "at_ms": 27956,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 227.5,
+        "shadow_status": 200,
+        "shadow_ms": 12.7,
+        "during": false
+      },
+      {
+        "at_ms": 28184,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.0,
+        "shadow_status": 200,
+        "shadow_ms": 9.8,
+        "during": false
+      },
+      {
+        "at_ms": 28194,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 237.9,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": false
+      },
+      {
+        "at_ms": 28432,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.8,
+        "shadow_status": 200,
+        "shadow_ms": 14.6,
+        "during": false
+      },
+      {
+        "at_ms": 28447,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 229.4,
+        "shadow_status": 200,
+        "shadow_ms": 11.1,
+        "during": false
+      },
+      {
+        "at_ms": 28676,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 14.9,
+        "shadow_status": 200,
+        "shadow_ms": 18.9,
+        "during": false
+      },
+      {
+        "at_ms": 28695,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 216.2,
+        "shadow_status": 200,
+        "shadow_ms": 12.3,
+        "during": false
+      },
+      {
+        "at_ms": 28912,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.1,
+        "shadow_status": 200,
+        "shadow_ms": 9.1,
+        "during": false
+      },
+      {
+        "at_ms": 28921,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 191.8,
+        "shadow_status": 200,
+        "shadow_ms": 6.7,
+        "during": false
+      },
+      {
+        "at_ms": 29113,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.3,
+        "shadow_status": 200,
+        "shadow_ms": 10.0,
+        "during": false
+      },
+      {
+        "at_ms": 29124,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 194.0,
+        "shadow_status": 200,
+        "shadow_ms": 6.8,
+        "during": false
+      },
+      {
+        "at_ms": 29318,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.2,
+        "shadow_status": 200,
+        "shadow_ms": 17.0,
+        "during": false
+      },
+      {
+        "at_ms": 29335,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 198.7,
+        "shadow_status": 200,
+        "shadow_ms": 18.8,
+        "during": false
+      },
+      {
+        "at_ms": 29534,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.6,
+        "shadow_status": 200,
+        "shadow_ms": 10.7,
+        "during": false
+      },
+      {
+        "at_ms": 29545,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 185.8,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      }
+    ]
+  },
+  "concurrent": {
+    "migration": "psql -v ON_ERROR_STOP=1 -U app -d shop -c \"CREATE INDEX CONCURRENTLY payments_account_idx ON public.payments (account)\"",
+    "migration_exit": 0,
+    "migration_ms": 16921,
+    "writes_during_migration": 47,
+    "shadow_writes_failed_during": 0,
+    "shadow_write_max_ms_during": 228.1,
+    "primary_write_max_ms_during": 49.8,
+    "shadow_writes_over_1s_during": 0,
+    "shadow_failures_total": 0,
+    "primary_failures_total": 0,
+    "lookup_median_ms_before": {
+      "primary": 266.7,
+      "shadow": 244.4
+    },
+    "lookup_median_ms_after": {
+      "primary": 175.1,
+      "shadow": 6.2
+    },
+    "indexes": {
+      "main": "none",
+      "index-concurrent": "payments_account_idx"
+    },
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 16.7,
+        "shadow_status": 200,
+        "shadow_ms": 11.8,
+        "during": false
+      },
+      {
+        "at_ms": 16,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 1062.7,
+        "shadow_status": 200,
+        "shadow_ms": 1109.7,
+        "during": false
+      },
+      {
+        "at_ms": 1126,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 13.2,
+        "shadow_status": 200,
+        "shadow_ms": 10.3,
+        "during": false
+      },
+      {
+        "at_ms": 1139,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 266.7,
+        "shadow_status": 200,
+        "shadow_ms": 221.4,
+        "during": false
+      },
+      {
+        "at_ms": 1406,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.9,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": false
+      },
+      {
+        "at_ms": 1416,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 191.4,
+        "shadow_status": 200,
+        "shadow_ms": 170.6,
+        "during": false
+      },
+      {
+        "at_ms": 1608,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.9,
+        "shadow_status": 200,
+        "shadow_ms": 7.2,
+        "during": false
+      },
+      {
+        "at_ms": 1616,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 205.0,
+        "shadow_status": 200,
+        "shadow_ms": 259.5,
+        "during": false
+      },
+      {
+        "at_ms": 1876,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 18.6,
+        "shadow_status": 200,
+        "shadow_ms": 14.4,
+        "during": false
+      },
+      {
+        "at_ms": 1895,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 357.6,
+        "shadow_status": 200,
+        "shadow_ms": 244.4,
+        "during": false
+      },
+      {
+        "at_ms": 2253,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 15.2,
+        "shadow_status": 200,
+        "shadow_ms": 8.5,
+        "during": true
+      },
+      {
+        "at_ms": 2268,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 251.9,
+        "shadow_status": 200,
+        "shadow_ms": 285.6,
+        "during": true
+      },
+      {
+        "at_ms": 2554,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 19.0,
+        "shadow_status": 200,
+        "shadow_ms": 37.9,
+        "during": true
+      },
+      {
+        "at_ms": 2592,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 320.0,
+        "shadow_status": 200,
+        "shadow_ms": 412.9,
+        "during": true
+      },
+      {
+        "at_ms": 3005,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.5,
+        "during": true
+      },
+      {
+        "at_ms": 3015,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 182.7,
+        "shadow_status": 200,
+        "shadow_ms": 371.0,
+        "during": true
+      },
+      {
+        "at_ms": 3386,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.7,
+        "during": true
+      },
+      {
+        "at_ms": 3396,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 180.1,
+        "shadow_status": 200,
+        "shadow_ms": 367.4,
+        "during": true
+      },
+      {
+        "at_ms": 3763,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 13.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.0,
+        "during": true
+      },
+      {
+        "at_ms": 3776,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 276.8,
+        "shadow_status": 200,
+        "shadow_ms": 490.7,
+        "during": true
+      },
+      {
+        "at_ms": 4267,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.4,
+        "shadow_status": 200,
+        "shadow_ms": 13.6,
+        "during": true
+      },
+      {
+        "at_ms": 4281,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 173.1,
+        "shadow_status": 200,
+        "shadow_ms": 466.6,
+        "during": true
+      },
+      {
+        "at_ms": 4748,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 22.7,
+        "shadow_status": 200,
+        "shadow_ms": 22.6,
+        "during": true
+      },
+      {
+        "at_ms": 4770,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 204.2,
+        "shadow_status": 200,
+        "shadow_ms": 389.5,
+        "during": true
+      },
+      {
+        "at_ms": 5160,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.2,
+        "shadow_status": 200,
+        "shadow_ms": 13.2,
+        "during": true
+      },
+      {
+        "at_ms": 5174,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 277.9,
+        "shadow_status": 200,
+        "shadow_ms": 387.0,
+        "during": true
+      },
+      {
+        "at_ms": 5561,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.4,
+        "shadow_status": 200,
+        "shadow_ms": 12.4,
+        "during": true
+      },
+      {
+        "at_ms": 5573,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 186.9,
+        "shadow_status": 200,
+        "shadow_ms": 296.8,
+        "during": true
+      },
+      {
+        "at_ms": 5870,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.8,
+        "shadow_status": 200,
+        "shadow_ms": 10.5,
+        "during": true
+      },
+      {
+        "at_ms": 5881,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 290.5,
+        "shadow_status": 200,
+        "shadow_ms": 407.7,
+        "during": true
+      },
+      {
+        "at_ms": 6289,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.7,
+        "shadow_status": 200,
+        "shadow_ms": 9.6,
+        "during": true
+      },
+      {
+        "at_ms": 6299,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 174.8,
+        "shadow_status": 200,
+        "shadow_ms": 351.3,
+        "during": true
+      },
+      {
+        "at_ms": 6650,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.8,
+        "shadow_status": 200,
+        "shadow_ms": 12.3,
+        "during": true
+      },
+      {
+        "at_ms": 6662,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 326.1,
+        "shadow_status": 200,
+        "shadow_ms": 441.3,
+        "during": true
+      },
+      {
+        "at_ms": 7104,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.9,
+        "shadow_status": 200,
+        "shadow_ms": 9.6,
+        "during": true
+      },
+      {
+        "at_ms": 7114,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 195.8,
+        "shadow_status": 200,
+        "shadow_ms": 353.6,
+        "during": true
+      },
+      {
+        "at_ms": 7467,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 28.5,
+        "shadow_status": 200,
+        "shadow_ms": 15.7,
+        "during": true
+      },
+      {
+        "at_ms": 7496,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 301.2,
+        "shadow_status": 200,
+        "shadow_ms": 384.4,
+        "during": true
+      },
+      {
+        "at_ms": 7881,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.6,
+        "shadow_status": 200,
+        "shadow_ms": 12.2,
+        "during": true
+      },
+      {
+        "at_ms": 7893,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 180.1,
+        "shadow_status": 200,
+        "shadow_ms": 321.0,
+        "during": true
+      },
+      {
+        "at_ms": 8214,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 27.7,
+        "shadow_status": 200,
+        "shadow_ms": 30.6,
+        "during": true
+      },
+      {
+        "at_ms": 8245,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 274.2,
+        "shadow_status": 200,
+        "shadow_ms": 329.1,
+        "during": true
+      },
+      {
+        "at_ms": 8574,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.3,
+        "shadow_status": 200,
+        "shadow_ms": 13.6,
+        "during": true
+      },
+      {
+        "at_ms": 8588,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 184.1,
+        "shadow_status": 200,
+        "shadow_ms": 300.9,
+        "during": true
+      },
+      {
+        "at_ms": 8889,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.6,
+        "shadow_status": 200,
+        "shadow_ms": 7.4,
+        "during": true
+      },
+      {
+        "at_ms": 8899,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 317.9,
+        "shadow_status": 200,
+        "shadow_ms": 424.1,
+        "during": true
+      },
+      {
+        "at_ms": 9323,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.9,
+        "shadow_status": 200,
+        "shadow_ms": 9.2,
+        "during": true
+      },
+      {
+        "at_ms": 9333,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 184.2,
+        "shadow_status": 200,
+        "shadow_ms": 357.6,
+        "during": true
+      },
+      {
+        "at_ms": 9691,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 33.9,
+        "shadow_status": 200,
+        "shadow_ms": 29.0,
+        "during": true
+      },
+      {
+        "at_ms": 9725,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 262.4,
+        "shadow_status": 200,
+        "shadow_ms": 466.8,
+        "during": true
+      },
+      {
+        "at_ms": 10192,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.1,
+        "shadow_status": 200,
+        "shadow_ms": 10.9,
+        "during": true
+      },
+      {
+        "at_ms": 10203,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 291.4,
+        "shadow_status": 200,
+        "shadow_ms": 352.5,
+        "during": true
+      },
+      {
+        "at_ms": 10556,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.3,
+        "shadow_status": 200,
+        "shadow_ms": 15.9,
+        "during": true
+      },
+      {
+        "at_ms": 10572,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 215.1,
+        "shadow_status": 200,
+        "shadow_ms": 548.0,
+        "during": true
+      },
+      {
+        "at_ms": 11120,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 49.8,
+        "shadow_status": 200,
+        "shadow_ms": 49.2,
+        "during": true
+      },
+      {
+        "at_ms": 11170,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 275.2,
+        "shadow_status": 200,
+        "shadow_ms": 441.1,
+        "during": true
+      },
+      {
+        "at_ms": 11611,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.6,
+        "shadow_status": 200,
+        "shadow_ms": 8.3,
+        "during": true
+      },
+      {
+        "at_ms": 11621,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 226.9,
+        "shadow_status": 200,
+        "shadow_ms": 305.8,
+        "during": true
+      },
+      {
+        "at_ms": 11927,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 14.0,
+        "shadow_status": 200,
+        "shadow_ms": 21.6,
+        "during": true
+      },
+      {
+        "at_ms": 11949,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 239.2,
+        "shadow_status": 200,
+        "shadow_ms": 300.6,
+        "during": true
+      },
+      {
+        "at_ms": 12249,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.8,
+        "shadow_status": 200,
+        "shadow_ms": 10.4,
+        "during": true
+      },
+      {
+        "at_ms": 12262,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 223.6,
+        "shadow_status": 200,
+        "shadow_ms": 325.7,
+        "during": true
+      },
+      {
+        "at_ms": 12588,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.9,
+        "shadow_status": 200,
+        "shadow_ms": 11.3,
+        "during": true
+      },
+      {
+        "at_ms": 12601,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 255.0,
+        "shadow_status": 200,
+        "shadow_ms": 313.4,
+        "during": true
+      },
+      {
+        "at_ms": 12915,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 5.8,
+        "shadow_status": 200,
+        "shadow_ms": 8.6,
+        "during": true
+      },
+      {
+        "at_ms": 12923,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 182.8,
+        "shadow_status": 200,
+        "shadow_ms": 322.1,
+        "during": true
+      },
+      {
+        "at_ms": 13245,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 14.8,
+        "shadow_status": 200,
+        "shadow_ms": 23.6,
+        "during": true
+      },
+      {
+        "at_ms": 13270,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 256.2,
+        "shadow_status": 200,
+        "shadow_ms": 331.0,
+        "during": true
+      },
+      {
+        "at_ms": 13601,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 16.8,
+        "shadow_status": 200,
+        "shadow_ms": 11.5,
+        "during": true
+      },
+      {
+        "at_ms": 13618,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 189.1,
+        "shadow_status": 200,
+        "shadow_ms": 270.8,
+        "during": true
+      },
+      {
+        "at_ms": 13889,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 37.2,
+        "shadow_status": 200,
+        "shadow_ms": 53.4,
+        "during": true
+      },
+      {
+        "at_ms": 13942,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 249.6,
+        "shadow_status": 200,
+        "shadow_ms": 348.7,
+        "during": true
+      },
+      {
+        "at_ms": 14291,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.2,
+        "shadow_status": 200,
+        "shadow_ms": 39.5,
+        "during": true
+      },
+      {
+        "at_ms": 14331,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 181.1,
+        "shadow_status": 200,
+        "shadow_ms": 281.2,
+        "during": true
+      },
+      {
+        "at_ms": 14612,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 18.1,
+        "shadow_status": 200,
+        "shadow_ms": 228.1,
+        "during": true
+      },
+      {
+        "at_ms": 14841,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 200.1,
+        "shadow_status": 200,
+        "shadow_ms": 287.3,
+        "during": true
+      },
+      {
+        "at_ms": 15129,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.6,
+        "shadow_status": 200,
+        "shadow_ms": 10.0,
+        "during": true
+      },
+      {
+        "at_ms": 15139,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 257.4,
+        "shadow_status": 200,
+        "shadow_ms": 242.6,
+        "during": true
+      },
+      {
+        "at_ms": 15396,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 25.9,
+        "shadow_status": 200,
+        "shadow_ms": 20.5,
+        "during": true
+      },
+      {
+        "at_ms": 15422,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 229.2,
+        "shadow_status": 200,
+        "shadow_ms": 300.7,
+        "during": true
+      },
+      {
+        "at_ms": 15723,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.8,
+        "shadow_status": 200,
+        "shadow_ms": 9.0,
+        "during": true
+      },
+      {
+        "at_ms": 15732,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 184.5,
+        "shadow_status": 200,
+        "shadow_ms": 254.9,
+        "during": true
+      },
+      {
+        "at_ms": 15987,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": true
+      },
+      {
+        "at_ms": 15996,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 252.3,
+        "shadow_status": 200,
+        "shadow_ms": 360.6,
+        "during": true
+      },
+      {
+        "at_ms": 16357,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.3,
+        "shadow_status": 200,
+        "shadow_ms": 9.4,
+        "during": true
+      },
+      {
+        "at_ms": 16368,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 197.6,
+        "shadow_status": 200,
+        "shadow_ms": 231.8,
+        "during": true
+      },
+      {
+        "at_ms": 16600,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.9,
+        "shadow_status": 200,
+        "shadow_ms": 13.4,
+        "during": true
+      },
+      {
+        "at_ms": 16614,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 193.4,
+        "shadow_status": 200,
+        "shadow_ms": 295.2,
+        "during": true
+      },
+      {
+        "at_ms": 16909,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 10.3,
+        "shadow_status": 200,
+        "shadow_ms": 13.1,
+        "during": true
+      },
+      {
+        "at_ms": 16922,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 176.1,
+        "shadow_status": 200,
+        "shadow_ms": 235.4,
+        "during": true
+      },
+      {
+        "at_ms": 17158,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.5,
+        "shadow_status": 200,
+        "shadow_ms": 7.9,
+        "during": true
+      },
+      {
+        "at_ms": 17166,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 195.7,
+        "shadow_status": 200,
+        "shadow_ms": 233.6,
+        "during": true
+      },
+      {
+        "at_ms": 17400,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 33.0,
+        "shadow_status": 200,
+        "shadow_ms": 71.4,
+        "during": true
+      },
+      {
+        "at_ms": 17471,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 312.9,
+        "shadow_status": 200,
+        "shadow_ms": 316.4,
+        "during": true
+      },
+      {
+        "at_ms": 17788,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.4,
+        "shadow_status": 200,
+        "shadow_ms": 9.7,
+        "during": true
+      },
+      {
+        "at_ms": 17798,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 183.5,
+        "shadow_status": 200,
+        "shadow_ms": 226.0,
+        "during": true
+      },
+      {
+        "at_ms": 18024,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.9,
+        "during": true
+      },
+      {
+        "at_ms": 18034,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 270.3,
+        "shadow_status": 200,
+        "shadow_ms": 265.3,
+        "during": true
+      },
+      {
+        "at_ms": 18304,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 16.1,
+        "shadow_status": 200,
+        "shadow_ms": 12.7,
+        "during": true
+      },
+      {
+        "at_ms": 18321,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 190.6,
+        "shadow_status": 200,
+        "shadow_ms": 287.7,
+        "during": true
+      },
+      {
+        "at_ms": 18608,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 12.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.1,
+        "during": true
+      },
+      {
+        "at_ms": 18621,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 189.3,
+        "shadow_status": 200,
+        "shadow_ms": 250.6,
+        "during": true
+      },
+      {
+        "at_ms": 18872,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 29.2,
+        "shadow_status": 200,
+        "shadow_ms": 39.3,
+        "during": true
+      },
+      {
+        "at_ms": 18911,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 306.9,
+        "shadow_status": 200,
+        "shadow_ms": 322.8,
+        "during": true
+      },
+      {
+        "at_ms": 19234,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.6,
+        "shadow_status": 200,
+        "shadow_ms": 9.2,
+        "during": false
+      },
+      {
+        "at_ms": 19244,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 171.7,
+        "shadow_status": 200,
+        "shadow_ms": 6.1,
+        "during": false
+      },
+      {
+        "at_ms": 19416,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 19425,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 177.3,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 19602,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.9,
+        "shadow_status": 200,
+        "shadow_ms": 11.9,
+        "during": false
+      },
+      {
+        "at_ms": 19615,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 187.5,
+        "shadow_status": 200,
+        "shadow_ms": 12.6,
+        "during": false
+      },
+      {
+        "at_ms": 19802,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.3,
+        "shadow_status": 200,
+        "shadow_ms": 9.3,
+        "during": false
+      },
+      {
+        "at_ms": 19812,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 173.8,
+        "shadow_status": 200,
+        "shadow_ms": 5.2,
+        "during": false
+      },
+      {
+        "at_ms": 19986,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.0,
+        "shadow_status": 200,
+        "shadow_ms": 8.5,
+        "during": false
+      },
+      {
+        "at_ms": 19995,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 168.0,
+        "shadow_status": 200,
+        "shadow_ms": 5.4,
+        "during": false
+      },
+      {
+        "at_ms": 20163,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 4.9,
+        "shadow_status": 200,
+        "shadow_ms": 6.7,
+        "during": false
+      },
+      {
+        "at_ms": 20170,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 171.2,
+        "shadow_status": 200,
+        "shadow_ms": 4.4,
+        "during": false
+      },
+      {
+        "at_ms": 20341,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.2,
+        "shadow_status": 200,
+        "shadow_ms": 10.5,
+        "during": false
+      },
+      {
+        "at_ms": 20352,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 181.6,
+        "shadow_status": 200,
+        "shadow_ms": 10.0,
+        "during": false
+      },
+      {
+        "at_ms": 20533,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.7,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      },
+      {
+        "at_ms": 20545,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 174.6,
+        "shadow_status": 200,
+        "shadow_ms": 7.4,
+        "during": false
+      },
+      {
+        "at_ms": 20720,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.7,
+        "shadow_status": 200,
+        "shadow_ms": 9.7,
+        "during": false
+      },
+      {
+        "at_ms": 20730,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 172.2,
+        "shadow_status": 200,
+        "shadow_ms": 5.8,
+        "during": false
+      },
+      {
+        "at_ms": 20902,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 5.3,
+        "shadow_status": 200,
+        "shadow_ms": 7.1,
+        "during": false
+      },
+      {
+        "at_ms": 20909,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 174.8,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 21084,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.6,
+        "shadow_status": 200,
+        "shadow_ms": 11.9,
+        "during": false
+      },
+      {
+        "at_ms": 21096,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 195.0,
+        "shadow_status": 200,
+        "shadow_ms": 13.6,
+        "during": false
+      },
+      {
+        "at_ms": 21291,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.6,
+        "shadow_status": 200,
+        "shadow_ms": 6.1,
+        "during": false
+      },
+      {
+        "at_ms": 21300,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 198.0,
+        "shadow_status": 200,
+        "shadow_ms": 6.3,
+        "during": false
+      },
+      {
+        "at_ms": 21498,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.3,
+        "shadow_status": 200,
+        "shadow_ms": 8.7,
+        "during": false
+      },
+      {
+        "at_ms": 21507,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 175.4,
+        "shadow_status": 200,
+        "shadow_ms": 4.9,
+        "during": false
+      },
+      {
+        "at_ms": 21682,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 15.5,
+        "shadow_status": 200,
+        "shadow_ms": 14.3,
+        "during": false
+      },
+      {
+        "at_ms": 21698,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 216.9,
+        "shadow_status": 200,
+        "shadow_ms": 9.8,
+        "during": false
+      },
+      {
+        "at_ms": 21915,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.0,
+        "shadow_status": 200,
+        "shadow_ms": 7.8,
+        "during": false
+      },
+      {
+        "at_ms": 21923,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 163.2,
+        "shadow_status": 200,
+        "shadow_ms": 9.9,
+        "during": false
+      },
+      {
+        "at_ms": 22086,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.2,
+        "shadow_status": 200,
+        "shadow_ms": 8.1,
+        "during": false
+      },
+      {
+        "at_ms": 22094,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 164.7,
+        "shadow_status": 200,
+        "shadow_ms": 4.6,
+        "during": false
+      },
+      {
+        "at_ms": 22259,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.4,
+        "shadow_status": 200,
+        "shadow_ms": 9.4,
+        "during": false
+      },
+      {
+        "at_ms": 22268,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 178.4,
+        "shadow_status": 200,
+        "shadow_ms": 6.0,
+        "during": false
+      },
+      {
+        "at_ms": 22447,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.4,
+        "shadow_status": 200,
+        "shadow_ms": 15.3,
+        "during": false
+      },
+      {
+        "at_ms": 22462,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 224.1,
+        "shadow_status": 200,
+        "shadow_ms": 9.5,
+        "during": false
+      },
+      {
+        "at_ms": 22686,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.3,
+        "shadow_status": 200,
+        "shadow_ms": 6.5,
+        "during": false
+      },
+      {
+        "at_ms": 22696,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 167.7,
+        "shadow_status": 200,
+        "shadow_ms": 5.3,
+        "during": false
+      },
+      {
+        "at_ms": 22864,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.2,
+        "shadow_status": 200,
+        "shadow_ms": 6.2,
+        "during": false
+      },
+      {
+        "at_ms": 22872,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 178.7,
+        "shadow_status": 200,
+        "shadow_ms": 6.2,
+        "during": false
+      },
+      {
+        "at_ms": 23051,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 9.4,
+        "shadow_status": 200,
+        "shadow_ms": 7.4,
+        "during": false
+      },
+      {
+        "at_ms": 23060,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 183.9,
+        "shadow_status": 200,
+        "shadow_ms": 4.8,
+        "during": false
+      },
+      {
+        "at_ms": 23244,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 11.8,
+        "shadow_status": 200,
+        "shadow_ms": 12.8,
+        "during": false
+      },
+      {
+        "at_ms": 23257,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 174.2,
+        "shadow_status": 200,
+        "shadow_ms": 5.4,
+        "during": false
+      },
+      {
+        "at_ms": 23431,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.1,
+        "during": false
+      },
+      {
+        "at_ms": 23440,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 170.8,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 23611,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.1,
+        "shadow_status": 200,
+        "shadow_ms": 8.3,
+        "during": false
+      },
+      {
+        "at_ms": 23619,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 176.3,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 23796,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 7.0,
+        "shadow_status": 200,
+        "shadow_ms": 14.9,
+        "during": false
+      },
+      {
+        "at_ms": 23811,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 192.8,
+        "shadow_status": 200,
+        "shadow_ms": 12.4,
+        "during": false
+      },
+      {
+        "at_ms": 24003,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 8.8,
+        "shadow_status": 200,
+        "shadow_ms": 8.0,
+        "during": false
+      },
+      {
+        "at_ms": 24012,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 192.1,
+        "shadow_status": 200,
+        "shadow_ms": 5.8,
+        "during": false
+      },
+      {
+        "at_ms": 24204,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.4,
+        "shadow_status": 200,
+        "shadow_ms": 6.4,
+        "during": false
+      },
+      {
+        "at_ms": 24211,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 173.4,
+        "shadow_status": 200,
+        "shadow_ms": 5.6,
+        "during": false
+      },
+      {
+        "at_ms": 24384,
+        "method": "POST",
+        "primary_status": 200,
+        "primary_ms": 6.3,
+        "shadow_status": 200,
+        "shadow_ms": 7.2,
+        "during": false
+      },
+      {
+        "at_ms": 24392,
+        "method": "GET",
+        "primary_status": 200,
+        "primary_ms": 169.9,
+        "shadow_status": 200,
+        "shadow_ms": 7.2,
+        "during": false
+      }
+    ]
+  }
+}

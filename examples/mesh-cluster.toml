@@ -1,0 +1,69 @@
+# Six machines, every one streaming hash-chained records to every other over
+# one TCP connection per pair (15 connections, 30 streams). Used to check that
+# a cluster Point is one consistent instant: see scripts/bench-cut.sh.
+name = "mesh"
+
+[defaults]
+cpus = 1
+memory_mib = 256
+guest_service = "multiverse"
+
+[[nodes]]
+name = "m1"
+host_octet = 11
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"
+
+[[nodes]]
+name = "m2"
+host_octet = 12
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"
+
+[[nodes]]
+name = "m3"
+host_octet = 13
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"
+
+[[nodes]]
+name = "m4"
+host_octet = 14
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"
+
+[[nodes]]
+name = "m5"
+host_octet = 15
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"
+
+[[nodes]]
+name = "m6"
+host_octet = 16
+image = "local:mv-mesh"
+command = ["/bin/mv-mesh", "serve"]
+readiness_command = ["/bin/mv-mesh", "probe", "--ready"]
+[nodes.env]
+MV_PEERS = "{{peers}}"
+MV_MESH_RATE = "500"

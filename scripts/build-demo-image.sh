@@ -5,7 +5,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
 binary=${1:-mv-kv}
 case "$binary" in
-    mv-kv|mv-webapp) package=multiverse-demo ;;
+    mv-kv|mv-webapp|mv-mesh) package=multiverse-demo ;;
     multiverse-guestd) package=multiverse-guestd ;;
     *) printf 'Unsupported binary %s\n' "$binary" >&2; exit 2 ;;
 esac

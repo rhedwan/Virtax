@@ -178,7 +178,7 @@ struct Build<'a> {
 fn local_demo(image: &str) -> Option<&str> {
     image
         .strip_prefix("local:")
-        .filter(|v| matches!(*v, "mv-kv" | "mv-webapp"))
+        .filter(|v| matches!(*v, "mv-kv" | "mv-webapp" | "mv-mesh"))
 }
 
 impl Build<'_> {

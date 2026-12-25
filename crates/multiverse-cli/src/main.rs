@@ -268,8 +268,15 @@ enum Commands {
     /// Tear down one branch or the entire Multiverse cluster cleanly
     Destroy {
         /// Destroy only a single branch
-        #[arg(long, conflicts_with = "all", required_unless_present = "all")]
+        #[arg(
+            long,
+            conflicts_with_all = ["all", "snapshot"],
+            required_unless_present_any = ["all", "snapshot"]
+        )]
         branch: Option<String>,
+        /// Remove only one snapshot and its Points
+        #[arg(long, conflicts_with = "all")]
+        snapshot: Option<String>,
         /// Destroy all branches, snapshots, and networks
         #[arg(long)]
         all: bool,
@@ -897,10 +904,14 @@ async fn main() -> Result<()> {
         }
         Commands::Destroy {
             branch,
+            snapshot,
             all,
             keep_base_disks,
         } => {
-            if all {
+            if let Some(name) = snapshot {
+                engine.prune_snapshot(&name).await?;
+                println!("Removed snapshot '{name}'.");
+            } else if all {
                 engine.destroy_all(keep_base_disks).await?;
                 println!("Destroyed all Multiverse branches, snapshots, and networks.");
             } else if let Some(b) = branch {

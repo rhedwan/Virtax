@@ -39,6 +39,7 @@ vx disk wait "$boot" >/dev/null
 net=$(vx network create --label probe=$tag --json | jq -r .id)
 # The loop records the largest gap between two reads of /proc/uptime-free
 # monotonic time, using busybox's `usleep` to tick every millisecond.
+# shellcheck disable=SC2016
 m=$(vx machine create "$boot" --memory 256M --net "eth0=$net" --label probe=$tag \
   --service multiverse --json --wait \
   --command /bin/sh --command -c --command '
@@ -58,6 +59,7 @@ for i in $(seq 1 "$rounds"); do
   vx point wait "$pid" >/dev/null
   t2=$(date +%s%N)
   sleep 0.5
+  # shellcheck disable=SC2016
   gap=$(vx machine exec "$m" --no-terminal -- awk 'NR>1{d=$1-p; if(d>m)m=d} {p=$1} END{printf "%.2f", m}' /tmp/ticks)
   kmsg=$(vx machine exec "$m" --no-terminal -- sh -c 'dmesg 2>/dev/null | tail -5' | tr '\n' '|')
   printf 'round=%s capture_api_ms=%s ready_ms=%s made=%s state_at_return=%s guest_max_gap_s=%s dmesg=%s\n' \

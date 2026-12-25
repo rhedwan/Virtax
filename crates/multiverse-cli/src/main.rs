@@ -1276,7 +1276,7 @@ fn print_branch_status(r: &BranchLiveReport) {
         }
         if let Some(s) = &n.status {
             println!(
-                "  {} capacity: prefixes {}/{} flows {}/{} listeners {}/{} errors translation={} parse={} gated={}",
+                "  {} capacity: prefixes {}/{} flows {}/{} listeners {}/{} errors translation={} parse={} gated={} nat saved={} restored={} ct_flows={}",
                 n.name,
                 s.ancestral_prefixes.len(),
                 s.prefix_capacity,
@@ -1286,7 +1286,10 @@ fn print_branch_status(r: &BranchLiveReport) {
                 s.listener_capacity,
                 s.translation_errors,
                 s.parse_errors,
-                s.quiesced
+                s.quiesced,
+                s.nat_saved,
+                s.nat_restored,
+                s.ct_flows
             );
         }
         let (fgen, flows, netem, anc) = match &n.status {

@@ -8,13 +8,34 @@ use multiverse_ebpf::{FlowKey, FlowVal, ListenKey};
 pub const IPPROTO_TCP: u8 = 6;
 pub const IPPROTO_UDP: u8 = 17;
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SocketSnapshot {
     pub flows: HashMap<FlowKey, FlowVal>,
     pub listeners: HashMap<ListenKey, u32>,
+    /// Ports with a wildcard (0.0.0.0 or dual-stack ::) listener, across tables.
+    pub wildcard: HashSet<ListenKey>,
 }
 
 impl SocketSnapshot {
+    /// These sockets plus eth0 tuples known only from conntrack. A tuple
+    /// must agree with a socket that has the same key.
+    pub fn with_flows(&self, extra: &HashMap<FlowKey, FlowVal>) -> io::Result<Self> {
+        let mut out = self.clone();
+        for (key, value) in extra {
+            if out
+                .flows
+                .insert(*key, *value)
+                .is_some_and(|old| old != *value)
+            {
+                return Err(Error::new(
+                    ErrorKind::InvalidData,
+                    format!("conntrack and a socket disagree on {key:?}"),
+                ));
+            }
+        }
+        Ok(out)
+    }
+
     fn check_local_host(&self, host: u8) -> io::Result<()> {
         for addr in self
             .listeners
@@ -62,9 +83,10 @@ pub fn scan_proc_sockets(valid_prefixes_be: &HashSet<u32>, host: u8) -> io::Resu
     for (path, proto) in [
         ("/proc/net/tcp", IPPROTO_TCP),
         ("/proc/net/udp", IPPROTO_UDP),
+        ("/proc/net/tcp6", IPPROTO_TCP),
+        ("/proc/net/udp6", IPPROTO_UDP),
     ] {
-        let text = fs::read_to_string(path)
-            .map_err(|e| Error::new(e.kind(), format!("read {path}: {e}")))?;
+        let text = read_table(path)?;
         parse_table(&text, proto, valid_prefixes_be, &mut snap)
             .map_err(|e| Error::new(e.kind(), format!("parse {path}: {e}")))?;
     }
@@ -72,22 +94,56 @@ pub fn scan_proc_sockets(valid_prefixes_be: &HashSet<u32>, host: u8) -> io::Resu
     Ok(snap)
 }
 
-fn endpoint(value: &str) -> Option<(Ipv4Addr, u32, u16)> {
+fn endpoint(value: &str) -> Option<Option<(Ipv4Addr, u32, u16)>> {
     let (addr, port) = value.split_once(':')?;
-    if addr.len() != 8 || port.len() != 4 {
+    if port.len() != 4 || !addr.is_ascii() {
         return None;
     }
-    let (ip, be) = parse_proc_ipv4(addr)?;
-    Some((ip, be, u16::from_str_radix(port, 16).ok()?.to_be()))
+    let port = u16::from_str_radix(port, 16).ok()?.to_be();
+    let v4 = match addr.len() {
+        8 => addr,
+        32 => match ipv4_in_ipv6(addr)? {
+            Some(v4) => v4,
+            None => return Some(None),
+        },
+        _ => return None,
+    };
+    let (ip, be) = parse_proc_ipv4(v4)?;
+    Some(Some((ip, be, port)))
+}
+
+/// The IPv4 part of a `/proc/net/{tcp6,udp6}` address: an IPv4-mapped
+/// address (`::ffff:a.b.c.d`, an IPv4 peer of a dual-stack socket), or `::`
+/// (a dual-stack wildcard) as `0.0.0.0`. None for other IPv6 addresses.
+/// The rows hold four host-endian u32 words, as the IPv4 tables hold one.
+fn ipv4_in_ipv6(hex: &str) -> Option<Option<&str>> {
+    let word = |i: usize| -> Option<[u8; 4]> {
+        let raw = u32::from_str_radix(&hex[i * 8..i * 8 + 8], 16).ok()?;
+        Some(raw.to_ne_bytes())
+    };
+    let words = [word(0)?, word(1)?, word(2)?, word(3)?];
+    let mapped = words[2] == [0, 0, 0xff, 0xff];
+    let unspecified = words[2] == [0; 4] && words[3] == [0; 4];
+    Some((words[0] == [0; 4] && words[1] == [0; 4] && (mapped || unspecified)).then(|| &hex[24..]))
+}
+
+/// Read a socket table. The IPv6 tables may be missing when IPv6 is off.
+fn read_table(path: &str) -> io::Result<String> {
+    match fs::read_to_string(path) {
+        Err(e) if e.kind() == ErrorKind::NotFound && path.ends_with('6') => {
+            Ok(String::from("local_address\n"))
+        }
+        other => other.map_err(|e| Error::new(e.kind(), format!("read {path}: {e}"))),
+    }
 }
 
 /// Ledger keys of every TCP socket the kernel still has in any state but
 /// LISTEN, TIME_WAIT included. Keys alias across peers with the same host
 /// octet, which only keeps more entries.
 pub fn live_tcp_keys() -> io::Result<HashSet<FlowKey>> {
-    let text = fs::read_to_string("/proc/net/tcp")
-        .map_err(|e| Error::new(e.kind(), format!("read /proc/net/tcp: {e}")))?;
-    parse_live_tcp(&text)
+    let mut keys = parse_live_tcp(&read_table("/proc/net/tcp")?)?;
+    keys.extend(parse_live_tcp(&read_table("/proc/net/tcp6")?)?);
+    Ok(keys)
 }
 
 fn parse_live_tcp(content: &str) -> io::Result<HashSet<FlowKey>> {
@@ -107,10 +163,13 @@ fn parse_live_tcp(content: &str) -> io::Result<HashSet<FlowKey>> {
             )
         };
         let mut cols = line.split_whitespace().skip(1);
-        let (_, _, local_port) = cols.next().and_then(endpoint).ok_or_else(malformed)?;
-        let (remote_ip, _, remote_port) = cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let local = cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let remote = cols.next().and_then(endpoint).ok_or_else(malformed)?;
         let state =
             u8::from_str_radix(cols.next().ok_or_else(malformed)?, 16).map_err(|_| malformed())?;
+        let (Some((_, _, local_port)), Some((remote_ip, _, remote_port))) = (local, remote) else {
+            continue; // an IPv6 peer
+        };
         if state == 0x0a {
             continue;
         }
@@ -138,7 +197,6 @@ fn parse_table(
             "missing socket table header",
         ));
     }
-    let mut wildcard = HashSet::new();
     for (i, line) in rows.enumerate() {
         let malformed = || {
             Error::new(
@@ -147,12 +205,17 @@ fn parse_table(
             )
         };
         let mut cols = line.split_whitespace().skip(1);
-        let (local_ip, sock_local_ip, local_port) =
-            cols.next().and_then(endpoint).ok_or_else(malformed)?;
-        let (remote_ip, sock_remote_ip, remote_port) =
-            cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let local = cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let remote = cols.next().and_then(endpoint).ok_or_else(malformed)?;
         let state =
             u8::from_str_radix(cols.next().ok_or_else(malformed)?, 16).map_err(|_| malformed())?;
+        let (
+            Some((local_ip, sock_local_ip, local_port)),
+            Some((remote_ip, sock_remote_ip, remote_port)),
+        ) = (local, remote)
+        else {
+            continue; // an IPv6 socket or peer
+        };
         let local = prefixes.contains(&ipv4_prefix_be(local_ip));
         if (proto == IPPROTO_TCP && state == 0x0a)
             || (proto == IPPROTO_UDP && remote_ip.is_unspecified())
@@ -163,7 +226,7 @@ fn parse_table(
                 pad: 0,
             };
             if local_ip.is_unspecified() {
-                wildcard.insert(key);
+                out.wildcard.insert(key);
             } else if local
                 && out
                     .listeners
@@ -204,7 +267,7 @@ fn parse_table(
             ));
         }
     }
-    if wildcard.iter().any(|k| out.listeners.contains_key(k)) {
+    if out.wildcard.iter().any(|k| out.listeners.contains_key(k)) {
         return Err(Error::new(
             ErrorKind::InvalidData,
             "wildcard and IP-bound listeners share a port",
@@ -367,5 +430,46 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    // ::ffff:10.64.1.10 and ::ffff:10.64.1.11 as /proc/net/tcp6 prints them.
+    const V6_SELF: &str = "0000000000000000FFFF00000A01400A";
+    const V6_PEER: &str = "0000000000000000FFFF00000B01400A";
+    const V6_ANY: &str = "00000000000000000000000000000000";
+
+    #[test]
+    fn dual_stack_sockets_count_as_ipv4() {
+        let snap = table(&format!(
+            "0: {V6_ANY}:192B {V6_ANY}:0000 0A
+1: {V6_SELF}:192B {V6_PEER}:B834 01
+2: 00000000000000000000000001000000:1F90 00000000000000000000000001000000:A000 01
+3: 000080FE00000000FF005450E1A7FE06:1F90 000080FE00000000FF005450E1A8FE06:A001 01"
+        ))
+        .unwrap();
+        // The accepted IPv4 connection of a dual-stack listener on :6443.
+        assert_eq!(snap.flows.len(), 1);
+        let (key, value) = snap.flows.iter().next().unwrap();
+        assert_eq!(key.peer_host, 11);
+        assert_eq!(u16::from_be(key.local_port), 6443);
+        assert_eq!(u16::from_be(key.remote_port), 0xB834);
+        let self_ip = ipv4_to_be_u32(Ipv4Addr::new(10, 64, 1, 10));
+        assert_eq!(value.sock_local_ip, self_ip);
+        // `::` is a wildcard, so it is no IP-bound listener and conflicts
+        // with one on the same port. ::1 and link-local rows are skipped.
+        assert!(snap.listeners.is_empty());
+        assert_eq!(snap.wildcard.len(), 1);
+        assert!(
+            table(&format!(
+                "0: {V6_ANY}:192B {V6_ANY}:0000 0A
+1: 0A01400A:192B 00000000:0000 0A"
+            ))
+            .is_err()
+        );
+        let keys = parse_live_tcp(&format!(
+            "sl local_address rem_address st\n0: {V6_SELF}:192B {V6_PEER}:B834 01\n"
+        ))
+        .unwrap();
+        assert_eq!(keys.len(), 1);
+        assert!(table(&format!("0: {V6_SELF}:192B {}:0000 01", &V6_PEER[..30])).is_err());
     }
 }

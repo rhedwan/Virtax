@@ -423,6 +423,29 @@ static __always_inline int inject_tcp_rst(
     return 0;
 }
 
+// One's complement arithmetic on 16-bit words as stored (RFC 1071), so it
+// works on network-order values without byte swaps.
+static __always_inline __u16 csum_fold32(__u32 sum) {
+    sum = (sum & 0xffff) + (sum >> 16);
+    sum = (sum & 0xffff) + (sum >> 16);
+    return (__u16)sum;
+}
+
+// RFC 1624: a final checksum after a 32-bit field changes from `from` to `to`.
+static __always_inline __u16 csum_update32(__u16 check, __u32 from, __u32 to) {
+    __u32 sum = (__u16)~check;
+    sum += (__u16)~(from & 0xffff) + (__u16)~(from >> 16);
+    sum += (to & 0xffff) + (to >> 16);
+    return (__u16)~csum_fold32(sum);
+}
+
+// The UDP pseudo-header sum that a CHECKSUM_PARTIAL UDP header holds.
+static __always_inline __u16 udp_pseudo_sum(__u32 saddr, __u32 daddr, __u16 len_be) {
+    __u32 sum = (saddr & 0xffff) + (saddr >> 16) + (daddr & 0xffff) + (daddr >> 16);
+    sum += bpf_htons(IPPROTO_UDP) + len_be;
+    return csum_fold32(sum);
+}
+
 static __always_inline int rewrite_l3_l4(
     struct __sk_buff *skb,
     __u8 proto,
@@ -435,15 +458,42 @@ static __always_inline int rewrite_l3_l4(
     __u32 l4_csum_off = 0;
     __u64 l4_flags = 0;
     int has_l4_csum = 0;
+    int final_udp = 0;
+    __u16 udp_check = 0;
 
     if (proto == IPPROTO_TCP) {
         l4_csum_off = ETH_HLEN + ip_hdr_len + 16; // offsetof(struct tcphdr, check)
         l4_flags = BPF_F_PSEUDO_HDR | sizeof(__u32);
         has_l4_csum = 1;
     } else if (proto == IPPROTO_UDP) {
+        struct udphdr uh;
         l4_csum_off = ETH_HLEN + ip_hdr_len + 6;  // offsetof(struct udphdr, check)
-        l4_flags = BPF_F_PSEUDO_HDR | BPF_F_MARK_MANGLED_0 | sizeof(__u32);
-        has_l4_csum = 1;
+        if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &uh, sizeof(uh)) < 0)
+            return -1;
+        udp_check = uh.check;
+        if (udp_check == 0) {
+            // IPv4 UDP without a checksum stays without one.
+        } else if (skb->gso_size == 0 &&
+                   udp_check != udp_pseudo_sum(old_saddr, old_daddr, uh.len)) {
+            // A final checksum. A UDP tunnel such as VXLAN that leaves its
+            // inner TCP checksum to the device fills the outer field with
+            // local checksum offload, and the skb is CHECKSUM_PARTIAL for
+            // the inner header. bpf_l4_csum_replace would update this field
+            // as a partial pseudo-header sum and corrupt it.
+            final_udp = 1;
+        } else {
+            l4_flags = BPF_F_PSEUDO_HDR | BPF_F_MARK_MANGLED_0 | sizeof(__u32);
+            has_l4_csum = 1;
+        }
+    }
+
+    if (final_udp) {
+        __u16 check = csum_update32(csum_update32(udp_check, old_saddr, new_saddr),
+                                    old_daddr, new_daddr);
+        if (check == 0)
+            check = 0xffff; // CSUM_MANGLED_0: 0 would mean no checksum
+        if (bpf_skb_store_bytes(skb, l4_csum_off, &check, sizeof(check), BPF_F_RECOMPUTE_CSUM) < 0)
+            return -1;
     }
 
     if (old_saddr != new_saddr) {

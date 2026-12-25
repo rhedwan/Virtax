@@ -46,6 +46,19 @@ ip -n "$client" addr add 10.64.1.10/24 dev eth0
 ip -n "$server" addr add 10.64.1.11/24 dev eth0
 ip -n "$server" link set eth0 up
 ip -n "$client" link set eth0 up
+# Pod traffic as flannel carries it: VXLAN over eth0 with outer UDP
+# checksums, pinned to the Gen-1 addresses. With transmit checksum offload
+# off, the receiver checks every outer checksum, as behind a virtio host.
+command -v ethtool >/dev/null || skip 'missing ethtool'
+for side in client:10:11:1 server:11:10:2; do
+  IFS=: read -r name self peer overlay <<<"$side"
+  ns=${!name}
+  ip -n "$ns" link add vx0 type vxlan id 42 dstport 8472 udpcsum nolearning \
+    local "10.64.1.$self" remote "10.64.1.$peer" dev eth0
+  ip -n "$ns" addr add "10.42.0.$overlay/24" dev vx0
+  ip -n "$ns" link set vx0 up
+  ip netns exec "$ns" ethtool -K eth0 tx off >/dev/null
+done
 run_side() {
   timeout -k 3 65 ip netns exec "$1" env "MV_TEST_SIDE=$2" "MV_TEST_DIR=$work" \
     "$binary" --ignored --exact netns_tests::translated_tcp --nocapture

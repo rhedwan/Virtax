@@ -70,9 +70,16 @@ pub async fn quiesce(
         &QuiesceRequest {
             timeout_ms,
             epoch: epoch.into(),
+            skip_nat_carry: skip_nat_carry(),
         },
     )
     .await
+}
+
+/// MULTIVERSE_NO_NAT_CARRY=1 takes cuts without NAT bindings, so their forks
+/// reset NAT'd pod connections. For the negative control only.
+pub fn skip_nat_carry() -> bool {
+    std::env::var("MULTIVERSE_NO_NAT_CARRY").is_ok_and(|v| v == "1")
 }
 
 pub async fn unquiesce(

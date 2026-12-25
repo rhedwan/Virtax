@@ -35,11 +35,19 @@ message StatusResponse {
   uint32 listener_capacity = 18;
   uint64 translation_errors = 19;
   uint64 parse_errors = 20;
+  // NAT bindings and conntrack-only eth0 tuples saved at the last capture,
+  // and bindings this fork created again before its gate opened.
+  uint32 nat_saved = 21;
+  uint32 ct_flows = 22;
+  uint32 nat_restored = 23;
 }
 
 message QuiesceRequest {
   uint32 timeout_ms = 1;
   string epoch = 2; // Unique per attempted coordinated checkpoint.
+  // Test only: save no NAT bindings, so forks of this cut reset pod
+  // connections that the node source-NATs (the negative control).
+  bool skip_nat_carry = 3;
 }
 
 message QuiesceResponse {
@@ -49,6 +57,8 @@ message QuiesceResponse {
   string epoch = 4;
   uint32 lease_remaining_ms = 5;
   uint32 fs_sync_ms = 6;
+  uint32 nat_bindings = 7; // source-NAT bindings a fork will create again
+  uint32 ct_flows = 8;     // member eth0 tuples read from conntrack
 }
 
 message UnquiesceRequest {

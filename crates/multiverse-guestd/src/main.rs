@@ -1,4 +1,5 @@
 mod bpf;
+mod conntrack;
 mod launch;
 mod lease;
 mod netlink;
@@ -59,6 +60,11 @@ struct DaemonState {
     /// The ledger as the Point held it, read before this fork's gate opened.
     restored: Option<(String, u32, u32)>,
     pruned: u64,
+    /// Set by each Quiesce: false only for the negative-control capture.
+    nat_carry: bool,
+    /// What the last capture saved from conntrack, for its forks.
+    carry: conntrack::Carry,
+    nat_restored: u32,
 }
 
 impl DaemonState {
@@ -77,6 +83,9 @@ impl DaemonState {
             bpf: None,
             restored: None,
             pruned: 0,
+            nat_carry: true,
+            carry: conntrack::Carry::default(),
+            nat_restored: 0,
         }
     }
 
@@ -152,7 +161,19 @@ impl DaemonState {
         netlink::ensure_loopback_ipv4(ip)?;
         let prefixes = self.all_prefixes_set();
         let snapshot = scan_proc_sockets(&prefixes, ip.octets()[3])?;
-        let counts = self.dataplane()?.seed_sockets(&snapshot)?;
+        // Pod connections NAT'd by this node have no socket here. Their eth0
+        // tuples and bindings are only in conntrack.
+        self.carry = if self.nat_carry {
+            let view = conntrack::View {
+                prefixes: &prefixes,
+                host: ip.octets()[3],
+            };
+            conntrack::Carry::from_entries(&conntrack::dump()?, &view)?
+        } else {
+            conntrack::Carry::default()
+        };
+        let seed = snapshot.with_flows(&self.carry.flows)?;
+        let counts = self.dataplane()?.seed_sockets(&seed)?;
         ensure!(
             snapshot == scan_proc_sockets(&prefixes, ip.octets()[3])?,
             "socket mappings changed during capture preparation"
@@ -226,7 +247,11 @@ impl DaemonState {
         let snapshot = scan_proc_sockets(&prefixes, new_ip.octets()[3])?;
         self.dataplane()?
             .add_ancestral_prefix(old_prefix, generation)?;
-        self.dataplane()?.seed_sockets(&snapshot)?;
+        // Linux deleted the bindings masqueraded to the parent's address when
+        // eth0 got this one. Create them again while the gate is closed.
+        let nat_restored = conntrack::restore(&self.carry.bindings)?;
+        let seed = snapshot.with_flows(&self.carry.flows)?;
+        self.dataplane()?.seed_sockets(&seed)?;
         self.dataplane()?.verify_attachments()?;
         // Keep the gate closed while replacing addresses in the config array.
         // The final update changes just the gate bit.
@@ -235,6 +260,7 @@ impl DaemonState {
         self.dataplane()?.set_config(Self::config(new_ip, false))?;
         self.ancestral_prefixes_be.insert(old_prefix);
         self.restored = Some(restored);
+        self.nat_restored = nat_restored;
         self.fork_generation += 1;
         self.current_ip = Some(new_ip);
         self.current_prefix_be = Some(new_prefix);
@@ -478,6 +504,9 @@ impl Agent for MultiverseService {
             listener_capacity: LISTENER_CAPACITY,
             translation_errors,
             parse_errors,
+            nat_saved: st.carry.bindings.len() as u32,
+            ct_flows: st.carry.flows.len() as u32,
+            nat_restored: st.nat_restored,
             fork_generation: st.fork_generation,
             hooks_seen: st.hooks_seen.clone(),
             netem_spec: st.netem_spec.clone(),
@@ -497,6 +526,15 @@ impl Agent for MultiverseService {
             .barrier
             .begin(&req.epoch, req.timeout_ms, Instant::now())
             .map_err(Status::failed_precondition)?;
+        if retry.is_none() {
+            st.nat_carry = !req.skip_nat_carry;
+            if req.skip_nat_carry {
+                eprintln!(
+                    "[multiverse-guestd] Quiesce({}) saves no NAT bindings (test only)",
+                    req.epoch
+                );
+            }
+        }
         let ((seeded_flows, seeded_listeners), fs_sync_ms) = match retry {
             Some(counts) => (counts, 0),
             None => match st.prepare_for_capture() {
@@ -516,6 +554,8 @@ impl Agent for MultiverseService {
             epoch: req.epoch,
             lease_remaining_ms: st.barrier.remaining_ms(Instant::now()),
             fs_sync_ms,
+            nat_bindings: st.carry.bindings.len() as u32,
+            ct_flows: st.carry.flows.len() as u32,
         }))
     }
 

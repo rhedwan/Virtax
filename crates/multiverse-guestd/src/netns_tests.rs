@@ -2,7 +2,7 @@
 //! tests/netns.sh. An address transition is performed here, not a Virtax fork.
 use super::*;
 use std::io::Write;
-use std::net::{Shutdown, TcpListener, TcpStream, UdpSocket};
+use std::net::{Ipv6Addr, Shutdown, TcpListener, TcpStream, UdpSocket};
 use std::os::fd::AsRawFd;
 use std::process::Command;
 use std::thread;
@@ -316,12 +316,17 @@ fn translated_tcp() -> Result<()> {
     if !client {
         listeners.push(TcpListener::bind((addr(1, local), 18100))?);
         listeners.push(TcpListener::bind((Ipv4Addr::UNSPECIFIED, 18101))?);
+        // Dual-stack, as Go servers such as kube-apiserver listen: accepted
+        // IPv4 connections are IPv4-mapped rows of /proc/net/tcp6.
+        listeners.push(TcpListener::bind((Ipv6Addr::UNSPECIFIED, 18103))?);
+        // Inside the VXLAN overlay that tests/netns.sh set up.
+        listeners.push(TcpListener::bind((Ipv4Addr::new(10, 42, 0, 2), 18104))?);
     }
     rendezvous(&dir, &side, "initial")?;
     let open = |generation, kind: usize| -> Result<TcpStream> {
         let stream = if client {
             TcpStream::connect_timeout(
-                &(addr(generation, peer), 18100 + kind as u16).into(),
+                &(addr(generation, peer), [18100, 18101, 18103][kind]).into(),
                 Duration::from_secs(6),
             )?
         } else {
@@ -330,8 +335,19 @@ fn translated_tcp() -> Result<()> {
         stream.set_nodelay(true)?;
         Ok(stream)
     };
-    // Two simultaneous streams to one port, plus a wildcard-bound listener.
-    let mut streams = vec![open(1, 0)?, open(1, 0)?, open(1, 1)?];
+    // Two simultaneous streams to one port, plus a wildcard-bound listener
+    // and a dual-stack one.
+    let mut streams = vec![open(1, 0)?, open(1, 0)?, open(1, 1)?, open(1, 2)?];
+    // TCP between overlay addresses, as pod to pod across nodes: only the
+    // outer VXLAN header is translated. No socket of this stream is in the
+    // member scan, so it is kept apart from `streams`.
+    let mut overlay = if client {
+        TcpStream::connect_timeout(&"10.42.0.2:18104".parse()?, Duration::from_secs(6))?
+    } else {
+        listeners[3].accept()?.0
+    };
+    overlay.set_nodelay(true)?;
+    exchange(&mut overlay, client, 90_000, false)?;
     for (i, stream) in streams.iter_mut().enumerate() {
         exchange(stream, client, i as u64, false)?;
     }
@@ -448,6 +464,11 @@ fn translated_tcp() -> Result<()> {
             }
         }
         datagram(&udp, generation, false)?;
+        // Small segments are the ones a VXLAN device sends with a final
+        // outer checksum over an inner checksum left to the device.
+        for seq in 0..20 {
+            exchange(&mut overlay, client, base + 3000 + seq, false)?;
+        }
         if generation == 2 {
             sample(&mut streams[0], client, "translated", base + 2000)?;
         }

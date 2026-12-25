@@ -11,3 +11,4 @@ unsafe impl aya::Pod for ListenKey {}
 unsafe impl aya::Pod for ChaosKey {}
 unsafe impl aya::Pod for ChaosRule {}
 unsafe impl aya::Pod for PeerStats {}
+unsafe impl aya::Pod for CutEntry {}

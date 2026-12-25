@@ -81,6 +81,50 @@ fn endpoint(value: &str) -> Option<(Ipv4Addr, u32, u16)> {
     Some((ip, be, u16::from_str_radix(port, 16).ok()?.to_be()))
 }
 
+/// Ledger keys of every TCP socket the kernel still has in any state but
+/// LISTEN, TIME_WAIT included. Keys alias across peers with the same host
+/// octet, which only keeps more entries.
+pub fn live_tcp_keys() -> io::Result<HashSet<FlowKey>> {
+    let text = fs::read_to_string("/proc/net/tcp")
+        .map_err(|e| Error::new(e.kind(), format!("read /proc/net/tcp: {e}")))?;
+    parse_live_tcp(&text)
+}
+
+fn parse_live_tcp(content: &str) -> io::Result<HashSet<FlowKey>> {
+    let mut rows = content.lines();
+    if !rows.next().is_some_and(|h| h.contains("local_address")) {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            "missing socket table header",
+        ));
+    }
+    let mut keys = HashSet::new();
+    for (i, line) in rows.enumerate() {
+        let malformed = || {
+            Error::new(
+                ErrorKind::InvalidData,
+                format!("malformed socket row {}", i + 2),
+            )
+        };
+        let mut cols = line.split_whitespace().skip(1);
+        let (_, _, local_port) = cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let (remote_ip, _, remote_port) = cols.next().and_then(endpoint).ok_or_else(malformed)?;
+        let state =
+            u8::from_str_radix(cols.next().ok_or_else(malformed)?, 16).map_err(|_| malformed())?;
+        if state == 0x0a {
+            continue;
+        }
+        keys.insert(FlowKey {
+            proto: IPPROTO_TCP,
+            peer_host: remote_ip.octets()[3],
+            local_port,
+            remote_port,
+            pad: 0,
+        });
+    }
+    Ok(keys)
+}
+
 fn parse_table(
     content: &str,
     proto: u8,
@@ -281,6 +325,20 @@ mod tests {
             (key.proto, key.peer_host, u16::from_be(key.local_port)),
             (17, 11, 255)
         );
+    }
+
+    #[test]
+    fn live_keys_keep_time_wait_and_skip_listeners() {
+        let keys = parse_live_tcp(
+            "sl local_address rem_address st\n\
+             0: 0A01400A:1B58 00000000:0000 0A\n\
+             1: 0A01400A:A112 0B01400A:1B58 01\n\
+             2: 0A01400A:A113 0C01400A:1B58 06",
+        )
+        .unwrap();
+        assert_eq!(keys.len(), 2);
+        assert!(keys.iter().any(|k| k.peer_host == 12));
+        assert!(parse_live_tcp("").is_err());
     }
 
     #[test]

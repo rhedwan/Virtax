@@ -2,6 +2,7 @@ mod bpf;
 mod lease;
 mod netlink;
 mod proc_net;
+mod resumes;
 
 use std::collections::{BTreeSet, HashSet};
 use std::env;
@@ -21,9 +22,9 @@ use multiverse_ebpf::{
 };
 use multiverse_proto::multiverse::agent::v1::agent_server::{Agent, AgentServer};
 use multiverse_proto::multiverse::agent::v1::{
-    ClearChaosRequest, ClearChaosResponse, FlowStatsRequest, FlowStatsResponse, PeerFlowStat,
-    QuiesceRequest, QuiesceResponse, SetChaosRequest, SetChaosResponse, StatusRequest,
-    StatusResponse, UnquiesceRequest, UnquiesceResponse,
+    ClearChaosRequest, ClearChaosResponse, FlowStatsRequest, FlowStatsResponse, LedgerEntry,
+    LedgerRequest, LedgerResponse, PeerFlowStat, QuiesceRequest, QuiesceResponse, SetChaosRequest,
+    SetChaosResponse, StatusRequest, StatusResponse, UnquiesceRequest, UnquiesceResponse,
 };
 use multiverse_proto::virtax::init::guest_server::{Guest, GuestServer};
 use multiverse_proto::virtax::init::{
@@ -34,8 +35,11 @@ use tokio::sync::Mutex;
 use tokio_stream::wrappers::UnixListenerStream;
 use tonic::{Request, Response, Status};
 
-use crate::bpf::BpfEngine;
-use crate::proc_net::{be_u32_to_ipv4, ipv4_prefix_be, ipv4_to_be_u32, scan_proc_sockets};
+use crate::bpf::{BpfEngine, ledger_digest};
+use crate::proc_net::{
+    be_u32_to_ipv4, ipv4_prefix_be, ipv4_to_be_u32, live_tcp_keys, scan_proc_sockets,
+};
+use crate::resumes::Resumes;
 
 const PRIMARY_IF: &str = "eth0";
 
@@ -51,6 +55,9 @@ struct DaemonState {
     hooks_seen: Vec<String>,
     netem_spec: String,
     bpf: Option<BpfEngine>,
+    /// The ledger as the Point held it, read before this fork's gate opened.
+    restored: Option<(String, u32, u32)>,
+    pruned: u64,
 }
 
 impl DaemonState {
@@ -67,6 +74,8 @@ impl DaemonState {
             hooks_seen: Vec::new(),
             netem_spec: "none".to_string(),
             bpf: None,
+            restored: None,
+            pruned: 0,
         }
     }
 
@@ -147,6 +156,9 @@ impl DaemonState {
             snapshot == scan_proc_sockets(&prefixes, ip.octets()[3])?,
             "socket mappings changed during capture preparation"
         );
+        // The gate is closed, so the ledger is frozen from here until release.
+        let live = live_tcp_keys()?;
+        self.pruned += u64::from(self.dataplane()?.prune_ledger(&live)?);
         self.verify_gate()?;
         self.barrier
             .acknowledge(counts, Instant::now())
@@ -203,6 +215,10 @@ impl DaemonState {
         let generation = self.fork_generation;
         self.dataplane()?
             .verify_config(Self::config(prev_ip, true))?;
+        // The Point captured a closed gate, so nothing has touched the ledger
+        // since. Record it before any packet can pass.
+        let ledger = self.dataplane()?.read_ledger()?;
+        let restored = (ledger_digest(&ledger), ledger.len() as u32, generation + 1);
         netlink::ensure_loopback_ipv4(prev_ip)?;
         netlink::ensure_loopback_ipv4(new_ip)?;
         configure_arp_sysctls()?;
@@ -217,6 +233,7 @@ impl DaemonState {
         // This is the only successful restore path that opens the data plane.
         self.dataplane()?.set_config(Self::config(new_ip, false))?;
         self.ancestral_prefixes_be.insert(old_prefix);
+        self.restored = Some(restored);
         self.fork_generation += 1;
         self.current_ip = Some(new_ip);
         self.current_prefix_be = Some(new_prefix);
@@ -272,6 +289,7 @@ fn rotate_machine_id() {
 #[derive(Clone)]
 struct MultiverseService {
     state: Arc<Mutex<DaemonState>>,
+    resumes: Arc<Resumes>,
 }
 
 #[tonic::async_trait]
@@ -506,6 +524,7 @@ impl Agent for MultiverseService {
     ) -> Result<Response<UnquiesceResponse>, Status> {
         let epoch = request.into_inner().epoch;
         let mut st = self.state.lock().await;
+        let mut sealed = String::new();
         let expired = match st
             .barrier
             .release_request(&epoch)
@@ -513,6 +532,16 @@ impl Agent for MultiverseService {
         {
             Some(invalid) => invalid,
             None => {
+                // The last reading of the ledger behind the closed gate seals
+                // the cut: the coordinator compares it with its first reading.
+                // A failed reading must not keep the gate shut; an empty
+                // digest fails the comparison instead.
+                sealed = st
+                    .bpf
+                    .as_ref()
+                    .and_then(|b| b.read_ledger().ok())
+                    .map(|l| ledger_digest(&l))
+                    .unwrap_or_default();
                 let invalid = !st.barrier.ready(Instant::now());
                 st.release(invalid).map_err(internal)?;
                 invalid
@@ -522,6 +551,7 @@ impl Agent for MultiverseService {
             quiesced: false,
             epoch,
             expired,
+            ledger_digest: sealed,
         }))
     }
 
@@ -612,6 +642,58 @@ impl Agent for MultiverseService {
         }
         Ok(Response::new(FlowStatsResponse { peers }))
     }
+
+    async fn get_ledger(
+        &self,
+        request: Request<LedgerRequest>,
+    ) -> Result<Response<LedgerResponse>, Status> {
+        let with_entries = request.into_inner().entries;
+        // Read the counter before the map: a resume counted here happened
+        // before the ledger below was read.
+        let resumes = self.resumes.count();
+        let resumes_seen = self.resumes.open();
+        let st = self.state.lock().await;
+        let bpf = st
+            .bpf
+            .as_ref()
+            .ok_or_else(|| Status::failed_precondition("missing eBPF maps"))?;
+        let ledger = bpf.read_ledger().map_err(internal)?;
+        let errors = bpf.ledger_errors().map_err(internal)?;
+        let entries = if with_entries {
+            ledger
+                .iter()
+                .map(|(k, v)| LedgerEntry {
+                    peer_host: k.peer_host.into(),
+                    local_port: u16::from_be(k.local_port).into(),
+                    remote_port: u16::from_be(k.remote_port).into(),
+                    snd_hi: v.snd_hi,
+                    rcv_hi: v.rcv_hi,
+                    ack_out: v.ack_out,
+                    ack_in: v.ack_in,
+                    tx_segs: v.tx_segs,
+                    rx_segs: v.rx_segs,
+                    flags: v.flags,
+                    syn_seq: v.syn_seq,
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let (restored_digest, restored_count, restored_generation) =
+            st.restored.clone().unwrap_or_default();
+        Ok(Response::new(LedgerResponse {
+            digest: ledger_digest(&ledger),
+            count: ledger.len() as u32,
+            errors,
+            resumes,
+            entries,
+            restored_digest,
+            restored_count,
+            restored_generation,
+            pruned: st.pruned,
+            resumes_seen,
+        }))
+    }
 }
 
 #[tokio::main]
@@ -639,6 +721,8 @@ async fn main() -> Result<()> {
     let incoming = UnixListenerStream::new(listener);
 
     let state = Arc::new(Mutex::new(DaemonState::new()));
+    let resumes = Arc::new(Resumes::default());
+    resumes::spawn(resumes.clone());
     {
         let mut st = state.lock().await;
         if let Err(err) = st.ensure_initialized() {
@@ -662,7 +746,7 @@ async fn main() -> Result<()> {
             }
         }
     });
-    let svc = MultiverseService { state };
+    let svc = MultiverseService { state, resumes };
     eprintln!(
         "[multiverse-guestd] serving virtax.init.Guest + multiverse.agent.v1.Agent on {socket_path}"
     );
@@ -688,6 +772,7 @@ mod tests {
     async fn failed_hooks_return_rpc_errors() {
         let service = MultiverseService {
             state: Arc::new(Mutex::new(DaemonState::new())),
+            resumes: Arc::new(Resumes::default()),
         };
         for moment in [
             Hook::BeforeCapture,

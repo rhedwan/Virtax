@@ -7,8 +7,8 @@ use aya::Ebpf;
 use aya::maps::{Array, HashMap};
 use aya::programs::{LinkOrder, SchedClassifier, TcAttach, TcAttachType};
 use multiverse_ebpf::{
-    ChaosKey, ChaosRule, FLOW_CAPACITY, FlowKey, FlowVal, LISTENER_CAPACITY, ListenKey,
-    MULTIVERSE_TC_ELF, MvConfig, PeerStats,
+    ChaosKey, ChaosRule, CutEntry, FLOW_CAPACITY, FlowKey, FlowVal, LEDGER_FIN_IN, LEDGER_FIN_OUT,
+    LEDGER_RST, LISTENER_CAPACITY, ListenKey, MULTIVERSE_TC_ELF, MvConfig, PeerStats,
 };
 
 pub struct BpfEngine {
@@ -214,5 +214,134 @@ impl BpfEngine {
         }
         out.sort_by_key(|(p, _)| *p);
         Ok(out)
+    }
+
+    /// Every TCP connection the ledger tracks, sorted by key.
+    pub fn read_ledger(&self) -> Result<Vec<(FlowKey, CutEntry)>> {
+        let map: HashMap<_, FlowKey, CutEntry> =
+            HashMap::try_from(self.ebpf.map("CUT_LEDGER").context("CUT_LEDGER missing")?)?;
+        let mut out = map.iter().collect::<Result<Vec<_>, _>>()?;
+        out.sort_by_key(|(k, _)| ledger_order(k));
+        Ok(out)
+    }
+
+    pub fn ledger_errors(&self) -> Result<u64> {
+        let map: Array<_, u64> = Array::try_from(
+            self.ebpf
+                .map("LEDGER_ERRORS")
+                .context("LEDGER_ERRORS missing")?,
+        )?;
+        Ok(map.get(&0, 0)?)
+    }
+
+    /// Called behind the closed gate. Forget connections that this guest no
+    /// longer has a socket for and that ended with a FIN each way or a reset.
+    /// A connection that went quiet without either keeps its entry, so its
+    /// peer's record can still be checked against it.
+    pub fn prune_ledger(&mut self, live: &std::collections::HashSet<FlowKey>) -> Result<u32> {
+        let mut map: HashMap<_, FlowKey, CutEntry> = HashMap::try_from(
+            self.ebpf
+                .map_mut("CUT_LEDGER")
+                .context("CUT_LEDGER missing")?,
+        )?;
+        let ended = map
+            .iter()
+            .filter_map(|item| match item {
+                Ok((k, v)) if !live.contains(&k) && finished(&v) => Some(Ok(k)),
+                Ok(_) => None,
+                Err(e) => Some(Err(e)),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        for key in &ended {
+            map.remove(key).context("CUT_LEDGER removal")?;
+        }
+        Ok(ended.len() as u32)
+    }
+}
+
+fn finished(entry: &CutEntry) -> bool {
+    entry.flags & LEDGER_RST != 0
+        || entry.flags & (LEDGER_FIN_IN | LEDGER_FIN_OUT) == LEDGER_FIN_IN | LEDGER_FIN_OUT
+}
+
+fn ledger_order(k: &FlowKey) -> (u8, u8, u16, u16) {
+    (
+        k.proto,
+        k.peer_host,
+        u16::from_be(k.local_port),
+        u16::from_be(k.remote_port),
+    )
+}
+
+/// SHA-256 over the sorted entries in a fixed little-endian layout. Equal
+/// digests mean two readings of the ledger hold exactly the same values.
+pub fn ledger_digest(entries: &[(FlowKey, CutEntry)]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut sorted = entries.to_vec();
+    sorted.sort_by_key(|(k, _)| ledger_order(k));
+    let mut h = Sha256::new();
+    h.update(b"multiverse-cut-ledger-v1");
+    for (k, v) in &sorted {
+        h.update([k.proto, k.peer_host]);
+        h.update(u16::from_be(k.local_port).to_le_bytes());
+        h.update(u16::from_be(k.remote_port).to_le_bytes());
+        for word in [
+            v.snd_hi, v.rcv_hi, v.ack_out, v.ack_in, v.tx_segs, v.rx_segs, v.flags,
+        ] {
+            h.update(word.to_le_bytes());
+        }
+    }
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(peer: u8, l: u16, r: u16) -> FlowKey {
+        FlowKey {
+            proto: 6,
+            peer_host: peer,
+            local_port: l.to_be(),
+            remote_port: r.to_be(),
+            pad: 0,
+        }
+    }
+
+    #[test]
+    fn digest_ignores_order_and_sees_every_field() {
+        let a = (
+            key(11, 4000, 5432),
+            CutEntry {
+                snd_hi: 7,
+                flags: 1,
+                ..Default::default()
+            },
+        );
+        let b = (
+            key(12, 4001, 2380),
+            CutEntry {
+                rcv_hi: 9,
+                flags: 2,
+                ..Default::default()
+            },
+        );
+        assert_eq!(ledger_digest(&[a, b]), ledger_digest(&[b, a]));
+        let mut c = b;
+        c.1.rx_segs += 1;
+        assert_ne!(ledger_digest(&[a, b]), ledger_digest(&[a, c]));
+        assert_ne!(ledger_digest(&[a]), ledger_digest(&[a, b]));
+    }
+
+    #[test]
+    fn only_closed_connections_are_finished() {
+        let mut e = CutEntry::default();
+        assert!(!finished(&e));
+        e.flags = LEDGER_FIN_IN;
+        assert!(!finished(&e));
+        e.flags |= LEDGER_FIN_OUT;
+        assert!(finished(&e));
+        e.flags = LEDGER_RST;
+        assert!(finished(&e));
     }
 }

@@ -23,6 +23,76 @@ fn rendezvous(dir: &Path, side: &str, phase: &str) -> Result<()> {
     Ok(())
 }
 
+// One line per ledger entry: peer lport rport snd rcv ack_out ack_in flags.
+fn write_ledger(agent: &DaemonState, dir: &Path, name: &str) -> Result<String> {
+    let bpf = agent.bpf.as_ref().context("eBPF missing")?;
+    let ledger = bpf.read_ledger()?;
+    let text: String = ledger
+        .iter()
+        .map(|(k, v)| {
+            format!(
+                "{} {} {} {} {} {} {} {}\n",
+                k.peer_host,
+                u16::from_be(k.local_port),
+                u16::from_be(k.remote_port),
+                v.snd_hi,
+                v.rcv_hi,
+                v.ack_out,
+                v.ack_in,
+                v.flags
+            )
+        })
+        .collect();
+    fs::write(dir.join(format!("ledger.{name}")), text)?;
+    ensure!(bpf.ledger_errors()? == 0, "ledger insertions failed");
+    Ok(crate::bpf::ledger_digest(&ledger))
+}
+
+fn read_ledger(dir: &Path, name: &str) -> Result<Vec<[u32; 8]>> {
+    fs::read_to_string(dir.join(format!("ledger.{name}")))?
+        .lines()
+        .map(|line| {
+            let v = line
+                .split_whitespace()
+                .map(str::parse)
+                .collect::<Result<Vec<u32>, _>>()?;
+            v.try_into()
+                .map_err(|_| anyhow::anyhow!("short ledger line"))
+        })
+        .collect()
+}
+
+/// Entries of `receiver` (host `rh`) that hold more from `sender` (host
+/// `sh`) than the sender's ledger shows it sent: data or ACKs.
+fn orphans(rh: u32, receiver: &[[u32; 8]], sh: u32, sender: &[[u32; 8]]) -> usize {
+    use multiverse_ebpf::{
+        LEDGER_ACK_IN, LEDGER_ACK_OUT, LEDGER_FIN_IN, LEDGER_FIN_OUT, LEDGER_RCV, LEDGER_RST,
+        LEDGER_SND,
+    };
+    let after = |a: u32, b: u32| (a.wrapping_sub(b) as i32) > 0;
+    receiver
+        .iter()
+        .filter(|r| r[0] == sh)
+        .filter(|r| {
+            let flags = r[7];
+            match sender
+                .iter()
+                .find(|s| s[0] == rh && s[1] == r[2] && s[2] == r[1])
+            {
+                None => {
+                    flags & (LEDGER_RCV | LEDGER_ACK_IN) != 0
+                        && flags & (LEDGER_FIN_IN | LEDGER_FIN_OUT | LEDGER_RST) == 0
+                }
+                Some(s) => {
+                    (flags & LEDGER_RCV != 0 && (s[7] & LEDGER_SND == 0 || after(r[4], s[3])))
+                        || (flags & LEDGER_ACK_IN != 0
+                            && (s[7] & LEDGER_ACK_OUT == 0 || after(r[6], s[5])))
+                }
+            }
+        })
+        .count()
+}
+
 fn ip(args: &str) -> Result<()> {
     let status = Command::new("ip").args(args.split_whitespace()).status()?;
     ensure!(status.success(), "ip {args}: {status}");
@@ -303,6 +373,8 @@ fn translated_tcp() -> Result<()> {
             flows as usize == streams.len() + 1,
             "expected TCP streams and connected UDP, got {flows}"
         );
+        // Both gates closed: the two ledgers are one instant of every stream.
+        let gated = write_ledger(&agent, &dir, &format!("{side}-{generation}"))?;
         ensure!(bound == u32::from(!client));
         // Force the first poll to observe a one-hour jump. The lease is
         // invalid, but the captured gate must still protect address setup.
@@ -311,6 +383,26 @@ fn translated_tcp() -> Result<()> {
         ensure!(!agent.barrier.ready(jumped));
         agent.verify_gate()?;
         rendezvous(&dir, &side, &format!("gated-{generation}"))?;
+        {
+            let other = if client { "server" } else { "client" };
+            let mine = read_ledger(&dir, &format!("{side}-{generation}"))?;
+            let theirs = read_ledger(&dir, &format!("{other}-{generation}"))?;
+            let both = mine
+                .iter()
+                .filter(|e| e[0] == u32::from(peer) && e[7] & 3 == 3)
+                .count();
+            // Only packets since the hooks attached are recorded. Before the
+            // first switch only streams[0] has carried any.
+            let expected = if generation == 2 { 1 } else { streams.len() };
+            ensure!(
+                both >= expected,
+                "ledger tracks {both} of {expected} active streams"
+            );
+            ensure!(
+                orphans(local.into(), &mine, peer.into(), &theirs) == 0,
+                "a cut behind two closed gates was found inconsistent"
+            );
+        }
         // Leave one outstanding request during the switch. Other streams idle.
         if client {
             streams[0].write_all(&base.to_be_bytes())?;
@@ -331,6 +423,10 @@ fn translated_tcp() -> Result<()> {
         // This helper intentionally omits guest identity rotation.
         agent.handle_after_start_from_point()?;
         agent.verify_gate()?;
+        ensure!(
+            agent.restored.as_ref().map(|r| &r.0) == Some(&gated),
+            "restore read another ledger than the cut"
+        );
         ensure!(agent.barrier.epoch().is_none());
         ensure!(agent.fork_generation == u32::from(generation - 1));
         rendezvous(&dir, &side, &format!("restored-{generation}"))?;
@@ -592,6 +688,45 @@ fn translated_tcp() -> Result<()> {
         agent.dataplane()?.clear_chaos()?;
     }
     drop(victim);
+
+    // A cut taken one side at a time, with traffic in between, must be
+    // caught: the server's ledger holds requests the client's never sent.
+    rendezvous(&dir, &side, "apart-start")?;
+    if client {
+        agent
+            .barrier
+            .begin("apart-client", 30_000, Instant::now())
+            .map_err(anyhow::Error::msg)?;
+        agent.prepare_for_capture()?;
+        write_ledger(&agent, &dir, "client-apart")?;
+        agent.release(false)?;
+    }
+    rendezvous(&dir, &side, "apart-client-cut")?;
+    for n in 0..20 {
+        exchange(&mut streams[0], client, 42_000 + n, false)?;
+    }
+    rendezvous(&dir, &side, "apart-traffic")?;
+    if !client {
+        agent
+            .barrier
+            .begin("apart-server", 30_000, Instant::now())
+            .map_err(anyhow::Error::msg)?;
+        agent.prepare_for_capture()?;
+        write_ledger(&agent, &dir, "server-apart")?;
+        agent.release(false)?;
+    }
+    rendezvous(&dir, &side, "apart-server-cut")?;
+    let early = read_ledger(&dir, "client-apart")?;
+    let late = read_ledger(&dir, "server-apart")?;
+    let caught = orphans(11, &late, 10, &early);
+    ensure!(caught > 0, "a staggered cut was not caught");
+    ensure!(
+        orphans(10, &early, 11, &late) == 0,
+        "the earlier side cannot be ahead"
+    );
+    if client {
+        println!("NETNS ledger gated_cuts=consistent apart_cut_orphans={caught}");
+    }
 
     ensure!(agent.dataplane()?.error_counts()? == (0, 0));
     rendezvous(&dir, &side, "before-capacity")?;

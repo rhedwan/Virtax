@@ -27,9 +27,21 @@ struct mv_icmphdr {
 #define DIR_EGRESS  1
 #define DIR_INGRESS 2
 
+#define TCP_FLAG_FIN 0x01
 #define TCP_FLAG_SYN 0x02
 #define TCP_FLAG_RST 0x04
 #define TCP_FLAG_ACK 0x10
+
+// Which fields of a cut_entry hold a value. A sequence number of zero is valid.
+#define LEDGER_SND      (1U << 0)
+#define LEDGER_RCV      (1U << 1)
+#define LEDGER_ACK_OUT  (1U << 2)
+#define LEDGER_ACK_IN   (1U << 3)
+#define LEDGER_FIN_OUT  (1U << 4)
+#define LEDGER_FIN_IN   (1U << 5)
+#define LEDGER_RST      (1U << 6)
+#define LEDGER_SYN_OUT  (1U << 7)
+#define LEDGER_SYN_IN   (1U << 8)
 
 #define CHAOS_FLAG_ENABLED  (1U << 0)
 #define CHAOS_FLAG_TCP_RST  (1U << 1)
@@ -94,12 +106,44 @@ struct peer_stats {
     __u64 rx_bytes;
 };
 
+// What one TCP connection between branch members has carried through this
+// guest's eth0, in sequence space. Every packet that crosses the wire passes
+// the sender's egress hook and the receiver's ingress hook, so a receiver can
+// never hold more than its sender emitted. A pair of snapshots that breaks
+// that rule is not a consistent cut. Updated only for packets that pass.
+struct cut_entry {
+    __u32 snd_hi;   // highest seq + len (+SYN, +FIN) sent
+    __u32 rcv_hi;   // highest seq + len (+SYN, +FIN) received
+    __u32 ack_out;  // highest ACK sent
+    __u32 ack_in;   // highest ACK received
+    __u32 tx_segs;
+    __u32 rx_segs;
+    __u32 flags;    // LEDGER_*
+    __u32 syn_seq;  // sequence number of the pure SYN that opened this entry
+};
+
 struct {
     __uint(type, BPF_MAP_TYPE_ARRAY);
     __uint(max_entries, 1);
     __type(key, __u32);
     __type(value, struct mv_config);
 } CONFIG_MAP SEC(".maps");
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(max_entries, 65536);
+    __type(key, struct flow_key);
+    __type(value, struct cut_entry);
+} CUT_LEDGER SEC(".maps");
+
+// Slot 0 counts ledger insertions that failed. A cut over a guest with a
+// non-zero count cannot be verified.
+struct {
+    __uint(type, BPF_MAP_TYPE_ARRAY);
+    __uint(max_entries, 1);
+    __type(key, __u32);
+    __type(value, __u64);
+} LEDGER_ERRORS SEC(".maps");
 
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
@@ -212,6 +256,81 @@ static __always_inline void record_stat(
         if (rewritten) __sync_fetch_and_add(&st->rx_rewritten, 1);
         if (dropped) __sync_fetch_and_add(&st->rx_dropped, 1);
     }
+}
+
+static __always_inline int seq_after(__u32 a, __u32 b) {
+    return (__s32)(a - b) > 0;
+}
+
+static __always_inline void ledger_error(void) {
+    __u32 slot = 0;
+    __u64 *value = bpf_map_lookup_elem(&LEDGER_ERRORS, &slot);
+    if (value) __sync_fetch_and_add(value, 1);
+}
+
+// One guest vCPU handles a flow's ingress, and the socket lock serializes its
+// egress, so plain read-modify-write of an entry does not race in practice.
+static __always_inline void ledger_tcp(
+    __u8 peer_host,
+    __u16 local_port,
+    __u16 remote_port,
+    int is_egress,
+    __u8 tcp_flags,
+    __u32 seq,
+    __u32 ack,
+    __u32 payload
+) {
+    struct flow_key key = {
+        .proto = IPPROTO_TCP,
+        .peer_host = peer_host,
+        .local_port = local_port,
+        .remote_port = remote_port,
+        .pad = 0,
+    };
+    int pure_syn = (tcp_flags & TCP_FLAG_SYN) && !(tcp_flags & TCP_FLAG_ACK);
+    __u32 syn_bit = is_egress ? LEDGER_SYN_OUT : LEDGER_SYN_IN;
+    struct cut_entry *e = bpf_map_lookup_elem(&CUT_LEDGER, &key);
+    // A new pure SYN on a known tuple opens a new connection. A retransmitted
+    // SYN carries the same sequence number and keeps what was recorded.
+    if (!e || (pure_syn && !((e->flags & syn_bit) && e->syn_seq == seq))) {
+        struct cut_entry fresh = {};
+        if (pure_syn) {
+            fresh.flags = syn_bit;
+            fresh.syn_seq = seq;
+        }
+        if (bpf_map_update_elem(&CUT_LEDGER, &key, &fresh, BPF_ANY) < 0) {
+            ledger_error();
+            return;
+        }
+        e = bpf_map_lookup_elem(&CUT_LEDGER, &key);
+        if (!e) {
+            ledger_error();
+            return;
+        }
+    }
+    __u32 end = seq + payload + ((tcp_flags & TCP_FLAG_SYN) ? 1 : 0) + ((tcp_flags & TCP_FLAG_FIN) ? 1 : 0);
+    __u32 flags = e->flags;
+    if (is_egress) {
+        if (!(flags & LEDGER_SND) || seq_after(end, e->snd_hi)) e->snd_hi = end;
+        flags |= LEDGER_SND;
+        if (tcp_flags & TCP_FLAG_ACK) {
+            if (!(flags & LEDGER_ACK_OUT) || seq_after(ack, e->ack_out)) e->ack_out = ack;
+            flags |= LEDGER_ACK_OUT;
+        }
+        if (tcp_flags & TCP_FLAG_FIN) flags |= LEDGER_FIN_OUT;
+        e->tx_segs += 1;
+    } else {
+        if (!(flags & LEDGER_RCV) || seq_after(end, e->rcv_hi)) e->rcv_hi = end;
+        flags |= LEDGER_RCV;
+        if (tcp_flags & TCP_FLAG_ACK) {
+            if (!(flags & LEDGER_ACK_IN) || seq_after(ack, e->ack_in)) e->ack_in = ack;
+            flags |= LEDGER_ACK_IN;
+        }
+        if (tcp_flags & TCP_FLAG_FIN) flags |= LEDGER_FIN_IN;
+        e->rx_segs += 1;
+    }
+    if (tcp_flags & TCP_FLAG_RST) flags |= LEDGER_RST;
+    e->flags = flags;
 }
 
 static __always_inline int check_chaos_one(__u8 peer_host, __u8 dir, __u16 port) {
@@ -409,6 +528,9 @@ int mv_tc_egress(struct __sk_buff *skb) {
     __u16 local_port = 0;
     __u16 remote_port = 0;
     __u8 tcp_flags = 0;
+    __u32 tcp_seq = 0;
+    __u32 tcp_ack = 0;
+    __u32 tcp_payload = 0;
 
     if (proto == IPPROTO_TCP) {
         struct tcphdr th;
@@ -422,6 +544,9 @@ int mv_tc_egress(struct __sk_buff *skb) {
             bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) < 0)
             return reject(1);
         tcp_flags = raw_flags;
+        tcp_seq = bpf_ntohl(th.seq);
+        tcp_ack = bpf_ntohl(th.ack_seq);
+        tcp_payload = l4_len - th.doff * 4U;
     } else if (proto == IPPROTO_UDP) {
         struct udphdr uh;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &uh, sizeof(uh)) < 0) {
@@ -499,6 +624,10 @@ int mv_tc_egress(struct __sk_buff *skb) {
         faulted = 1;
     }
 
+    if (proto == IPPROTO_TCP)
+        ledger_tcp(peer_host, local_port, remote_port, 1,
+                   faulted ? (tcp_flags | TCP_FLAG_RST) : tcp_flags,
+                   tcp_seq, tcp_ack, tcp_payload);
     record_stat(peer_host, 1, rewritten, faulted, skb->len);
     return TC_ACT_OK;
 }
@@ -555,6 +684,9 @@ int mv_tc_ingress(struct __sk_buff *skb) {
     __u16 local_port = 0;
     __u16 remote_port = 0;
     __u8 tcp_flags = 0;
+    __u32 tcp_seq = 0;
+    __u32 tcp_ack = 0;
+    __u32 tcp_payload = 0;
 
     if (proto == IPPROTO_TCP) {
         struct tcphdr th;
@@ -568,6 +700,9 @@ int mv_tc_ingress(struct __sk_buff *skb) {
             bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len + 13, &raw_flags, 1) < 0)
             return reject(1);
         tcp_flags = raw_flags;
+        tcp_seq = bpf_ntohl(th.seq);
+        tcp_ack = bpf_ntohl(th.ack_seq);
+        tcp_payload = l4_len - th.doff * 4U;
     } else if (proto == IPPROTO_UDP) {
         struct udphdr uh;
         if (bpf_skb_load_bytes(skb, ETH_HLEN + ip_hdr_len, &uh, sizeof(uh)) < 0) {
@@ -677,6 +812,10 @@ int mv_tc_ingress(struct __sk_buff *skb) {
         faulted = 1;
     }
 
+    if (proto == IPPROTO_TCP)
+        ledger_tcp(peer_host, local_port, remote_port, 0,
+                   faulted ? (tcp_flags | TCP_FLAG_RST) : tcp_flags,
+                   tcp_seq, tcp_ack, tcp_payload);
     record_stat(peer_host, 0, rewritten, faulted, skb->len);
     return TC_ACT_OK;
 }

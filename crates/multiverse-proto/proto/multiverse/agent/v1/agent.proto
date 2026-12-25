@@ -9,6 +9,7 @@ service Agent {
   rpc SetChaos(SetChaosRequest) returns (SetChaosResponse);
   rpc ClearChaos(ClearChaosRequest) returns (ClearChaosResponse);
   rpc GetFlowStats(FlowStatsRequest) returns (FlowStatsResponse);
+  rpc GetLedger(LedgerRequest) returns (LedgerResponse);
 }
 
 message StatusRequest {}
@@ -58,6 +59,9 @@ message UnquiesceResponse {
   bool quiesced = 1;
   string epoch = 2;
   bool expired = 3; // Includes cancellation of an unacknowledged attempt.
+  // Ledger digest read under the agent lock just before this call opened the
+  // gate. Empty when this call did not open it (a retry or a cancellation).
+  string ledger_digest = 4;
 }
 
 message ChaosRuleSpec {
@@ -110,4 +114,37 @@ message PeerFlowStat {
 
 message FlowStatsResponse {
   repeated PeerFlowStat peers = 1;
+}
+
+message LedgerRequest {
+  bool entries = 1; // Include every entry, not only the digest and counters.
+}
+
+// One TCP connection to another member, as this guest's eth0 carried it.
+// Sequence numbers are raw 32-bit TCP sequence space.
+message LedgerEntry {
+  uint32 peer_host = 1;
+  uint32 local_port = 2;  // host byte order
+  uint32 remote_port = 3; // host byte order
+  uint32 snd_hi = 4;
+  uint32 rcv_hi = 5;
+  uint32 ack_out = 6;
+  uint32 ack_in = 7;
+  uint32 tx_segs = 8;
+  uint32 rx_segs = 9;
+  uint32 flags = 10;
+  uint32 syn_seq = 11;    // sequence number of the pure SYN that opened it
+}
+
+message LedgerResponse {
+  string digest = 1;             // SHA-256 of the live ledger, sorted by key
+  uint32 count = 2;
+  uint64 errors = 3;             // failed ledger insertions since boot
+  uint64 resumes = 4;            // virtax_guest "resumed N" counter seen in /dev/kmsg
+  repeated LedgerEntry entries = 5;
+  string restored_digest = 6;    // ledger digest read before this fork's gate opened
+  uint32 restored_count = 7;
+  uint32 restored_generation = 8;
+  uint64 pruned = 9;             // closed connections removed at a quiesce
+  bool resumes_seen = 10;        // false until /dev/kmsg was read once
 }

@@ -137,7 +137,7 @@ Median ICMP round trips took 0.704 ms without translation (25 windows). With tra
 
 ### Upstream Virtax bug report
 
-Live testing on Virtax `0.1.20` uncovered a memory resize bug, tracked in [boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027) upstream. If a running VM shrinks below its live heap size, `vx machine resize` returns zero before `virtio_mem` unplugs guest pages. Virtax also lowers `worker.memoryGiven` immediately. This mismatch leaves up to seven times the reported host memory in use. Forked machines from captured points then stop right after restore.
+Live testing on Virtax `0.1.20` uncovered a memory resize bug, tracked in [boxd-sh/virtax#2027](https://github.com/boxd-sh/virtax/issues/2027) upstream. If a running VM shrinks below its live heap size, `vx machine resize` returns zero before `virtio_mem` unplugs guest pages. This mismatch leaves up to seven times the reported host memory in use and causes forked machines from captured points to stop after restore. Virtax maintainers reproduced all three parts and merged the shrink and restore fix in [boxd-sh/virtax#2040](https://github.com/boxd-sh/virtax/pull/2040) for Virtax `0.1.21`. The issue stays open for the cluster-rules update to `worker.memoryGiven` and point sizing.
 
 ## Quickstart
 

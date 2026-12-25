@@ -28,18 +28,9 @@ fi
 TMP_DIR="$(mktemp -d -t mv-shadow-XXXXXX)"
 STATE="$TMP_DIR/state.json"
 
-# shellcheck disable=SC2317,SC2329
-cleanup() {
-  local rc=$?
-  echo ""
-  echo "=== CLEANUP (shadow + timeline bisect) ==="
-  if [[ -f "$STATE" ]]; then
-    "$MV" --state "$STATE" destroy --all || true
-  fi
-  rm -rf "$TMP_DIR"
-  exit "$rc"
-}
-trap cleanup EXIT
+# shellcheck source=/dev/null
+source "$REPO_ROOT/scripts/cleanup-test-cluster.sh"
+trap 'cleanup_test_cluster "$MV" "$TMP_DIR"' EXIT
 
 echo "=== 1. BOOT POSTGRES 16 + VALKEY 8 + MV-WEBAPP ==="
 "$MV" --state "$STATE" up "$REPO_ROOT/examples/postgres-valkey-app.toml"
@@ -144,4 +135,5 @@ print("Verified timeline bisect:", rep["last_good_snapshot"], "->", rep["first_b
 PY
 
 echo ""
+cleanup_test_cluster "$MV" "$TMP_DIR"
 echo "PASS: Live multiverse shadow (replay + HTTP proxy + auto-snapshot) and timeline bisect verified!"

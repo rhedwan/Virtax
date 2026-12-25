@@ -27,13 +27,9 @@ rows=${MV_PAYMENT_ROWS:-3000000}
 tmp=$(mktemp -d -t mv-migration-XXXXXX)
 state=$tmp/state.json
 export MULTIVERSE_SUBNET_START=${MULTIVERSE_SUBNET_START:-6000}
-cleanup() {
-  local rc=$?
-  "$mv" --state "$state" destroy --all >/dev/null 2>&1 || true
-  rm -rf -- "$tmp"
-  exit "$rc"
-}
-trap cleanup EXIT
+# shellcheck source=/dev/null
+source "$root/scripts/cleanup-test-cluster.sh"
+trap 'cleanup_test_cluster "$mv" "$tmp"' EXIT
 
 sed "s|image = \"ghcr.io/rhedwan/multiverse-webapp:v0.4.0\"|image = \"${MV_WEBAPP_IMAGE:-local:mv-webapp}\"|" \
   "$root/examples/postgres-valkey-app.toml" >"$tmp/stack.toml"
@@ -138,3 +134,5 @@ plain, conc = summary["plain"], summary["concurrent"]
 assert plain["migration_exit"] == 0 and conc["migration_exit"] == 0, "a migration failed"
 assert plain["primary_failures_total"] == 0 and conc["primary_failures_total"] == 0, "production failed"
 PY
+
+cleanup_test_cluster "$mv" "$tmp"

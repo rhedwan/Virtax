@@ -30,18 +30,9 @@ fi
 TMP_DIR="$(mktemp -d -t mv-pg-repl-XXXXXX)"
 STATE="$TMP_DIR/state.json"
 
-# shellcheck disable=SC2317,SC2329
-cleanup() {
-  local rc=$?
-  echo ""
-  echo "=== CLEANUP (pg-replication) ==="
-  if [[ -f "$STATE" ]]; then
-    "$MV" --state "$STATE" destroy --all || true
-  fi
-  rm -rf "$TMP_DIR"
-  exit "$rc"
-}
-trap cleanup EXIT
+# shellcheck source=/dev/null
+source "$REPO_ROOT/scripts/cleanup-test-cluster.sh"
+trap 'cleanup_test_cluster "$MV" "$TMP_DIR"' EXIT
 
 psql_exec() {
   local branch="$1"
@@ -140,4 +131,5 @@ wait_sql main standby "SELECT sum(amount) FROM ledger" "1150" 20
 "$MV" --state "$STATE" tree
 
 echo ""
+cleanup_test_cluster "$MV" "$TMP_DIR"
 echo "PASS: Unmodified PostgreSQL 16 streaming replication live fork, split-brain, and rewind verified!"

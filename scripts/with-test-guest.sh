@@ -17,14 +17,14 @@ export MV_KV_IMAGE=local:mv-kv MV_WEBAPP_IMAGE=local:mv-webapp
 guest=$MULTIVERSE_LOCAL_BIN_DIR/multiverse-guestd
 service=/var/lib/virtax/services/guest/multiverse
 digest=$(cat "$service/latest")
-[[ $digest =~ ^[0-9a-f]{64}$ ]]
+# After a worker restart, Virtax names the kept copy <digest>.safe.
+[[ $digest =~ ^[0-9a-f]{64}(\.safe)?$ ]]
 dest=$service/$digest/services/multiverse/bin/multiverse-guestd
 [[ -x $guest && -f $dest && ! -L $dest && -x $MULTIVERSE_BIN ]]
 if mountpoint -q "$dest"; then echo "existing mount at $dest" >&2; exit 1; fi
 before=$(sha256sum "$dest")
 identity=$(stat -Lc '%d:%i' "$guest")
 cleanup() {
-    local rc=$?
     trap - EXIT
     if mountpoint -q "$dest"; then
         if [[ $(stat -Lc '%d:%i' "$dest") != "$identity" ]]; then
@@ -35,7 +35,6 @@ cleanup() {
     fi
     [[ $before == "$(sha256sum "$dest")" ]]
     echo "Original guest service checksum verified" >&2
-    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' INT

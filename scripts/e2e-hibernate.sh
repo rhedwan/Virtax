@@ -32,18 +32,9 @@ fi
 TMP_DIR="$(mktemp -d -t mv-hibernate-XXXXXX)"
 STATE="$TMP_DIR/state.json"
 
-# shellcheck disable=SC2317,SC2329
-cleanup() {
-  local rc=$?
-  echo ""
-  echo "=== CLEANUP (hibernate + wake + park) ==="
-  if [[ -f "$STATE" ]]; then
-    "$MV" --state "$STATE" destroy --all || true
-  fi
-  rm -rf "$TMP_DIR"
-  exit "$rc"
-}
-trap cleanup EXIT
+# shellcheck source=/dev/null
+source "$REPO_ROOT/scripts/cleanup-test-cluster.sh"
+trap 'cleanup_test_cluster "$MV" "$TMP_DIR"' EXIT
 
 psql_exec() {
   local branch="$1"
@@ -136,4 +127,5 @@ PY
 "$MV" --state "$STATE" tree
 
 echo ""
+cleanup_test_cluster "$MV" "$TMP_DIR"
 echo "PASS: Coordinated multi-VM hibernate, TCP-preserving wake, guest sync(), capture guard, and auto-park verified!"

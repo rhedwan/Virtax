@@ -24,18 +24,9 @@ fi
 TMP_DIR="$(mktemp -d -t mv-etcd-XXXXXX)"
 STATE="$TMP_DIR/state.json"
 
-# shellcheck disable=SC2317,SC2329
-cleanup() {
-  local rc=$?
-  echo ""
-  echo "=== CLEANUP (etcd-cluster) ==="
-  if [[ -f "$STATE" ]]; then
-    "$MV" --state "$STATE" destroy --all || true
-  fi
-  rm -rf "$TMP_DIR"
-  exit "$rc"
-}
-trap cleanup EXIT
+# shellcheck source=/dev/null
+source "$REPO_ROOT/scripts/cleanup-test-cluster.sh"
+trap 'cleanup_test_cluster "$MV" "$TMP_DIR"' EXIT
 
 etcdctl_exec() {
   local branch="$1"
@@ -183,9 +174,11 @@ import json, sys
 report = json.load(open(sys.argv[1]))
 ids = sorted(f["id"] for f in report["minimal_faults"])
 expected = ["f2-raft-2380-peer-a", "f3-raft-2380-peer-b"]
+if ids != expected:
+    sys.exit(f"expected {expected}, got {ids}")
 print("Verified minimal 2-fault quorum culprit set:", ids)
-assert ids == expected, f"expected {expected}, got {ids}"
 PY
 
 echo ""
+cleanup_test_cluster "$MV" "$TMP_DIR"
 echo "PASS: Unmodified 3-node etcd Raft fork, port-2380 chaos, rewind, and ddmin 2-fault isolation verified!"

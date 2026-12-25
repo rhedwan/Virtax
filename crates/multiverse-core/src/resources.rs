@@ -57,12 +57,13 @@ pub(crate) async fn check_node(
     previous: Option<&Session>,
 ) -> Result<Option<Session>> {
     let mid: MachineId = n.machine_id.parse()?;
-    let command = &spec
+    let node_spec = spec
         .nodes
         .iter()
         .find(|s| s.name == n.name)
-        .context("unknown node")?
-        .readiness_command;
+        .context("unknown node")?;
+    let command = &node_spec.readiness_command;
+    let deadline = spec.readiness_timeout(node_spec, generation);
     let start = Instant::now();
     let mut first: Option<Session> = None;
     loop {
@@ -130,7 +131,6 @@ pub(crate) async fn check_node(
             Ok::<_, anyhow::Error>(None)
         }
         .await;
-        let deadline = Duration::from_secs(if generation == 0 { 45 } else { 15 });
         if result.is_ok() || start.elapsed() >= deadline {
             return result.with_context(|| format!("{} ({mid}) readiness", n.name));
         }
@@ -498,7 +498,7 @@ impl MultiverseEngine {
             Ok(pair)
         })?;
         let result =
-            timeout(Duration::from_secs(240), async {
+            timeout(state.topology.provision_budget(), async {
                 let mut bases = state.base_disks.clone();
                 if snapshot.is_none() {
                     self.store.journal(&id, |p| p.phase = "images".into())?;

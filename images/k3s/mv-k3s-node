@@ -1,0 +1,117 @@
+#!/bin/sh
+# mv-k3s-node: one K3s node in a Virtax machine that Multiverse started.
+#
+#   mv-k3s-node server   start the K3s server and deploy /etc/mv-k3s/manifests
+#   mv-k3s-node agent    start a K3s agent that joins https://$MV_K3S_SERVER:6443
+#   mv-k3s-node ready    exit 0 once this node is ready. On the server: once
+#                        $MV_K3S_NODES nodes are Ready and the coredns,
+#                        checkout and valkey Deployments are Available
+#   mv-k3s-node facts    print the iptables mode, masquerade rules and MTUs
+#
+# Environment: MV_NODE_NAME and MV_SELF_IP (set by Multiverse), K3S_TOKEN,
+# MV_K3S_SERVER (agents), MV_DB_ADDR and MV_K3S_NODES (server).
+set -eu
+export PATH=/var/lib/rancher/k3s/data/cni:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/bin/aux
+export CRI_CONFIG_FILE=/var/lib/rancher/k3s/agent/etc/crictl.yaml
+state=/run/mv-k3s
+log=/var/log/k3s.log
+
+die() {
+    echo "mv-k3s-node: $*" >&2
+    exit 1
+}
+
+mounted() {
+    grep -q " $1 $2 " /proc/mounts
+}
+
+prepare() {
+    : "${MV_NODE_NAME:?}" "${MV_SELF_IP:?}"
+    case "${K3S_TOKEN:-}" in
+        "" | *@*) die "K3S_TOKEN is not set (render the topology with scripts/e2e-k3s.py)" ;;
+    esac
+    mkdir -p /tmp /var/log /var/lib/rancher/k3s "$state"
+    chmod 1777 /tmp
+    if ! mounted /sys/fs/cgroup cgroup2; then
+        mkdir -p /sys/fs/cgroup
+        mount -t cgroup2 cgroup2 /sys/fs/cgroup
+    fi
+    if ! mounted /dev/shm tmpfs; then
+        mkdir -p /dev/shm
+        mount -t tmpfs -o mode=1777 shm /dev/shm
+    fi
+    [ -e /dev/kmsg ] || mknod -m 600 /dev/kmsg c 1 11
+    # K3s reads the token from a file, so it is in no process environment.
+    (umask 077 && printf '%s\n' "$K3S_TOKEN" >"$state/token.tmp")
+    mv "$state/token.tmp" "$state/token"
+    unset K3S_TOKEN
+    echo $$ >"$state/pid"
+}
+
+server() {
+    : "${MV_DB_ADDR:?}"
+    prepare
+    manifests=/var/lib/rancher/k3s/server/manifests
+    mkdir -p "$manifests"
+    for f in /etc/mv-k3s/manifests/*.yaml; do
+        sed "s|@DB_ADDR@|$MV_DB_ADDR|g" "$f" >"$manifests/mv-${f##*/}"
+    done
+    exec k3s server \
+        --node-name "$MV_NODE_NAME" --node-ip "$MV_SELF_IP" --flannel-iface eth0 \
+        --tls-san k3s-server --tls-san "$MV_SELF_IP" \
+        --disable traefik,servicelb,metrics-server,local-storage,gateway-api-crd \
+        --disable-helm-controller --disable-cloud-controller --disable-network-policy \
+        --write-kubeconfig-mode 0644 --token-file "$state/token" \
+        --log "$log" --alsologtostderr
+}
+
+agent() {
+    : "${MV_K3S_SERVER:?}"
+    prepare
+    exec k3s agent --server "https://$MV_K3S_SERVER:6443" \
+        --node-name "$MV_NODE_NAME" --node-ip "$MV_SELF_IP" --flannel-iface eth0 \
+        --node-label mv-role=agent --token-file "$state/token" \
+        --log "$log" --alsologtostderr
+}
+
+ready() {
+    pid=$(cat "$state/pid" 2>/dev/null) || die "k3s was not started"
+    kill -0 "$pid" 2>/dev/null || die "k3s is not running"
+    health=$(wget -q -T 2 -O - http://127.0.0.1:10248/healthz 2>/dev/null) || true
+    [ "$health" = ok ] || die "kubelet is not healthy"
+    # Only the server has a kubeconfig. For an agent, a healthy kubelet is enough.
+    [ -f /etc/rancher/k3s/k3s.yaml ] || return 0
+    rows=$(kubectl --request-timeout=3s get nodes,deployments -A -o \
+        'jsonpath={range .items[*]}{.kind}|{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}|{.status.availableReplicas}|{.spec.replicas}{"\n"}{end}') ||
+        die "the API server did not answer"
+    printf '%s\n' "$rows" | awk -F'|' -v want="${MV_K3S_NODES:-3}" '
+        $1 == "Node" { nodes++; if ($3 == "True") up++ }
+        $1 == "Deployment" && $4 != "" && $4 == $5 && $5 > 0 { ok[$2] = 1 }
+        END {
+            missing = ""
+            split("coredns checkout valkey", need, " ")
+            for (i in need) if (!(need[i] in ok)) missing = missing " " need[i]
+            if (up < want || up != nodes || missing != "") {
+                printf "nodes Ready %d of %d (want %d), not available:%s\n", up, nodes, want, missing > "/dev/stderr"
+                exit 1
+            }
+        }'
+}
+
+facts() {
+    printf 'iptables: %s\n' "$(iptables --version 2>&1)"
+    printf 'eth0 mtu: %s\n' "$(cat /sys/class/net/eth0/mtu)"
+    printf 'flannel.1 mtu: %s\n' "$(cat /sys/class/net/flannel.1/mtu 2>/dev/null || echo none)"
+    printf 'conntrack entries: %s\n' "$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null || echo unknown)"
+    printf 'cgroup: %s\n' "$(stat -fc %T /sys/fs/cgroup)"
+    echo 'masquerade rules:'
+    { iptables -t nat -S 2>/dev/null || true; } | grep -i masquerade | sed 's/^/  /'
+}
+
+case "${1:-}" in
+    server) server ;;
+    agent) agent ;;
+    ready) ready ;;
+    facts) facts ;;
+    *) die "usage: mv-k3s-node server|agent|ready|facts" ;;
+esac

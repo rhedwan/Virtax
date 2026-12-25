@@ -1,0 +1,61 @@
+# A three-node K3s cluster (flannel VXLAN, kube-proxy in iptables mode) and
+# a PostgreSQL VM outside it. The server deploys checkout (mv-webapp, one pod
+# per agent, NodePort 30080) and valkey from images/k3s/manifests.
+#
+# scripts/e2e-k3s.py replaces @K3S_TOKEN@ with a token made for each run;
+# the nodes refuse to start with the placeholder.
+name = "k3s"
+
+[defaults]
+cpus = 1
+memory_mib = 1024
+guest_service = "multiverse"
+
+[[nodes]]
+name = "k3s-server"
+host_octet = 10
+cpus = 2
+memory_mib = 1536
+image = "ghcr.io/rhedwan/multiverse-k3s:v0.4.0"
+command = ["/bin/mv-k3s-node", "server"]
+readiness_command = ["/bin/mv-k3s-node", "ready"]
+readiness_timeout_s = 300
+known_as = ["k3s-server"]
+[nodes.env]
+K3S_TOKEN = "@K3S_TOKEN@"
+MV_DB_ADDR = "{{subnet_prefix}}.20"
+MV_K3S_NODES = "3"
+
+[[nodes]]
+name = "k3s-agent-1"
+host_octet = 11
+image = "ghcr.io/rhedwan/multiverse-k3s:v0.4.0"
+command = ["/bin/mv-k3s-node", "agent"]
+readiness_command = ["/bin/mv-k3s-node", "ready"]
+readiness_timeout_s = 300
+[nodes.env]
+K3S_TOKEN = "@K3S_TOKEN@"
+MV_K3S_SERVER = "{{subnet_prefix}}.10"
+
+[[nodes]]
+name = "k3s-agent-2"
+host_octet = 12
+image = "ghcr.io/rhedwan/multiverse-k3s:v0.4.0"
+command = ["/bin/mv-k3s-node", "agent"]
+readiness_command = ["/bin/mv-k3s-node", "ready"]
+readiness_timeout_s = 300
+[nodes.env]
+K3S_TOKEN = "@K3S_TOKEN@"
+MV_K3S_SERVER = "{{subnet_prefix}}.10"
+
+[[nodes]]
+name = "db"
+host_octet = 20
+memory_mib = 384
+image = "docker.io/library/postgres:16-alpine"
+readiness_command = ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", "app", "-d", "shop"]
+known_as = ["db", "postgres"]
+[nodes.env]
+POSTGRES_USER = "app"
+POSTGRES_PASSWORD = "multiverse"
+POSTGRES_DB = "shop"

@@ -1,9 +1,13 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
+
+/// Upper bound for a node's readiness_timeout_s.
+pub const MAX_READINESS_TIMEOUT_S: u64 = 1800;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TopologySpec {
@@ -68,6 +72,10 @@ pub struct NodeSpec {
     pub env: BTreeMap<String, String>,
     #[serde(default)]
     pub known_as: Vec<String>,
+    /// Seconds to wait for readiness_command, at Gen-0 and in forks.
+    /// Unset keeps 45 s at Gen-0 and 15 s in a fork.
+    #[serde(default)]
+    pub readiness_timeout_s: Option<u64>,
 }
 
 impl TopologySpec {
@@ -124,6 +132,13 @@ impl TopologySpec {
                     mem
                 );
             }
+            let allowed = 1..=MAX_READINESS_TIMEOUT_S;
+            if n.readiness_timeout_s.is_some_and(|s| !allowed.contains(&s)) {
+                bail!(
+                    "node {} readiness_timeout_s must be 1..={MAX_READINESS_TIMEOUT_S}",
+                    n.name
+                );
+            }
         }
         Ok(())
     }
@@ -134,6 +149,25 @@ impl TopologySpec {
 
     pub fn node_memory_mib(&self, node: &NodeSpec) -> u64 {
         node.memory_mib.unwrap_or(self.defaults.memory_mib)
+    }
+
+    /// How long readiness may take: the node's readiness_timeout_s, else
+    /// 45 s at Gen-0 and 15 s in a fork.
+    pub fn readiness_timeout(&self, node: &NodeSpec, generation: u32) -> Duration {
+        let default = if generation == 0 { 45 } else { 15 };
+        Duration::from_secs(node.readiness_timeout_s.unwrap_or(default))
+    }
+
+    /// Time allowed to provision a branch: 240 s, plus however much longer
+    /// than the 45 s default any node may take to become ready.
+    pub fn provision_budget(&self) -> Duration {
+        let longest = self
+            .nodes
+            .iter()
+            .filter_map(|n| n.readiness_timeout_s)
+            .max()
+            .unwrap_or(0);
+        Duration::from_secs(240 + longest.saturating_sub(45))
     }
 
     /// Interpolate `{{self_ip}}`, `{{subnet_prefix}}`, `{{node_name}}`, `{{peers}}`
@@ -192,6 +226,7 @@ mod tests {
             (include_str!("../../../examples/etcd-cluster.toml"), 3),
             (include_str!("../../../examples/mesh-cluster.toml"), 6),
             (include_str!("../../../examples/netbench.toml"), 2),
+            (include_str!("../../../examples/k3s-cluster.toml"), 4),
         ] {
             let spec: TopologySpec = toml::from_str(source).unwrap();
             spec.validate().unwrap();
@@ -207,6 +242,35 @@ mod tests {
             duplicate = spec.clone();
             duplicate.nodes[0].name = duplicate.nodes[1].name.clone();
             assert!(duplicate.validate().is_err());
+        }
+    }
+
+    #[test]
+    fn readiness_timeout_defaults_and_override() {
+        let mut spec: TopologySpec = toml::from_str(
+            r#"
+            name = "t"
+            [[nodes]]
+            name = "a"
+            host_octet = 10
+            image = "img"
+            "#,
+        )
+        .unwrap();
+        spec.validate().unwrap();
+        let node = spec.nodes[0].clone();
+        assert_eq!(spec.readiness_timeout(&node, 0), Duration::from_secs(45));
+        assert_eq!(spec.readiness_timeout(&node, 3), Duration::from_secs(15));
+        assert_eq!(spec.provision_budget(), Duration::from_secs(240));
+        spec.nodes[0].readiness_timeout_s = Some(240);
+        let node = spec.nodes[0].clone();
+        assert_eq!(spec.readiness_timeout(&node, 0), Duration::from_secs(240));
+        assert_eq!(spec.readiness_timeout(&node, 1), Duration::from_secs(240));
+        assert_eq!(spec.provision_budget(), Duration::from_secs(435));
+        spec.validate().unwrap();
+        for bad in [0, MAX_READINESS_TIMEOUT_S + 1] {
+            spec.nodes[0].readiness_timeout_s = Some(bad);
+            assert!(spec.validate().is_err());
         }
     }
 }
